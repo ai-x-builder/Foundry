@@ -1,10 +1,11 @@
-"""Install this checkout in a disposable Codex profile and verify host skill discovery."""
+"""Verify installation, discovery and explicit PRD skill selection in a disposable profile."""
 import json
 import os
 import shutil
 import subprocess
 import tempfile
 import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +61,62 @@ def verify_loaded(env, tmp, market, expected):
     if len(loaded) != len(expected) or actual != expected:
         raise RuntimeError(f"Skill registration mismatch: {set(expected.items()) ^ set(actual.items())}")
     print(f"Verified {len(loaded)} namespaced skills in the installed packages.")
+    return loaded
+
+
+def verify_prd_invocations(env, cwd, skills):
+    """Inspect the user skill blocks Codex sends to a local, model-free endpoint."""
+    blocks = []
+
+    class Probe(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            for message in request["input"]:
+                if message.get("role") == "user":
+                    for part in message["content"]:
+                        text = part.get("text", "")
+                        if text.startswith("<skill>"):
+                            blocks.append(text)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            self.wfile.write(
+                b'event: response.completed\n'
+                b'data: {"type":"response.completed","response":'
+                b'{"id":"probe","status":"completed","output":[]}}\n\n')
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Probe) as server:
+        url = f"http://127.0.0.1:{server.server_port}/v1"
+        provider = ('model_providers.probe={name="Local test", '
+                    f'base_url="{url}", wire_api="responses", request_max_retries=0, '
+                    'stream_max_retries=0}')
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            for skill in skills:
+                name = skill["name"]
+                prompt = skill["interface"]["defaultPrompt"]
+                path = Path(skill["path"])
+                blocks.clear()
+                result = subprocess.run(
+                    ["codex", "exec", "--ephemeral", "--skip-git-repo-check",
+                     "--sandbox", "read-only", "-c", 'model_provider="probe"',
+                     "-c", provider, prompt],
+                    cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                    text=True, timeout=45)
+                if result.returncode:
+                    raise RuntimeError(f"Could not invoke {name}: {result.stderr}")
+                if (len(blocks) != 1 or f"<name>{name}</name>" not in blocks[0]
+                        or f"<path>{path}</path>" not in blocks[0]
+                        or path.read_text(encoding="utf-8").strip() not in blocks[0]):
+                    raise RuntimeError(f"Missing, incorrect or truncated skill for ${name}")
+                print(f"Verified full prompt for ${name}")
+        finally:
+            server.shutdown()
+            worker.join()
 
 
 def check(tmp):
@@ -100,7 +157,8 @@ def check(tmp):
     enabled = plugin(env, tmp, "list", "-m", market)["installed"]
     if {item["pluginId"] for item in enabled if item["enabled"]} != expected:
         raise RuntimeError(f"Unexpected installed plugins: {enabled}")
-    verify_loaded(env, tmp, market, skills)
+    loaded = verify_loaded(env, tmp, market, skills)
+    verify_prd_invocations(env, tmp, [s for s in loaded if s["pluginId"] == f"prd@{market}"])
 
 
 if __name__ == "__main__":

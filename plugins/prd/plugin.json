@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "prd",
-  "version": "0.1.0",
-  "description": "Plugin scaffold for exploring, writing, and reviewing product requirements. No skills are included yet.",
+  "version": "0.2.0",
+  "description": "Review PRDs for completeness and clarity, and verify existing behavior and the limits of reuse when needed.",
   "author": {
     "name": "ai.x.builder"
   },
@@ -12,7 +12,7 @@
     "com.openai": {
       "interface": {
         "displayName": "PRD",
-        "shortDescription": "Explore, write, and review product requirements (scaffold)",
+        "shortDescription": "Review PRDs for clarity and completeness, and gather evidence",
         "developerName": "ai.x.builder",
         "category": "Productivity"
       }

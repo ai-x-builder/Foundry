@@ -6,5 +6,5 @@ check:
 
 test: check
 
-test-codex:
+test-codex: check
 	$(PYTHON) -B tools/test_codex_install.py

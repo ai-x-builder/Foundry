@@ -1,12 +1,16 @@
 # Foundry workflow design
 
-This draft defines how the plugins will work together. The repository currently contains the marketplace and plugin scaffolds.
+The [PRD plugin](../plugins/prd/README.md) already supports combined reviews, completeness checks, clarity reviews, and evidence gathering. You can invoke these skills directly. The Foundry coordinator and the Review, Bugfix, and Feature plugins are still scaffolds. The cross-plugin workflow below is a proposal.
 
 ## Responsibilities
 
 - **Marketplace** — Registers each plugin's name, source, and installation policy. Plugins can be installed, upgraded, and rolled back independently.
-- **Plugin** — Each plugin has a distinct role. Foundry coordinates workflows across plugins. PRD, Review, Bugfix, and Feature handle specialized tasks.
-- **Skill** — A skill is an action you can invoke within a plugin. Skills will ship with their respective plugins as needed.
+- **Plugin** — Each plugin has a distinct role. In the proposed workflow, Foundry coordinates work across PRD, Review, Bugfix, and Feature.
+- **Skill** — A skill is an action you can invoke within a plugin. Skills and their reference files ship with the plugin.
+
+## How PRD works today
+
+`$prd:reviewer` checks the same document for missing materials and unclear product decisions. When an existing rule could change a finding, it can ask `$prd:review-evidence` to verify that rule within the allowed sources. Only the clarity review uses the resulting evidence. The combined report counts each independent issue once.
 
 ## Planned workflow
 
