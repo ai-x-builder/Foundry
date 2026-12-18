@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "prd",
+  "version": "0.1.0",
+  "description": "Plugin scaffold for exploring, writing, and reviewing product requirements. No skills are included yet.",
+  "author": {
+    "name": "ai.x.builder"
+  },
+  "repository": "https://github.com/ai-x-builder/Foundry",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "PRD",
+        "shortDescription": "Explore, write, and review product requirements (scaffold)",
+        "developerName": "ai.x.builder",
+        "category": "Productivity"
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+"""Install this checkout in a disposable Codex profile and verify host skill discovery."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def plugin(env, cwd, *args):
+    result = subprocess.run(
+        ["codex", "plugin", *args, "--json"], cwd=cwd, env=env, capture_output=True,
+        text=True, timeout=60)
+    if result.returncode:
+        raise RuntimeError(f"codex plugin {args} failed: {result.stderr}")
+    return json.loads(result.stdout)
+
+
+def list_skills(env, cwd):
+    # Keep stdin open until the server answers. No login, thread or model call.
+    with subprocess.Popen(
+        ["codex", "app-server", "--stdio"], cwd=cwd, env=env,
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8",
+    ) as server:
+        def send(method, params, **fields):
+            data = {"method": method, "params": params, **fields}
+            print(json.dumps(data), file=server.stdin, flush=True)
+            if "id" not in fields:
+                return
+            for line in server.stdout:
+                msg = json.loads(line)
+                if msg.get("id") == fields["id"]:
+                    if "error" in msg:
+                        raise RuntimeError(msg["error"])
+                    return msg["result"]
+            raise RuntimeError(f"Codex stopped before answering {method}")
+
+        timer = threading.Timer(45, server.kill)
+        timer.start()
+        try:
+            info = send("initialize", {"clientInfo": {"name": "foundry_check", "version": "1.0"}}, id=0)
+            if Path(info["codexHome"]).resolve() != Path(env["CODEX_HOME"]):
+                raise RuntimeError("Codex did not use the isolated profile")
+            send("initialized", {})
+            data = send("skills/list", {"cwds": [str(cwd)], "forceReload": True}, id=1)["data"][0]
+            if data["errors"]:
+                raise RuntimeError(data["errors"])
+            return [s for s in data["skills"] if s.get("pluginId")]
+        finally:
+            timer.cancel()
+            server.terminate()
+
+
+def verify_loaded(env, tmp, market, expected):
+    loaded = [s for s in list_skills(env, tmp) if s["pluginId"].endswith("@" + market)]
+    actual = {s["name"]: (s["pluginId"], Path(s["path"]).resolve()) for s in loaded if s["enabled"]}
+    if len(loaded) != len(expected) or actual != expected:
+        raise RuntimeError(f"Skill registration mismatch: {set(expected.items()) ^ set(actual.items())}")
+    print(f"Verified {len(loaded)} namespaced skills in the installed packages.")
+
+
+def check(tmp):
+    home = tmp / "home"
+    (home / ".codex").mkdir(parents=True)
+    runtime = tmp / "tmp"
+    runtime.mkdir()
+    env = {"PATH": os.environ["PATH"], "HOME": str(home), "CODEX_HOME": str(home / ".codex"),
+           "LANG": "en_US.UTF-8", "TMPDIR": str(runtime), "GIT_CONFIG_NOSYSTEM": "1",
+           "GIT_CONFIG_GLOBAL": os.devnull}
+    catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_bytes())
+    market = catalog["name"]
+    registered = plugin(env, tmp, "marketplace", "add", str(ROOT))
+    if registered["marketplaceName"] != market:
+        raise RuntimeError(registered)
+    available = plugin(env, tmp, "list", "-m", market, "--available")["available"]
+    expected = {f"{item['name']}@{market}" for item in catalog["plugins"]}
+    if {p["pluginId"] for p in available} != expected:
+        raise RuntimeError(f"Unexpected catalog: {available}")
+    skills = {}
+    for entry in catalog["plugins"]:
+        name = entry["name"]
+        plugin_id = f"{name}@{market}"
+        package = ROOT / entry["source"]["path"]
+        manifest = json.loads((package / "plugin.json").read_bytes())
+        result = plugin(env, tmp, "add", plugin_id)
+        installed = Path(result["installedPath"]).resolve()
+        if not installed.is_relative_to(home) or result["version"] != manifest["version"]:
+            raise RuntimeError(result)
+        for source in package.rglob("*"):
+            if not source.is_file() or source.name == ".DS_Store" or "__pycache__" in source.parts:
+                continue
+            if (installed / source.relative_to(package)).read_bytes() != source.read_bytes():
+                raise RuntimeError(f"Installed content mismatch: {source}")
+        for p in (package / "skills").glob("*/SKILL.md"):
+            skills[f"{name}:{p.parent.name}"] = (plugin_id, installed / p.relative_to(package))
+        print("Installed", plugin_id, manifest["version"])
+    enabled = plugin(env, tmp, "list", "-m", market)["installed"]
+    if {item["pluginId"] for item in enabled if item["enabled"]} != expected:
+        raise RuntimeError(f"Unexpected installed plugins: {enabled}")
+    verify_loaded(env, tmp, market, skills)
+
+
+if __name__ == "__main__":
+    if not shutil.which("codex"):
+        raise SystemExit("codex CLI is required for this integration test")
+    with tempfile.TemporaryDirectory(prefix="foundry-codex-") as tmp:
+        check(Path(tmp).resolve())
