@@ -1,6 +1,6 @@
 # PRD for Foundry
 
-Use PRD to decide which product questions need an answer before work can proceed. It checks whether the necessary materials are available, whether the rules lead to consistent outcomes, and what existing behavior the team can verify.
+Use PRD to identify missing materials, clarify product rules, and verify existing behavior. For a decision about funding, timing, or rollout scope, request a separate CEO investment review.
 
 ## Install
 
@@ -11,7 +11,7 @@ codex plugin add prd@foundry
 codex plugin list -m foundry
 ```
 
-Check that `prd@foundry` is enabled. Version `0.2.0` introduces all four skills below. If GitHub still offers the `0.1.0` scaffold, use a local checkout containing the skills. Start a new Codex conversation after installing or updating.
+Check that `prd@foundry` is enabled. Version `0.2.1` adds CEO investment review to the four skills in `0.2.0`. Start a new Codex conversation after installing or updating.
 
 ## Choose a skill
 
@@ -21,12 +21,25 @@ Check that `prd@foundry` is enabled. Version `0.2.0` introduces all four skills 
 | What material is missing or inaccessible? | [`$prd:completeness-review`](skills/completeness-review/SKILL.md) | A checklist covering goals, expected impact, scope, and feature descriptions, plus applicable designs, compliance, analytics, and experiments |
 | Could two people reasonably apply the rules differently? | [`$prd:clarity-review`](skills/clarity-review/SKILL.md) | Feature coverage and separate questions for decisions that change user or business outcomes |
 | What happens in a specific version under specific conditions? | [`$prd:review-evidence`](skills/review-evidence/SKILL.md) | A read-only investigation with a source, scope, and verification status for each question |
+| Is this proposal worth funding now? | [`$prd:ceo-review`](skills/ceo-review/SKILL.md) | One investment recommendation, the initial commitment, and the evidence that would change it |
 
 The combined review gives both reviewers the same PRD version and scope. The completeness review checks the submitted materials independently. The clarity review flags questions about prior behavior that could affect the decision. The coordinator requests evidence only when needed and permitted, then consolidates findings that one answer would resolve.
 
 Standalone completeness and clarity reviews reply in Markdown by default. Ask for a file if you want one. A standalone clarity review can use an evidence report you supply. It does not launch a code investigation.
 
-## Read the reports
+## Request an investment decision
+
+Run `$prd:ceo-review` independently. Specify the decision you face, such as reserving capacity, starting development, or expanding a rollout. A proposal or PRD excerpt is enough to start. Include goals, costs, research, or competing priorities if available.
+
+```text
+$prd:ceo-review Assess docs/prd.md for this quarter's budget meeting. Should we reserve team capacity now? Explain what would change the recommendation. Implementation will be decided separately.
+```
+
+The skill uses only explicitly supplied materials, including links you provide. It does not call other skills, search the codebase, or query internal platforms on its own. The report gives one recommendation (Proceed, Validate first, Defer, or Do not proceed) and states any condition that could reverse it in the opening paragraph. Approval remains with the decision-maker.
+
+The CEO review writes `ceo-review.md` in Chinese in a new directory outside the repository by default. Specify a different output location or ask for a chat-only response. The [report format](skills/ceo-review/references/report-format.md) lists the four English and Chinese labels. The combined review does not invoke this skill or include its recommendation in issue counts.
+
+## Read the combined review reports
 
 Each combined review uses its own directory. The directory name identifies the review. To resume it, specify that directory and identify any revised PRD, changed decision, or evidence you are withdrawing.
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "PRD CEO Review"
+  short_description: "Weigh PRD value, growth, timing, costs, scope, and exit criteria"
+  default_prompt: "Use $prd:ceo-review to assess this PRD from a business leader's perspective. Recommend whether to invest now, how much to commit initially, which alternatives to consider, and what evidence would change the decision."

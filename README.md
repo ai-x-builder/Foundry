@@ -2,11 +2,11 @@
 
 Where ideas become software.
 
-Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. Its five plugins install independently. The [PRD plugin](plugins/prd/README.md) reviews product requirements documents, identifies decisions that block progress, and checks evidence about existing behavior.
+Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. Its five plugins install independently. The [PRD plugin](plugins/prd/README.md) reviews product requirements documents, checks evidence about existing behavior, and helps business leaders decide which proposals to fund.
 
 | Plugin | Available today | Planned work |
 | --- | --- | --- |
-| [PRD](plugins/prd/README.md) | Combined review, completeness, clarity, and evidence gathering | Requirements exploration and writing |
+| [PRD](plugins/prd/README.md) | Combined review, completeness, clarity, evidence gathering, and CEO investment review | Requirements exploration and writing |
 | [Foundry](plugins/foundry/plugin.json) | Scaffold | Coordinate work and route tasks across plugins |
 | [Review](plugins/review/plugin.json) | Scaffold | Conduct independent reviews and follow-up reviews |
 | [Bugfix](plugins/bugfix/plugin.json) | Scaffold | Investigate and fix bugs |
@@ -36,7 +36,7 @@ codex plugin add prd@foundry
 codex plugin list -m foundry
 ```
 
-Look for `prd@foundry` with status `installed, enabled`. Version `0.2.0` introduces all four skills below. Version `0.1.0` contains only the plugin scaffold.
+Look for `prd@foundry` with status `installed, enabled`. Version `0.2.1` adds the standalone CEO review to the four skills introduced in `0.2.0`. To try it before it reaches the default branch, install from a local checkout containing the new skill.
 
 ### First review
 
@@ -48,8 +48,11 @@ Start a new Codex conversation in a workspace containing your PRD. Paste one of 
 | [Completeness review](plugins/prd/skills/completeness-review/SKILL.md) | `$prd:completeness-review Check docs/prd.md for missing materials. Quote the relevant passages.` |
 | [Clarity review](plugins/prd/skills/clarity-review/SKILL.md) | `$prd:clarity-review Check the primary flow, boundaries, and failure cases in docs/prd.md.` |
 | [Review evidence](plugins/prd/skills/review-evidence/SKILL.md) | `$prd:review-evidence Check the existing behavior described in docs/prd.md against src/ in read-only mode. Cite the supporting code.` |
+| [CEO investment review](plugins/prd/skills/ceo-review/SKILL.md) | `$prd:ceo-review Should we fund the proposal in docs/prd.md this cycle? What should we commit to first, and what evidence would change the decision?` |
 
-A combined review writes `review-report.md`, `completeness-report.md`, and `clarity-report.md` locally. It also writes `evidence-report.md` when it gathers new evidence. Reports follow the language of your request unless you specify another language. Each skill's report guide includes an English–Chinese terminology table.
+A combined review writes `review-report.md`, `completeness-report.md`, and `clarity-report.md` locally. It also writes `evidence-report.md` when it gathers new evidence. These reviews follow the language of your request unless you specify another language.
+
+Run `$prd:ceo-review` separately for an investment decision. It uses only the materials you supply and writes a Chinese recommendation to `ceo-review.md`. The combined review does not invoke it automatically. Each skill's report guide includes an English–Chinese terminology table.
 
 ### Control access and protect reports
 
@@ -74,7 +77,7 @@ plugins/
 ├── prd/
 │   ├── README.md                   User guide and privacy guidance
 │   ├── plugin.json                 PRD manifest
-│   └── skills/                     Four skills and their references
+│   └── skills/                     Five skills and their references
 ├── review/
 ├── bugfix/
 └── feature/

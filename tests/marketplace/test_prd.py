@@ -11,6 +11,7 @@ DISPLAY_NAMES = {
     "clarity-review": "PRD Clarity Review",
     "completeness-review": "PRD Completeness Review",
     "review-evidence": "PRD: Review Evidence",
+    "ceo-review": "PRD CEO Review",
 }
 
 
@@ -38,8 +39,13 @@ class PrdPackage(unittest.TestCase):
         self.assertCountEqual(examples, [(name, name) for name in DISPLAY_NAMES])
 
     def test_local_links(self):
-        # Walk from the coordinator so every bundled reference is discoverable.
-        pending = [SKILLS / "reviewer/SKILL.md"]
+        # Investment review is independent of the combined review workflow.
+        investment = set((SKILLS / "ceo-review").rglob("*.md"))
+        self.assertEqual(self.reachable_from("ceo-review"), investment)
+        self.assertEqual(self.reachable_from("reviewer"), set(SKILLS.rglob("*.md")) - investment)
+
+    def reachable_from(self, skill):
+        pending = [SKILLS / skill / "SKILL.md"]
         visited = set()
         while pending:
             source = pending.pop()
@@ -59,4 +65,4 @@ class PrdPackage(unittest.TestCase):
                 self.assertTrue(target.is_relative_to(SKILLS) and target.is_file(),
                                 f"Invalid local reference in {source}: {href}")
                 pending.append(target)
-        self.assertEqual(visited, set(SKILLS.rglob("*.md")))
+        return visited

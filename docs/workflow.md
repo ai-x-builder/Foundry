@@ -1,6 +1,6 @@
 # Foundry workflow design
 
-The [PRD plugin](../plugins/prd/README.md) already supports combined reviews, completeness checks, clarity reviews, and evidence gathering. You can invoke these skills directly. The Foundry coordinator and the Review, Bugfix, and Feature plugins are still scaffolds. The cross-plugin workflow below is a proposal.
+The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. You can invoke these skills directly. The Foundry coordinator and the Review, Bugfix, and Feature plugins are still scaffolds. The cross-plugin workflow below is a proposal.
 
 ## Responsibilities
 
@@ -11,6 +11,8 @@ The [PRD plugin](../plugins/prd/README.md) already supports combined reviews, co
 ## How PRD works today
 
 `$prd:reviewer` checks the same document for missing materials and unclear product decisions. When an existing rule could change a finding, it can ask `$prd:review-evidence` to verify that rule within the allowed sources. Only the clarity review uses the resulting evidence. The combined report counts each independent issue once.
+
+`$prd:ceo-review` assesses whether a proposal merits investment now and how much to commit. It runs separately using only the supplied materials. Its recommendation stays outside the combined review's issue counts and does not grant approval to start work.
 
 ## Planned workflow
 

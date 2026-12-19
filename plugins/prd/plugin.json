@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "prd",
-  "version": "0.2.0",
-  "description": "Review PRDs for completeness and clarity, and verify existing behavior and the limits of reuse when needed.",
+  "version": "0.2.1",
+  "description": "Review PRDs for completeness and clarity, verify existing behavior, or assess whether a proposal merits investment from a business leader's perspective.",
   "author": {
     "name": "ai.x.builder"
   },
@@ -12,7 +12,7 @@
     "com.openai": {
       "interface": {
         "displayName": "PRD",
-        "shortDescription": "Review PRDs for clarity and completeness, and gather evidence",
+        "shortDescription": "Review PRDs, verify existing behavior, and assess investment",
         "developerName": "ai.x.builder",
         "category": "Productivity"
       }
