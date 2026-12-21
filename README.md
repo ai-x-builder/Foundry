@@ -36,11 +36,27 @@ codex plugin add prd@foundry
 codex plugin list -m foundry
 ```
 
-Look for `prd@foundry` with status `installed, enabled`. Version `0.2.1` adds the standalone CEO review to the four skills introduced in `0.2.0`. To try it before it reaches the default branch, install from a local checkout containing the new skill.
+For either source, check that `prd@foundry` shows `installed, enabled`. Version `0.2.1` includes the standalone CEO investment review.
 
 ### First review
 
-Start a new Codex conversation in a workspace containing your PRD. Paste one of these prompts and replace the example paths with your own.
+Start a new Codex conversation. Type `@`, select **PRD** from the plugin picker, and describe what you want to know. Replace `docs/prd.md` with your file path or supply the text directly.
+
+```text
+@PRD Review the requirements in docs/prd.md.
+```
+
+For a separate investment decision, try this prompt.
+
+```text
+@PRD From a CEO's perspective, is the proposal in docs/prd.md worth funding this quarter?
+```
+
+With `@PRD`, Codex uses your request and the conversation to choose a skill. See the [PRD guide](plugins/prd/README.md#choose-a-review) for examples of all five reviews.
+
+### Choose a skill directly
+
+To specify a particular review, start your request with its `$prd:` skill name.
 
 | Skill | Example prompt |
 | --- | --- |
@@ -52,7 +68,7 @@ Start a new Codex conversation in a workspace containing your PRD. Paste one of 
 
 A combined review writes `review-report.md`, `completeness-report.md`, and `clarity-report.md` locally. It also writes `evidence-report.md` when it gathers new evidence. These reviews follow the language of your request unless you specify another language.
 
-Run `$prd:ceo-review` separately for an investment decision. It uses only the materials you supply and writes a Chinese recommendation to `ceo-review.md`. The combined review does not invoke it automatically. Each skill's report guide includes an English–Chinese terminology table.
+The CEO review runs independently, uses only the materials you supply, and writes a Chinese recommendation to `ceo-review.md` by default. The combined review does not invoke it. Each skill's report guide includes an English–Chinese terminology table.
 
 ### Control access and protect reports
 
@@ -92,7 +108,7 @@ Each plugin has its own version and a `plugin.json` manifest. Skills and their r
 
 Run `make check` from the repository root with Python 3.9 or later. These checks use the standard library to validate the catalog, plugin IDs, package structure, skill metadata, README prompts, and skill reference links.
 
-Run `make test-codex` to repeat those checks and install all five plugins in a temporary profile. A local loopback server checks the name, path, and full skill text that `codex exec` loads for each default prompt. This test makes no model calls and leaves your personal installation unchanged.
+Run `make test-codex` to repeat those checks and install all five plugins in a temporary profile. A local loopback server checks the name, path, and full skill text that `codex exec` loads for each PRD skill's default prompt. These prompts name the skill explicitly. The test makes no model calls and leaves your personal installation unchanged. Testing which skill Codex selects for an `@PRD` request requires a separate model run.
 
 ## License
 

@@ -1,6 +1,6 @@
 # Foundry workflow design
 
-The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. You can invoke these skills directly. The Foundry coordinator and the Review, Bugfix, and Feature plugins are still scaffolds. The cross-plugin workflow below is a proposal.
+The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. It works on its own today. The Foundry coordinator and the Review, Bugfix, and Feature plugins are still scaffolds.
 
 ## Responsibilities
 
@@ -10,11 +10,15 @@ The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completene
 
 ## How PRD works today
 
-`$prd:reviewer` checks the same document for missing materials and unclear product decisions. When an existing rule could change a finding, it can ask `$prd:review-evidence` to verify that rule within the allowed sources. Only the clarity review uses the resulting evidence. The combined report counts each independent issue once.
+When you mention `@PRD`, Codex uses the request and conversation to choose a skill within PRD. For example, `@PRD Identify ambiguous requirements.` asks for a clarity review. You can also select it directly with `$prd:clarity-review`. The [PRD guide](../plugins/prd/README.md#choose-a-review) covers both ways to request each review.
+
+The combined reviewer (`$prd:reviewer`) gives `$prd:completeness-review` and `$prd:clarity-review` the same PRD version and scope. When an unresolved question about existing behavior could change a finding, the reviewer can ask `$prd:review-evidence` to check permitted sources. Only the clarity review uses the resulting evidence. The combined report counts each independent issue once. A standalone clarity review can use supplied evidence but never starts an investigation.
 
 `$prd:ceo-review` assesses whether a proposal merits investment now and how much to commit. It runs separately using only the supplied materials. Its recommendation stays outside the combined review's issue counts and does not grant approval to start work.
 
 ## Planned workflow
+
+The diagram and collaboration principles below describe a proposed Foundry coordinator for tasks that span plugins. Today's PRD reviews run without that coordinator.
 
 ```mermaid
 flowchart TD
