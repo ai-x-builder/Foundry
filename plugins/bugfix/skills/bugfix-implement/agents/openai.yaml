@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bugfix Implement"
+  short_description: "Fix a confirmed cause and run regression checks"
+  default_prompt: "Use $bugfix:bugfix-implement to fix the confirmed cause in the investigation report. Check the original failure, each requirement and any outstanding review items."

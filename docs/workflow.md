@@ -1,6 +1,6 @@
 # Foundry workflow design
 
-The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. The [Review plugin](../plugins/review/README.md) reviews local changes and verifies fixes. Both work independently today. The Foundry coordinator and the Bugfix and Feature plugins are still scaffolds.
+The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. The [Review plugin](../plugins/review/README.md) reviews local changes and verifies fixes. The [Bugfix plugin](../plugins/bugfix/README.md) investigates failures and implements repairs, then uses Review for independent verification. The Foundry coordinator and Feature plugin are still scaffolds.
 
 ## Responsibilities
 
@@ -32,9 +32,21 @@ The [verdict](../plugins/review/README.md#read-the-results) records structured f
 
 When a caller already owns a frozen review, the reviewers use that assignment and return their evidence. The caller retains the final receipt, delivery decision and any repair budget. The [shared protocol](../plugins/review/references/specialist.md) describes this handoff.
 
+## How Bugfix works today
+
+The [Bugfix workflow](../plugins/bugfix/skills/bugfix-workflow/SKILL.md) (`$bugfix:bugfix-workflow`) preserves the user's starting state, criteria and repair budget. It assigns diagnosis to `$bugfix:bugfix-investigate`. Only a confirmed cause with a clear scope (`rooted`) proceeds to `$bugfix:bugfix-implement`. A refuted premise ends the task with evidence. An inconclusive investigation identifies the missing check or decision.
+
+The [preflight](../plugins/bugfix/skills/bugfix-workflow/references/preflight.md) checks the baseline, Review and execution capabilities before editing and again before dispatch. Missing Review limits verification while investigation and authorized implementation can proceed. UX is required when the failure or change affects a user journey.
+
+A reviewer who took no part in any repair uses `$bugfix:bugfix-review` to replay the failure and check related paths. The [handoff](../plugins/bugfix/skills/bugfix-review/references/review-handoff.md) gives `$review:review-workflow` the original sources, protected criteria, baseline, cumulative changes, current candidate, prior evidence and all implementers. Bugfix requests quality and acceptance with a separate second assessment on every round. Review retains its normal defaults for other callers. The Bugfix reviewer can lead Review. A distinct assessor checks the same obligations independently of the lead and specialists.
+
+Review owns its local review record unless an upstream caller supplied a frozen assignment. Missing roles in a frozen assignment go back to its owner. A preview cannot certify delivery. An inline review needs equivalent independent evidence and discloses which checks could not run. Missing required observations prevent a pass.
+
+Bugfix owns the repair count and delivery decision. It sends open findings back for correction and recheck under their existing IDs. Reinvestigation preserves the count. Evidence gathering alone costs no attempts. A changed candidate requires fresh verification.
+
 ## Planned workflow
 
-The diagram and collaboration principles below describe a proposed Foundry coordinator for tasks that span plugins. Today's PRD and Review plugins run without that coordinator.
+The diagram and collaboration principles below describe a proposed Foundry coordinator for tasks that span plugins. Today's PRD, Review and Bugfix plugins run without that coordinator.
 
 ```mermaid
 flowchart TD

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bugfix Review"
+  short_description: "Independently replay a failure and review its fix"
+  default_prompt: "Use $bugfix:bugfix-review to replay the original failure, check prior findings and request quality review with two independent acceptance assessments. Report the evidence and decision without editing the target."

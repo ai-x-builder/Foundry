@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bugfix Workflow"
+  short_description: "Investigate, fix and independently review a bug"
+  default_prompt: "Use $bugfix:bugfix-workflow to check review readiness, investigate this failure and fix the confirmed cause. Request a full review with a second independent acceptance assessment. Report checks, repairs and remaining blockers."

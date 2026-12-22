@@ -2,14 +2,14 @@
 
 Where ideas become software.
 
-Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. Its five plugins install independently. The [PRD plugin](plugins/prd/README.md) reviews product requirements documents, checks evidence about existing behavior, and helps business leaders decide which proposals to fund. The [Review plugin](plugins/review/README.md) checks local changes and verifies fixes against earlier findings.
+Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. Its five plugins install independently. The [PRD plugin](plugins/prd/README.md) reviews product requirements documents, checks evidence about existing behavior, and helps business leaders decide which proposals to fund. The [Review plugin](plugins/review/README.md) checks local changes and verifies fixes against earlier findings. The [Bugfix plugin](plugins/bugfix/README.md) investigates failures, fixes confirmed causes and calls Review for independent verification.
 
 | Plugin | Available today | Planned work |
 | --- | --- | --- |
 | [PRD](plugins/prd/README.md) | Combined review, completeness, clarity, evidence gathering, and CEO investment review | Requirements exploration and writing |
 | [Foundry](plugins/foundry/plugin.json) | Scaffold | Coordinate work and route tasks across plugins |
 | [Review](plugins/review/README.md) | Change reviews, requirements acceptance, follow-ups and six independent specialist checks including UX | — |
-| [Bugfix](plugins/bugfix/plugin.json) | Scaffold | Investigate and fix bugs |
+| [Bugfix](plugins/bugfix/README.md) | Root cause investigation, fixes, independent verification and limited repair rounds | — |
 | [Feature](plugins/feature/plugin.json) | Scaffold | Plan, implement, and verify features |
 
 ## Install and use PRD
@@ -116,6 +116,27 @@ Start a new conversation in the project to inspect. Select **Review** with `@` a
 
 Review keeps the target read-only. A specialist returns its own report and receipt. The workflow selects specialists by risk. If you supply requirements, it also checks each one against the evidence. To check only the promised outcome, try `$review:review-workflow Run an acceptance-only review against docs/requirements.md.` Keep the entire private report directory in its original location outside the project for a [follow-up review](plugins/review/README.md#verify-a-fix).
 
+## Install and use Bugfix
+
+Use the [same marketplace setup as Review](#install-and-use-review). For unpublished changes, register the local checkout. Install both plugins for the full workflow. Investigation and implementation can run with Bugfix alone.
+
+```sh
+codex plugin add bugfix@foundry
+codex plugin add review@foundry
+codex plugin list -m foundry
+```
+
+Check that `bugfix@foundry` is installed and enabled at version `0.2.0` and that Review is enabled. Review 0.2.2 includes UX checks for interface fixes. In a new conversation, select **Bugfix** with `@` and describe the failure, expected behavior and any limits. To select a stage directly, use its full name.
+
+| Skill | Example prompt |
+| --- | --- |
+| [Bugfix workflow](plugins/bugfix/skills/bugfix-workflow/SKILL.md) | `$bugfix:bugfix-workflow Fix the parser failure on empty input, add a regression test and get an independent review.` |
+| [Investigation](plugins/bugfix/skills/bugfix-investigate/SKILL.md) | `$bugfix:bugfix-investigate Why does the parser reject empty input? Stop after diagnosis.` |
+| [Implementation](plugins/bugfix/skills/bugfix-implement/SKILL.md) | `$bugfix:bugfix-implement Apply the fix confirmed in investigation.md and rerun the failing test.` |
+| [Fix review](plugins/bugfix/skills/bugfix-review/SKILL.md) | `$bugfix:bugfix-review Check the uncommitted fix against the original failure and the reports in this conversation.` |
+
+Bugfix checks review readiness before editing and requests a second independent acceptance assessment alongside the lead's check on every round. It can still investigate and implement a fix when Review is unavailable, but withholds a pass. The default limit is three repair rounds after the initial fix. See the [Bugfix guide](plugins/bugfix/README.md) for follow-ups, interaction evidence and preserving existing edits.
+
 ## Repository structure
 
 ```text
@@ -133,6 +154,9 @@ plugins/
 │   ├── references/                 Shared scope, strategy and submission rules
 │   └── scripts/                    Shared evidence protocol
 ├── bugfix/
+│   ├── README.md                   Usage, review requirements and repair limits
+│   ├── plugin.json                 Bugfix manifest
+│   └── skills/                     Workflow, investigation, implementation and fix review
 └── feature/
 docs/workflow.md                    Current roles and planned coordination
 tests/marketplace/                  Catalog, package, and documentation checks
@@ -146,7 +170,7 @@ Each plugin has its own version and a `plugin.json` manifest. Skills and their r
 
 Run `make check` from the repository root with Python 3.9 or later and Git. These checks use the standard library to validate the catalog, plugin IDs, package structure, skill metadata, README prompts and skill reference links. The Review tests use temporary local repositories to exercise scope selection, evidence, voting, sealing and follow-ups.
 
-Run `make test-codex` to repeat those checks and install all five plugins in a temporary profile. A local loopback server checks the name, path and full skill text that `codex exec` loads for each PRD and Review default prompt. These prompts name the skill explicitly. Before adding other plugins, the test runs specialist, workflow and caller-owned review cases against the installed Review package. It makes no model calls and leaves your personal installation unchanged. Testing automatic selection for an `@PRD` or `@Review` request requires a separate model run.
+Run `make test-codex` to repeat those checks and install all five plugins in a temporary profile. A local loopback server checks the name, path and full skill text that `codex exec` loads for each default prompt. It makes no model calls and leaves your personal installation unchanged.
 
 ## License
 

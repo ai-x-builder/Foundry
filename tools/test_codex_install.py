@@ -122,16 +122,38 @@ def verify_invocations(env, cwd, skills):
             worker.join()
 
 
-def check(tmp):
+def profile(tmp):
     home = tmp / "home"
     (home / ".codex").mkdir(parents=True)
     runtime = tmp / "tmp"
     runtime.mkdir()
-    env = {"PATH": os.environ["PATH"], "HOME": str(home), "CODEX_HOME": str(home / ".codex"),
-           "LANG": "en_US.UTF-8", "TMPDIR": str(runtime), "GIT_CONFIG_NOSYSTEM": "1",
-           "GIT_CONFIG_GLOBAL": os.devnull}
+    return {"PATH": os.environ["PATH"], "HOME": str(home), "CODEX_HOME": str(home / ".codex"),
+            "LANG": "en_US.UTF-8", "TMPDIR": str(runtime), "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull}
+
+
+def check_bugfix_only(tmp, market):
+    """Investigation and implementation must load without a Review installation."""
+    env = profile(tmp)
+    plugin(env, tmp, "marketplace", "add", str(ROOT))
+    plugin_id = f"bugfix@{market}"
+    package = Path(plugin(env, tmp, "add", plugin_id)["installedPath"]).resolve()
+    if not package.is_relative_to(Path(env["HOME"])):
+        raise RuntimeError(f"Bugfix installation outside disposable profile: {package}")
+    loaded = verify_loaded(env, tmp, market, {
+        f"bugfix:bugfix-{role}": (plugin_id, package / f"skills/bugfix-{role}/SKILL.md")
+        for role in ("workflow", "investigate", "implement", "review")
+    })
+    verify_invocations(env, tmp, [s for s in loaded if s["name"] in
+                                  ("bugfix:bugfix-investigate", "bugfix:bugfix-implement")])
+
+
+def check(tmp):
+    env = profile(tmp)
+    home = Path(env["HOME"])
     catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_bytes())
     market = catalog["name"]
+    check_bugfix_only(tmp / "bugfix-only", market)
     registered = plugin(env, tmp, "marketplace", "add", str(ROOT))
     if registered["marketplaceName"] != market:
         raise RuntimeError(registered)
@@ -140,6 +162,7 @@ def check(tmp):
     if {p["pluginId"] for p in available} != expected:
         raise RuntimeError(f"Unexpected catalog: {available}")
     skills = {}
+    packages = {}
     # Verify Review on its own before installing the other plugins.
     for entry in sorted(catalog["plugins"], key=lambda item: item["name"] != "review"):
         name = entry["name"]
@@ -150,6 +173,7 @@ def check(tmp):
         installed = Path(result["installedPath"]).resolve()
         if not installed.is_relative_to(home) or result["version"] != manifest["version"]:
             raise RuntimeError(result)
+        packages[name] = installed
         for source in package.rglob("*"):
             if not source.is_file() or source.name == ".DS_Store" or "__pycache__" in source.parts:
                 continue
@@ -173,6 +197,10 @@ def check(tmp):
         raise RuntimeError(f"Unexpected installed plugins: {enabled}")
     loaded = verify_loaded(env, tmp, market, skills)
     verify_invocations(env, tmp, [s for s in loaded if s["pluginId"] != f"review@{market}"])
+    subprocess.run(
+        [sys.executable, "-B", ROOT / "tests/bugfix/test_review_handoff.py",
+         "--installed", packages["bugfix"], packages["review"], "-v"],
+        cwd=tmp, env=env, check=True, timeout=120)
 
 
 if __name__ == "__main__":
