@@ -1,0 +1,4 @@
+interface:
+  display_name: "Documentation Review"
+  short_description: "Check public instructions, defaults and migration steps"
+  default_prompt: "Use $review:review-docs to verify the affected examples and find any outdated claims or missing upgrade steps."

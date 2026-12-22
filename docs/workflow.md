@@ -1,6 +1,6 @@
 # Foundry workflow design
 
-The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. It works on its own today. The Foundry coordinator and the Review, Bugfix, and Feature plugins are still scaffolds.
+The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. The [Review plugin](../plugins/review/README.md) reviews local changes and verifies fixes. Both work independently today. The Foundry coordinator and the Bugfix and Feature plugins are still scaffolds.
 
 ## Responsibilities
 
@@ -16,9 +16,23 @@ The combined reviewer (`$prd:reviewer`) gives `$prd:completeness-review` and `$p
 
 `$prd:ceo-review` assesses whether a proposal merits investment now and how much to commit. It runs separately using only the supplied materials. Its recommendation stays outside the combined review's issue counts and does not grant approval to start work.
 
+## How Review works today
+
+Use `@Review` for local implementation reviews. The [review workflow](../plugins/review/skills/review-workflow/SKILL.md) (`$review:review-workflow`) handles change quality, requirements acceptance and follow-ups. It reads the original request and authorized amendments, identifies the promised outcome, acceptance criteria, invariants and implementation constraints, and freezes the scope and candidate. A quality review without original criteria makes no claim about acceptance.
+
+For a change review, the workflow [selects specialists by risk](../plugins/review/skills/review-workflow/references/routing.md). They inspect the same versions and criteria independently. The [five specialists](../plugins/review/README.md#choose-a-review) can also run on their own. For example, `$review:review-tests` checks which regressions the tests can detect.
+
+For an acceptance-only review, the workflow checks the obligations directly and skips specialist routing. In either mode with requirements, you can request an independent second assessment. The workflow still traces each obligation to the evidence, checks any approved deferrals and reconciles disagreements before issuing a decision.
+
+The workflow records execution outcomes, checks [high-risk changes](../plugins/review/references/strategy.md) and groups sites affected by the same cause. Three independent reviewers challenge eligible blockers. Unmet acceptance criteria and missing evidence cannot be voted away. A locally owned review seals its summary and verdict outside the project. A follow-up validates that history, reads the original requirements again and rechecks outstanding items using fresh evidence.
+
+The [verdict](../plugins/review/README.md#read-the-results) records structured findings and outstanding requirements separately. An approved deferral may leave an item in `contract_left` even when the current scope passes. For a quality-only review, `contract_requested` is false and no acceptance claim follows from an empty list.
+
+When a caller already owns a frozen review, the reviewers use that assignment and return their evidence. The caller retains the final receipt, delivery decision and any repair budget. The [shared protocol](../plugins/review/references/specialist.md) describes this handoff.
+
 ## Planned workflow
 
-The diagram and collaboration principles below describe a proposed Foundry coordinator for tasks that span plugins. Today's PRD reviews run without that coordinator.
+The diagram and collaboration principles below describe a proposed Foundry coordinator for tasks that span plugins. Today's PRD and Review plugins run without that coordinator.
 
 ```mermaid
 flowchart TD

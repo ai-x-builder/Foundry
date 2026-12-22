@@ -1,0 +1,4 @@
+interface:
+  display_name: "Test Effectiveness Review"
+  short_description: "Find unprotected regressions and redundant tests"
+  default_prompt: "Use $review:review-tests to find regressions the current tests would miss and show which changed tests duplicate existing protection."

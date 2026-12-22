@@ -1,14 +1,17 @@
-"""Verify installation, discovery and explicit PRD skill selection in a disposable profile."""
+"""Verify installation, discovery and explicit skill selection in a disposable profile."""
 import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+REVIEW_SKILLS = {f"review:review-{role}" for role in
+                 ("workflow", "code", "seams", "tests", "errors", "docs")}
 
 
 def plugin(env, cwd, *args):
@@ -64,7 +67,7 @@ def verify_loaded(env, tmp, market, expected):
     return loaded
 
 
-def verify_prd_invocations(env, cwd, skills):
+def verify_invocations(env, cwd, skills):
     """Inspect the user skill blocks Codex sends to a local, model-free endpoint."""
     blocks = []
 
@@ -137,7 +140,8 @@ def check(tmp):
     if {p["pluginId"] for p in available} != expected:
         raise RuntimeError(f"Unexpected catalog: {available}")
     skills = {}
-    for entry in catalog["plugins"]:
+    # Verify Review on its own before installing the other plugins.
+    for entry in sorted(catalog["plugins"], key=lambda item: item["name"] != "review"):
         name = entry["name"]
         plugin_id = f"{name}@{market}"
         package = ROOT / entry["source"]["path"]
@@ -154,11 +158,21 @@ def check(tmp):
         for p in (package / "skills").glob("*/SKILL.md"):
             skills[f"{name}:{p.parent.name}"] = (plugin_id, installed / p.relative_to(package))
         print("Installed", plugin_id, manifest["version"])
+        if name == "review":
+            # Resolve every default prompt before any other plugin can supply a skill.
+            loaded = verify_loaded(env, tmp, market, skills)
+            names = {skill["name"] for skill in loaded}
+            if names != REVIEW_SKILLS:
+                raise RuntimeError(f"Unexpected Review entry points: {names ^ REVIEW_SKILLS}")
+            verify_invocations(env, tmp, loaded)
+            subprocess.run(
+                [sys.executable, "-B", ROOT / "tests/review/test_entrypoints.py",
+                 "--installed", installed, "-v"], cwd=tmp, env=env, check=True, timeout=120)
     enabled = plugin(env, tmp, "list", "-m", market)["installed"]
     if {item["pluginId"] for item in enabled if item["enabled"]} != expected:
         raise RuntimeError(f"Unexpected installed plugins: {enabled}")
     loaded = verify_loaded(env, tmp, market, skills)
-    verify_prd_invocations(env, tmp, [s for s in loaded if s["pluginId"] == f"prd@{market}"])
+    verify_invocations(env, tmp, [s for s in loaded if s["pluginId"] != f"review@{market}"])
 
 
 if __name__ == "__main__":

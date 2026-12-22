@@ -3,6 +3,7 @@ PYTHON ?= python3
 .PHONY: check test test-codex
 check:
 	$(PYTHON) -B -m unittest discover -s tests/marketplace -v
+	$(PYTHON) -B -m unittest discover -s tests/review -v
 
 test: check
 

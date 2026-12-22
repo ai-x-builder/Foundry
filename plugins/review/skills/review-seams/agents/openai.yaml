@@ -1,0 +1,4 @@
+interface:
+  display_name: "Interface and State Review"
+  short_description: "Trace compatibility and state across component boundaries"
+  default_prompt: "Use $review:review-seams to trace the changed interfaces across all entry points and readers, including validation, stored records and state ownership."

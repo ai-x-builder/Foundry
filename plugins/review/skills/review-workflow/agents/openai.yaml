@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Workflow"
+  short_description: "Check change quality, delivery evidence and prior fixes"
+  default_prompt: "Use $review:review-workflow to review the current changes, verify the original requirements when provided and report blockers, evidence gaps and next steps."

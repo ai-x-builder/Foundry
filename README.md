@@ -2,13 +2,13 @@
 
 Where ideas become software.
 
-Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. Its five plugins install independently. The [PRD plugin](plugins/prd/README.md) reviews product requirements documents, checks evidence about existing behavior, and helps business leaders decide which proposals to fund.
+Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. Its five plugins install independently. The [PRD plugin](plugins/prd/README.md) reviews product requirements documents, checks evidence about existing behavior, and helps business leaders decide which proposals to fund. The [Review plugin](plugins/review/README.md) checks local changes and verifies fixes against earlier findings.
 
 | Plugin | Available today | Planned work |
 | --- | --- | --- |
 | [PRD](plugins/prd/README.md) | Combined review, completeness, clarity, evidence gathering, and CEO investment review | Requirements exploration and writing |
 | [Foundry](plugins/foundry/plugin.json) | Scaffold | Coordinate work and route tasks across plugins |
-| [Review](plugins/review/plugin.json) | Scaffold | Conduct independent reviews and follow-up reviews |
+| [Review](plugins/review/README.md) | Change reviews, requirements acceptance, follow-ups and five independent specialist checks | — |
 | [Bugfix](plugins/bugfix/plugin.json) | Scaffold | Investigate and fix bugs |
 | [Feature](plugins/feature/plugin.json) | Scaffold | Plan, implement, and verify features |
 
@@ -84,6 +84,37 @@ Reports can contain quotations, file paths, internal links, and revision details
 
 For a GitHub installation, run `codex plugin marketplace upgrade foundry` to refresh the marketplace. For a local installation, update the checkout. In either case, run `codex plugin add prd@foundry` again, check the installed version, and start a new conversation.
 
+## Install and use Review
+
+Review works independently of PRD. Use a Codex CLI with plugin support, Python 3.9 or later, and Git for repository reviews.
+
+If you already registered Foundry for PRD, reuse that marketplace. Otherwise, choose one source per profile.
+
+- **GitHub** — Run `codex plugin marketplace add ai-x-builder/Foundry` to use the default branch.
+- **Local checkout** — For unpublished changes, run `codex plugin marketplace add "$PWD"` from the Foundry repository root.
+
+To upgrade, run `codex plugin marketplace upgrade foundry` for a GitHub source or update your local checkout. Then run the same commands as for a first install.
+
+```sh
+codex plugin add review@foundry
+codex plugin list -m foundry
+```
+
+Check that `review@foundry` is installed and enabled at version `0.2.0`. This version adds the review workflow and five specialist skills. If you see the old placeholder or use a preview skill name, see the [upgrade guide](plugins/review/README.md#upgrading).
+
+Start a new conversation in the project to inspect. Select **Review** with `@` and try `@Review Check my uncommitted changes for regressions.` To choose a particular check, use an explicit skill.
+
+| Skill | Example prompt |
+| --- | --- |
+| [Review workflow](plugins/review/skills/review-workflow/SKILL.md) | `$review:review-workflow Review my changes against docs/requirements.md and report what needs fixing.` |
+| [Code correctness](plugins/review/skills/review-code/SKILL.md) | `$review:review-code Check the changed parser for wrong results on empty input.` |
+| [Interface and state](plugins/review/skills/review-seams/SKILL.md) | `$review:review-seams Can the new reader still load existing records?` |
+| [Test effectiveness](plugins/review/skills/review-tests/SKILL.md) | `$review:review-tests Would these tests catch the original regression?` |
+| [Error handling](plugins/review/skills/review-errors/SKILL.md) | `$review:review-errors What happens if the second write fails and the caller retries?` |
+| [Documentation](plugins/review/skills/review-docs/SKILL.md) | `$review:review-docs Check the setup instructions against the CLI.` |
+
+Review keeps the target read-only. A specialist returns its own report and receipt. The workflow selects specialists by risk. If you supply requirements, it also checks each one against the evidence. To check only the promised outcome, try `$review:review-workflow Run an acceptance-only review against docs/requirements.md.` Keep the entire private report directory in its original location outside the project for a [follow-up review](plugins/review/README.md#verify-a-fix).
+
 ## Repository structure
 
 ```text
@@ -95,10 +126,16 @@ plugins/
 │   ├── plugin.json                 PRD manifest
 │   └── skills/                     Five skills and their references
 ├── review/
+│   ├── README.md                   Usage, evidence and follow-up reviews
+│   ├── plugin.json                 Review manifest
+│   ├── skills/                     Review workflow and five specialists
+│   ├── references/                 Shared scope, strategy and submission rules
+│   └── scripts/                    Shared evidence protocol
 ├── bugfix/
 └── feature/
 docs/workflow.md                    Current roles and planned coordination
 tests/marketplace/                  Catalog, package, and documentation checks
+tests/review/                       Local review protocol and regression tests
 tools/test_codex_install.py         Isolated installation and invocation checks
 ```
 
@@ -106,9 +143,9 @@ Each plugin has its own version and a `plugin.json` manifest. Skills and their r
 
 ## Validation
 
-Run `make check` from the repository root with Python 3.9 or later. These checks use the standard library to validate the catalog, plugin IDs, package structure, skill metadata, README prompts, and skill reference links.
+Run `make check` from the repository root with Python 3.9 or later and Git. These checks use the standard library to validate the catalog, plugin IDs, package structure, skill metadata, README prompts and skill reference links. The Review tests use temporary local repositories to exercise scope selection, evidence, voting, sealing and follow-ups.
 
-Run `make test-codex` to repeat those checks and install all five plugins in a temporary profile. A local loopback server checks the name, path, and full skill text that `codex exec` loads for each PRD skill's default prompt. These prompts name the skill explicitly. The test makes no model calls and leaves your personal installation unchanged. Testing which skill Codex selects for an `@PRD` request requires a separate model run.
+Run `make test-codex` to repeat those checks and install all five plugins in a temporary profile. A local loopback server checks the name, path and full skill text that `codex exec` loads for each PRD and Review default prompt. These prompts name the skill explicitly. Before adding other plugins, the test runs specialist, workflow and caller-owned review cases against the installed Review package. It makes no model calls and leaves your personal installation unchanged. Testing automatic selection for an `@PRD` or `@Review` request requires a separate model run.
 
 ## License
 

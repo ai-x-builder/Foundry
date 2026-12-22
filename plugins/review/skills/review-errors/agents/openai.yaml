@@ -1,0 +1,4 @@
+interface:
+  display_name: "Error Handling Review"
+  short_description: "Trace hidden failures, interrupted work and recovery"
+  default_prompt: "Use $review:review-errors to check whether failures reach the right caller, interrupt independent work or leave partial results after a retry."

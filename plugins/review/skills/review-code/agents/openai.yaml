@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Correctness Review"
+  short_description: "Trace state transitions, guards and caller-visible results"
+  default_prompt: "Use $review:review-code to trace the changed conditions and return paths, and give a reproducing input for each confirmed regression."
