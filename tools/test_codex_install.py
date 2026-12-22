@@ -158,7 +158,7 @@ def check_issue_only(tmp, market):
         raise RuntimeError(f"Issue installation outside disposable profile: {package}")
     loaded = verify_loaded(env, tmp, market, {
         f"issue:{name}": (plugin_id, package / f"skills/{name}/SKILL.md")
-        for name in ("issue-create", "issue-refine", "issue-review")
+        for name in ("issue-create", "issue-triage", "issue-refine", "issue-split", "issue-review")
     })
     reports = ("bug-report", "feature-request", "investigation-request", "review-request")
     references = ["issue-contract.md", "issue-types.md"]

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "issue",
-  "version": "0.1.0",
-  "description": "Draft engineering issues, refine existing drafts with confirmed updates, and check readiness for a specific step. Keep drafts and assessments separate from publishing and execution.",
+  "version": "0.2.0",
+  "description": "Triage engineering feedback, draft and refine issues, split independent outcomes into child drafts and check readiness for a specific step. Keep live tickets unchanged.",
   "author": {
     "name": "ai.x.builder"
   },
@@ -12,7 +12,7 @@
     "com.openai": {
       "interface": {
         "displayName": "Issue",
-        "shortDescription": "Draft and refine engineering issues and check readiness",
+        "shortDescription": "Triage, draft, refine, split and assess engineering issues",
         "developerName": "ai.x.builder",
         "category": "Developer Tools"
       }

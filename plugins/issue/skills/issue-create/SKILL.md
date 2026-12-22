@@ -14,7 +14,7 @@ Prepare a copyable draft in the user's requested language, defaulting to the lan
 3. Choose the type by what the assignee should deliver. Restoring behavior, adding a capability, explaining a cause and assessing a specific artifact are different outcomes. A request to diagnose **and fix** a failure usually needs one Bug Report. A request for the explanation alone needs an Investigation Request.
 4. Respect an explicit type. If it contradicts the requested outcome, or the outcome is genuinely ambiguous, summarize the known facts and ask the smallest question that separates the options. For vague feedback, clarify whether the user wants to restore previous behavior, add a capability or investigate what happens. Leave the type open until resolved. If the user rules out questions, state the unresolved choice and stop there.
 
-When the user wants one issue, keep the named goal central and put unrelated requests outside its scope. If there is no clear primary goal, clarify it. For several explicitly requested drafts, handle each stated goal separately and preserve shared constraints.
+When the user wants one issue, keep the named goal central and put unrelated requests outside its scope. If there is no clear primary goal, clarify it. For several explicitly requested drafts, handle each stated goal separately and preserve shared constraints. If asked to decide the boundaries or split a parent into children, use [issue-split](../issue-split/SKILL.md) for that work and return its drafts once.
 
 ## Write and check the draft
 

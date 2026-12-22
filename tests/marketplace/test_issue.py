@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/issue"
 SKILLS = PACKAGE / "skills"
-NAMES = {"issue-create", "issue-refine", "issue-review"}
+NAMES = {"issue-create", "issue-triage", "issue-refine", "issue-split", "issue-review"}
 REFERENCES = PACKAGE / "references"
 REPORTS = {
     "Bug Report": "bug-report.md",
@@ -40,6 +40,7 @@ def read(path):
 class IssueReferences(unittest.TestCase):
     def test_entry_points_and_prompts(self):
         self.assertEqual({p.name for p in SKILLS.iterdir() if p.is_dir()}, NAMES)
+        self.assertFalse((SKILLS / ".gitkeep").exists())
         seen = set()
         for name in NAMES:
             with self.subTest(skill=name):
@@ -69,6 +70,7 @@ class IssueReferences(unittest.TestCase):
         self.assertCountEqual(re.findall(
             r"\[`\$issue:([\w-]+)`\]\(skills/([\w-]+)/SKILL\.md\)", guide), expected)
         self.assertIn(f"`issue@foundry` version `{manifest['version']}`", guide)
+        self.assertIn(f"`issue@foundry` version `{manifest['version']}`", root)
         for page in (root, guide, read(ROOT / "docs/workflow.md")):
             self.assertTrue(set(re.findall(r"\$issue:([\w-]+)", page)) <= NAMES)
 
@@ -119,11 +121,25 @@ class IssueReferences(unittest.TestCase):
                 for reference in ("issue-contract.md", "issue-types.md"):
                     self.assertIn(f"](../../references/{reference})", read(entry))
                 self.assertFalse(shared - self.reachable_from(entry))
-        review = SKILLS / "issue-review/SKILL.md"
-        for name in ("issue-create", "issue-refine"):
-            writer = SKILLS / name / "SKILL.md"
-            self.assertIn(review, self.reachable_from(writer))
-            self.assertNotIn(writer, self.reachable_from(review))
+
+    def test_issue_handoffs(self):
+        # Splitting can deliver drafts directly. Readiness checks finish the chain.
+        expected = {
+            "issue-triage": {"issue-create", "issue-split", "issue-review"},
+            "issue-create": {"issue-split", "issue-review"},
+            "issue-refine": {"issue-review"},
+            "issue-split": {"issue-review"},
+            "issue-review": set(),
+        }
+        self.assertEqual(set(expected), NAMES)
+        for name, targets in expected.items():
+            with self.subTest(skill=name):
+                entry = SKILLS / name / "SKILL.md"
+                links = re.findall(r"\[(issue-[\w-]+)\]\(([^)]+/SKILL\.md)\)", read(entry))
+                self.assertEqual(set(links), {(t, f"../{t}/SKILL.md") for t in targets})
+                reachable = {p.parent.name for p in self.reachable_from(entry)
+                             if p.name == "SKILL.md" and p != entry}
+                self.assertEqual(reachable, targets)
 
     def assert_draft(self, draft, report_type):
         self.assertRegex(draft, r"^# \S.*\n+\*\*Type\*\* ")

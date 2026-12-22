@@ -11,7 +11,7 @@ Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. I
 | [Review](plugins/review/README.md) | Change reviews, requirements acceptance, follow-ups and six independent specialist checks including UX | — |
 | [Bugfix](plugins/bugfix/README.md) | Root cause investigation, fixes, independent verification and limited repair rounds | — |
 | [Feature](plugins/feature/plugin.json) | Scaffold | Plan, implement, and verify features |
-| [Issue](plugins/issue/README.md) | Draft or refine engineering issues and check readiness for a specific step | Triage and splitting |
+| [Issue](plugins/issue/README.md) | Triage feedback, draft and refine issues, split independent outcomes and check readiness | — |
 
 ## Install and use PRD
 
@@ -140,15 +140,17 @@ Bugfix checks review readiness before editing and requests a second independent 
 
 ## Install and use Issue
 
-Use the [local installation instructions](plugins/issue/README.md#install) for this checkout. Run `codex plugin add issue@foundry` after registering the marketplace. Start a new conversation and look for all three skills. Earlier copies of `issue@foundry` version `0.1.0` may lack one or more of them.
+Follow the [Issue installation guide](plugins/issue/README.md#install) and run `codex plugin add issue@foundry` after registering the marketplace. Look for `issue@foundry` version `0.2.0` and start a new conversation to use all five skills.
 
 | Skill | Example prompt |
 | --- | --- |
 | [Draft an issue](plugins/issue/skills/issue-create/SKILL.md) | `$issue:issue-create Draft a bug report. After the upgrade, retrying a timed-out post displays it twice. Two deliberate submissions must still work.` |
+| [Triage reports](plugins/issue/skills/issue-triage/SKILL.md) | `$issue:issue-triage Compare these reports for duplicates and explain the known impact. Leave the tickets unchanged.` |
 | [Refine an issue](plugins/issue/skills/issue-refine/SKILL.md) | `$issue:issue-refine Update the draft above. Support confirmed the duplicate persists after refresh. Keep the original scope and acceptance criteria.` |
+| [Split an issue](plugins/issue/skills/issue-split/SKILL.md) | `$issue:issue-split Separate the retry fix and the new draft recovery feature. Show how each original requirement will be verified.` |
 | [Issue readiness review](plugins/issue/skills/issue-review/SKILL.md) | `$issue:issue-review Check the draft above for readiness to investigate. Leave the text unchanged.` |
 
-Issue returns Markdown in the conversation by default. Ask for a readiness check alongside a new or revised draft to get a separate assessment of that version. Publishing an issue or starting the engineering work requires a separate request.
+Issue returns Markdown in the conversation by default. You can [combine triage, splitting and readiness checks](plugins/issue/README.md#triage-and-split-feedback) in one request. Publishing an issue or starting the engineering work requires a separate request.
 
 ## Repository structure
 
@@ -172,9 +174,9 @@ plugins/
 │   └── skills/                     Workflow, investigation, implementation and fix review
 ├── feature/
 └── issue/
-    ├── README.md                   Drafting, report types and readiness checks
+    ├── README.md                   Issue preparation, report types and examples
     ├── plugin.json                 Issue manifest
-    ├── skills/                     Issue creation, refinement and readiness review
+    ├── skills/                     Creation, triage, refinement, splitting and review
     └── references/                 Shared rules, report guides and four Markdown templates
 docs/workflow.md                    Current roles and planned coordination
 tests/marketplace/                  Catalog, package, and documentation checks
@@ -189,7 +191,7 @@ Each plugin has its own version and a `plugin.json` manifest. Skills and their r
 
 Run `make check` from the repository root with Python 3.9 or later and Git. These checks use the standard library to validate the catalog, plugin IDs, package structure, skill metadata, README prompts and skill reference links. The Review tests use temporary local repositories to exercise scope selection, evidence, voting, sealing and follow-ups.
 
-The [Issue scenarios](tests/issue/cases.md) cover drafting, refinement, readiness and planned work. The automated checks cover the entry points, reference files, links and the structure of the [four templates and example drafts](plugins/issue/README.md#four-report-types).
+The [Issue scenarios](tests/issue/cases.md) cover all five skills and their combinations. The automated checks cover the entry points, reference files, links and the structure of the [four templates and example drafts](plugins/issue/README.md#four-report-types).
 
 Run `make test-codex` to repeat those checks and install all six plugins in a temporary profile. A local loopback server checks the name, path and full skill text that `codex exec` loads for each default prompt. It makes no model calls and leaves your personal installation unchanged.
 

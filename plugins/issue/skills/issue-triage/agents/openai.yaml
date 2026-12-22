@@ -1,0 +1,4 @@
+interface:
+  display_name: "Triage Issue Reports"
+  short_description: "Explain feedback, compare duplicates and assess impact"
+  default_prompt: "Use $issue:issue-triage to classify these reports, compare possible duplicates and explain their impact without changing any tickets."

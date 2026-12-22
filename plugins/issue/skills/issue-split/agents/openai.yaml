@@ -1,0 +1,4 @@
+interface:
+  display_name: "Split an Issue"
+  short_description: "Split work into child issues with traceable acceptance checks"
+  default_prompt: "Use $issue:issue-split to draft independently verifiable child issues and map the original requirements, dependencies and shared constraints."
