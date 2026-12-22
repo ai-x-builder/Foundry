@@ -1,6 +1,6 @@
 # Issue Plugin — Engineering Issue Preparation
 
-**Status** — `issue@foundry` [version `0.1.0`](plugin.json) is an installable scaffold with no skills. This guide describes the proposed design.
+**Status** — `issue@foundry` [version `0.1.0`](plugin.json) is an installable scaffold with no skills. The [shared preparation rules](references/issue-contract.md) and [report selection guide](references/issue-types.md) are available to use by hand.
 
 Issue will help teams understand incoming feedback, create engineering issues and improve existing drafts. Each draft should make the problem, scope and acceptance criteria clear enough for the next step.
 
@@ -20,16 +20,18 @@ The design allows any skill to run on its own. For a batch of customer feedback,
 
 ## Four report types
 
+Copy the Markdown template for the outcome you need. Replace the prompts in braces and tailor the details to the request. The [shared rules](references/issue-contract.md#template-headings-in-chinese) include Chinese headings.
+
 Suppose a support ticket says that exporting 10,000 orders to CSV took about 5 seconds in version 2.3 and 30 seconds in version 2.4 on the same machine with the same data. That observation could lead to four different requests.
 
-| Report type | Requested outcome | What the draft should specify |
+| Blank template | Requested outcome | Guide and worked example |
 | --- | --- | --- |
-| **Bug Report** | Restore the previous export speed. | Expected and actual behavior, affected versions, available reproduction steps and evidence, and how to verify recovery without breaking existing behavior. |
-| **Feature Request** | Let staff keep working during export and notify them when it finishes. | Who needs the change, the use case, scope and exclusions, and observable acceptance criteria for background export and notification. |
-| **Investigation Request** | Find out where the extra time goes. | Questions, known facts, hypotheses, permitted sources and investigation limits. The requested findings should cite evidence and identify any remaining uncertainty. |
-| **Review Request** | Check whether a proposed optimization preserves the CSV format and improves export time. | The change and revision to inspect, review scope, comparison criteria, expected evidence and how to report risks or checks that could not run. |
+| [Bug Report](references/templates/bug-report.md) | Restore the previous export speed. | [Reproduction, environment, logs and recovery checks](references/reports/bug-report.md) |
+| [Feature Request](references/templates/feature-request.md) | Let staff keep working during export and notify them when it finishes. | [User impact, desired behavior and acceptance](references/reports/feature-request.md) |
+| [Investigation Request](references/templates/investigation-request.md) | Find out where the extra time goes. | [Questions, evidence sources and investigation limits](references/reports/investigation-request.md) |
+| [Review Request](references/templates/review-request.md) | Check whether a proposed optimization preserves the CSV format and improves export time. | [Target revision, criteria and expected findings](references/reports/review-request.md) |
 
-Each draft includes a title, report type, problem statement, intended outcome, scope and completion criteria. It should preserve relevant constraints and sources, distinguish observations from hypotheses, and flag proposed criteria that still need confirmation.
+Every draft starts with a title and report type. Bug reports and feature requests describe a problem and what would count as a successful change. Investigations ask for evidence that answers specific questions. Reviews identify the work to inspect and how to judge it. Keep confirmed requirements separate from open decisions.
 
 For example, the 5-second observation alone leaves the acceptable export time open. If the team later agrees that three consecutive runs must each finish within 8 seconds on the same setup, `issue-refine` would record that criterion and retain the original measurements as evidence.
 
@@ -41,7 +43,7 @@ Locating the slowdown, fixing it and adding a regression test can stay in a sing
 
 ## Readiness for the next step
 
-Each assessment names the step being considered. An issue can be ready for investigation while the criteria for accepting a fix are still open.
+Each [assessment](references/issue-contract.md#readiness-for-a-specific-step) names the draft revision and the step being considered. An issue can be ready for investigation while the criteria for accepting a fix are still open.
 
 | Result | Meaning | Example |
 | --- | --- | --- |

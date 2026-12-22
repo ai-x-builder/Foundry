@@ -1,0 +1,105 @@
+"""Check the shared Issue references independently of any skill entry points."""
+import re
+import unittest
+from pathlib import Path
+from urllib.parse import urlsplit
+
+PACKAGE = Path(__file__).resolve().parents[2] / "plugins/issue"
+REFERENCES = PACKAGE / "references"
+REPORTS = {
+    "Bug Report": "bug-report.md",
+    "Feature Request": "feature-request.md",
+    "Investigation Request": "investigation-request.md",
+    "Review Request": "review-request.md",
+}
+CHANGE = ["## Problem", "## Why", "## Desired outcome", "## Acceptance"]
+NOTES = ["## Constraints and related work", "## Additional notes"]
+EVIDENCE = ["## Evidence", "### Reproduction steps", "### Environment", "### Logs"]
+HEADINGS = {
+    "Bug Report": CHANGE + EVIDENCE + NOTES,
+    "Feature Request": CHANGE + NOTES,
+    "Investigation Request": [
+        "## Context and objective", "## Questions", "## Evidence and hypotheses",
+        "## Scope and constraints", "## Deliverables",
+    ],
+    "Review Request": [
+        "## Target and objective", "## Focus areas", "## Review criteria",
+        "## Scope and constraints", "## Deliverables",
+    ],
+}
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+class IssueReferences(unittest.TestCase):
+    def test_type_index_covers_each_report_once(self):
+        index = read(REFERENCES / "issue-types.md")
+        links = []
+        for row in index.splitlines():
+            for name, guide in re.findall(r"\[([^\]]+)\]\(reports/([^)]+)\)", row):
+                links.append((name, guide))
+                templates = re.findall(r"\[Template\]\(templates/([^)]+)\)", row)
+                self.assertEqual(templates, [guide], name)
+        self.assertCountEqual(links, REPORTS.items())
+        for directory in ("reports", "templates"):
+            files = (REFERENCES / directory).glob("*.md")
+            self.assertCountEqual((p.name for p in files), REPORTS.values())
+
+    def test_references_are_reachable_within_the_package(self):
+        pending = [PACKAGE / "README.md"]
+        visited = set()
+        while pending:
+            page = pending.pop()
+            if page in visited:
+                continue
+            visited.add(page)
+            # Only the surrounding guide links to package resources.
+            prose = re.sub(r"(?ms)^```.*?^```[ \t]*$", "", read(page))
+            for href in re.findall(r"\]\(([^)]+)\)", prose):
+                link = urlsplit(href)
+                if link.scheme or link.netloc:
+                    continue
+                target = (page.parent / link.path).resolve() if link.path else page
+                self.assertTrue(target.is_relative_to(PACKAGE) and target.is_file(),
+                                f"{page}: {href}")
+                if target.suffix == ".md":
+                    pending.append(target)
+                    if link.fragment:
+                        headings = re.findall(r"^#+ (.+)$", read(target), re.M)
+                        self.assertIn(link.fragment, [h.lower().replace(" ", "-") for h in headings],
+                                      f"{page}: {href}")
+        self.assertIn(REFERENCES / "issue-contract.md", visited)
+        self.assertIn(REFERENCES / "issue-types.md", visited)
+        self.assertFalse(set(REFERENCES.rglob("*.md")) - visited)
+
+    def assert_draft(self, draft, report_type):
+        self.assertRegex(draft, r"^# \S.*\n+\*\*Type\*\* ")
+        self.assertEqual(len(re.findall(r"^# ", draft, re.M)), 1)
+        self.assertEqual(re.findall(r"^\*\*Type\*\* (.+)$", draft, re.M), [report_type])
+        self.assertNotRegex(draft, r"(?im)^\s*[-*] \[x\]")
+        headings = HEADINGS[report_type]
+        self.assertEqual(re.findall(r"^##+ .+$", draft, re.M), headings)
+        checklist = "## Acceptance" if "## Acceptance" in headings else "## Deliverables"
+        criteria = draft.partition(f"\n{checklist}\n")[2].partition("\n## ")[0]
+        self.assertRegex(criteria, r"(?m)^- \[ \] \S")
+
+    def test_issue_templates(self):
+        for report_type, filename in REPORTS.items():
+            with self.subTest(report_type=report_type):
+                draft = read(REFERENCES / "templates" / filename)
+                self.assertNotRegex(draft, r"(?m)^ *(?:```|~~~)")
+                self.assertRegex(draft, r"\{[^{}\n]+\}")
+                self.assert_draft(draft, report_type)
+
+    def test_examples_are_drafts_of_the_indexed_type(self):
+        for report_type, filename in REPORTS.items():
+            with self.subTest(report_type=report_type):
+                guide = read(REFERENCES / "reports" / filename)
+                self.assertIn(f"](../templates/{filename})", guide)
+                examples = re.findall(r"(?ms)^```markdown\n(.*?)^```[ \t]*$", guide)
+                self.assertTrue(examples)
+                for draft in examples:
+                    self.assertNotRegex(draft, r"\{[^{}\n]+\}")
+                    self.assert_draft(draft, report_type)
