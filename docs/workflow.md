@@ -48,8 +48,6 @@ Bugfix owns the repair count and delivery decision. It sends open findings back 
 
 The diagram and collaboration principles below describe a proposed Foundry coordinator for tasks that span plugins. Today's PRD, Review and Bugfix plugins run without that coordinator.
 
-The [Issue plugin](../plugins/issue/plugin.json) will organize supplied notes into a Markdown draft. The requested outcome determines the draft type — Bug Report, Feature Request, Investigation Request, or Review Request. Issue will stop at the draft without publishing it or carrying out the requested work.
-
 ```mermaid
 flowchart TD
     A[Receive a request or resume a task] --> B[Clarify the goal and acceptance criteria]
@@ -62,7 +60,7 @@ flowchart TD
     D -->|Review changes| R[Review]
     D -->|Investigate and fix bugs| X[Bugfix]
     D -->|Implement and verify features| F[Feature]
-    D -->|Draft an issue from notes| I[Issue]
+    D -->|Prepare issues or check readiness| I[Issue]
     P --> J[Return results, evidence, and open items]
     R --> J
     X --> J
@@ -70,6 +68,14 @@ flowchart TD
     I --> J
     J --> C
 ```
+
+### Engineering issue preparation
+
+The [Issue plugin](../plugins/issue/README.md) is still a scaffold. Its [five planned skills](../plugins/issue/README.md#five-planned-skills) cover creation, triage, refinement, splitting and readiness checks. Foundry would select only the actions the user needs. For example, triage alone could explain a batch of feedback and identify possible duplicates. Preparing independently testable work could also involve splitting the feedback into several drafts.
+
+The intended outcome of each issue determines its [report type](../plugins/issue/README.md#four-report-types). A Bug Report describes behavior to restore. A Feature Request defines a new or changed capability. An Investigation Request asks for evidence to answer a question. A Review Request names the work to assess and the criteria to use.
+
+Issue preparation ends with the requested drafts or assessment. A [readiness check](../plugins/issue/README.md#readiness-for-the-next-step) tells Foundry what can start and what is missing. For example, Issue could assess whether a Review Request identifies the correct revision. If the user also requests the review itself, Foundry would route the actual code review to Review or a requirements review to PRD. Publishing an issue requires a separate instruction.
 
 ## Collaboration principles
 
