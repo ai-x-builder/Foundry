@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/issue"
 SKILLS = PACKAGE / "skills"
-NAMES = {"issue-create", "issue-review"}
+NAMES = {"issue-create", "issue-refine", "issue-review"}
 REFERENCES = PACKAGE / "references"
 REPORTS = {
     "Bug Report": "bug-report.md",
@@ -119,10 +119,11 @@ class IssueReferences(unittest.TestCase):
                 for reference in ("issue-contract.md", "issue-types.md"):
                     self.assertIn(f"](../../references/{reference})", read(entry))
                 self.assertFalse(shared - self.reachable_from(entry))
-        create = SKILLS / "issue-create/SKILL.md"
         review = SKILLS / "issue-review/SKILL.md"
-        self.assertIn(review, self.reachable_from(create))
-        self.assertNotIn(create, self.reachable_from(review))
+        for name in ("issue-create", "issue-refine"):
+            writer = SKILLS / name / "SKILL.md"
+            self.assertIn(review, self.reachable_from(writer))
+            self.assertNotIn(writer, self.reachable_from(review))
 
     def assert_draft(self, draft, report_type):
         self.assertRegex(draft, r"^# \S.*\n+\*\*Type\*\* ")

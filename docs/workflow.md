@@ -1,6 +1,6 @@
 # Foundry workflow design
 
-The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. The [Review plugin](../plugins/review/README.md) reviews local changes and verifies fixes. The [Bugfix plugin](../plugins/bugfix/README.md) investigates failures and implements repairs, then uses Review for independent verification. The [Issue plugin](../plugins/issue/README.md) drafts engineering issues and checks readiness. The Foundry coordinator and Feature plugin are still scaffolds.
+The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. The [Review plugin](../plugins/review/README.md) reviews local changes and verifies fixes. The [Bugfix plugin](../plugins/bugfix/README.md) investigates failures and implements repairs, then uses Review for independent verification. The [Issue plugin](../plugins/issue/README.md) drafts and refines engineering issues and checks readiness. The Foundry coordinator and Feature plugin are still scaffolds.
 
 ## Responsibilities
 
@@ -48,9 +48,11 @@ Bugfix owns the repair count and delivery decision. It sends open findings back 
 
 [`$issue:issue-create`](../plugins/issue/skills/issue-create/SKILL.md) uses the assignee's intended outcome to choose a [report type](../plugins/issue/README.md#four-report-types). A Bug Report describes behavior to restore. A Feature Request defines a new or changed capability. An Investigation Request asks for evidence to answer a question. A Review Request names the work to assess and the criteria to use.
 
-[`$issue:issue-review`](../plugins/issue/skills/issue-review/SKILL.md) checks an existing issue or the draft just produced. Its [readiness assessment](../plugins/issue/README.md#readiness-for-the-next-step) applies to a particular revision and step. For example, it can identify a missing target revision in a Review Request without inspecting any code.
+[`$issue:issue-refine`](../plugins/issue/skills/issue-refine/SKILL.md) works from a selected draft and the user's updates. New evidence can clarify what happened. Approved decisions can change scope or acceptance. The revision preserves unaffected requirements and IDs, with the reasons for changes and any unresolved decisions outside the draft.
 
-Both skills work independently. When asked to draft and assess together, Issue passes the draft, its sources and the requested step to the readiness check. The assessment stays outside the copyable draft. Publication and execution require separate instructions. Triage, refinement and splitting are planned.
+[`$issue:issue-review`](../plugins/issue/skills/issue-review/SKILL.md) checks an issue, including a draft just created or revised. Its [readiness assessment](../plugins/issue/README.md#readiness-for-the-next-step) applies to a particular revision and step. For example, it can identify a missing target revision in a Review Request without inspecting any code.
+
+Each skill works independently. A check before revision describes the original. When the user asks for a recheck, Issue supplies the revised draft, original sources, confirmed changes and requested step. The assessment stays outside the copyable draft. Publication and execution require separate instructions. Triage and splitting are planned.
 
 ## Planned workflow
 

@@ -149,7 +149,7 @@ def check_bugfix_only(tmp, market):
 
 
 def check_issue_only(tmp, market):
-    """Verify both prompts and their references with only Issue installed."""
+    """Verify the Issue prompts and their references with only Issue installed."""
     env = profile(tmp)
     plugin(env, tmp, "marketplace", "add", str(ROOT))
     plugin_id = f"issue@{market}"
@@ -158,7 +158,7 @@ def check_issue_only(tmp, market):
         raise RuntimeError(f"Issue installation outside disposable profile: {package}")
     loaded = verify_loaded(env, tmp, market, {
         f"issue:{name}": (plugin_id, package / f"skills/{name}/SKILL.md")
-        for name in ("issue-create", "issue-review")
+        for name in ("issue-create", "issue-refine", "issue-review")
     })
     reports = ("bug-report", "feature-request", "investigation-request", "review-request")
     references = ["issue-contract.md", "issue-types.md"]

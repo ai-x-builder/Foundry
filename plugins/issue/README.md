@@ -1,10 +1,10 @@
 # Issue Plugin — Engineering Issue Preparation
 
-Turn notes into a Markdown issue or check whether an existing issue is ready for the next step. Both skills work independently. The report type describes what the assignee should deliver.
+Turn notes into a Markdown issue, refine an existing draft or check whether it is ready for the next step. Each skill works independently. The report type describes what the assignee should deliver.
 
 ## Install
 
-This checkout provides two skills in `issue@foundry` version `0.1.0`. Earlier copies of the same version contained only the scaffold. To try this checkout, register the local marketplace from the Foundry repository root and install Issue.
+This checkout provides three skills in `issue@foundry` version `0.1.0`. Earlier copies of the same version may lack one or more skills. To try this checkout, register the local marketplace from the Foundry repository root and install Issue.
 
 ```sh
 codex plugin marketplace add "$PWD"
@@ -12,7 +12,7 @@ codex plugin add issue@foundry
 codex plugin list -m foundry
 ```
 
-If Foundry already points to this checkout, skip the first command. After installing or updating, start a new conversation and check for both skills. If either is missing, check the marketplace source with `codex plugin marketplace list` and reinstall from the updated checkout.
+If Foundry already points to this checkout, skip the first command. After installing or updating, start a new conversation and check for all three skills. If any are missing, check the marketplace source with `codex plugin marketplace list` and reinstall from the updated checkout.
 
 ## Choose a skill
 
@@ -21,9 +21,10 @@ Select **Issue** with `@` or name a skill directly. You can paste an existing ti
 | Skill | Example request | Result |
 | --- | --- | --- |
 | [`$issue:issue-create`](skills/issue-create/SKILL.md) | “Turn these support notes into a bug report. Preserve the existing CSV format.” | A draft in the selected format with observable checks and open decisions. |
+| [`$issue:issue-refine`](skills/issue-refine/SKILL.md) | “Add the approved time limit to draft B only. Keep the criterion IDs.” | A revised draft with a separate summary of changes, sources and open decisions. Ask for differences only to skip the full text. |
 | [`$issue:issue-review`](skills/issue-review/SKILL.md) | “Is this draft ready for diagnosis? Are the final acceptance criteria clear?” | A separate assessment for each step, with evidence and the smallest missing decision or prerequisite. The original stays intact. |
 
-To request both actions together, try the following prompt.
+To draft and check an issue together, try the following prompt.
 
 ```text
 @Issue Draft a bug report and check whether diagnosis can start.
@@ -34,7 +35,21 @@ Restore the previous speed and preserve the CSV format.
 
 The response keeps the draft and readiness assessment separate. The inputs support starting diagnosis. The team can still decide how much timing variation to allow before accepting a fix.
 
-Triage (`issue-triage`), revision (`issue-refine`) and splitting (`issue-split`) remain planned.
+### Refine the draft
+
+Once the team agrees on a limit, follow up in the same conversation.
+
+```text
+@Issue Revise the CSV draft above. The product owner confirmed that each of
+three consecutive exports on the same setup must finish within 8 seconds.
+Keep the format requirement. Then check whether the timing criterion is clear.
+```
+
+The revision keeps the observed 5 and 30 seconds as evidence and adds the approved limit to acceptance. The change summary explains the decision. The requested check applies to the revised text. Applying the same update again keeps the criteria and IDs stable.
+
+For a standalone revision, provide the original issue text and the change you want. If more than one version is available, identify the target. Unconfirmed suggestions remain separate from agreed requirements.
+
+Triage (`issue-triage`) and splitting (`issue-split`) remain planned.
 
 ## Four report types
 
@@ -50,8 +65,6 @@ Suppose a support ticket says that exporting 10,000 orders to CSV took about 5 s
 | [Review Request](references/templates/review-request.md) | Check whether a proposed optimization preserves the CSV format and improves export time. | [Target revision, criteria and expected findings](references/reports/review-request.md) |
 
 Every draft starts with a title and report type. Bug reports and feature requests describe a problem and what would count as a successful change. Investigations ask for evidence that answers specific questions. Reviews identify the work to inspect and how to judge it. Keep confirmed requirements separate from open decisions.
-
-For example, the 5-second observation alone leaves the acceptable export time open. The worked Bug Report includes a separate decision by the product owner to require three consecutive runs within 8 seconds each.
 
 ### When to split
 

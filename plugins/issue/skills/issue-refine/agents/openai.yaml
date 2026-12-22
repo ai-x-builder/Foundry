@@ -1,0 +1,4 @@
+interface:
+  display_name: "Refine an Issue"
+  short_description: "Revise an issue while preserving prior decisions and scope"
+  default_prompt: "Use $issue:issue-refine to revise this issue with the confirmed updates and list the changes and open questions separately."
