@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REVIEW_SKILLS = {f"review:review-{role}" for role in
-                 ("workflow", "code", "seams", "tests", "errors", "docs")}
+                 ("workflow", "code", "seams", "tests", "errors", "docs", "ux")}
 
 
 def plugin(env, cwd, *args):

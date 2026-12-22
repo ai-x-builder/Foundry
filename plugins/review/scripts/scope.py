@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 from review_policy import (
-    BALLOT_VERSION, LENSES, RETIRED_LENSES, REVIEW_SCHEMA, assignments, risk_assignments, workflow,
+    BALLOT_VERSION, LENSES, REVIEW_SCHEMA, assignments, risk_assignments, workflow,
 )
 from evidence import (
     ReviewInputs,
@@ -398,8 +398,11 @@ def read_round(directory):
     # Hash equality alone cannot detect a past seal which combined an old
     # decision with updated evidence. Re-evaluate the frozen inputs only.
     legacy = scope.get("ballot_version") == 3 and "ballot_version" not in record
-    expected = evaluate(inputs, replay=True, archived_v3=legacy)
-    if any(record.get(k) != value for k, value in expected.items()):
+    expected = evaluate(inputs, archived_v3=legacy, replay=True)
+    # Compare the recomputed fields with their original JSON types, excluding
+    # publication metadata such as the artifact list and receipt hash.
+    recorded = {key: record[key] for key in expected if key in record}
+    if digest(recorded) != digest(expected):
         raise ValueError("stored verdict does not match the archived evidence")
     hashes = lens_hashes(actual)
     hashes.add(content_hash(report_text(body).encode("utf-8")))
@@ -504,7 +507,7 @@ def prepare(args):
     if args.prior:
         if args.acceptance_only and not (workflow(old) and old["acceptance_only"]):
             raise ValueError("a continuation cannot discard domain reviews for acceptance-only")
-        independent = independent or "contract" in assignments(old, replay=True)
+        independent = independent or "contract" in assignments(old)
         # A changed route cannot erase an unfinished probe. A new owner must
         # check the same risk against the new candidate.
         for risk, check in verdict.get("risk_coverage", {}).items():
@@ -535,16 +538,10 @@ def prepare(args):
             changes["full_recheck"] = True
             for risk, lens in old.get("risks", {}).items():
                 risks.setdefault(risk, lens)
-        prior_gaps = dict(verdict.get("pending_gaps", {}))
-        for lens in RETIRED_LENSES:
-            if lens in verdict["missing_lenses"]:
-                reason = verdict.get("lens_outcomes", {}).get(lens, {}).get("reason", "Missing evidence")
-                gap = f"Recheck unfinished {lens} review from round {old['round']}: {reason}"
-                prior_gaps["gap/" + digest(gap)[:16]] = gap
         scope.update(round=old["round"] + 1, prior=[p["id"] for p in verdict["open"]],
                      prior_sources=prior_sources, prior_lens_hashes=sorted(prior_hashes),
                      protected=sorted(key for key, group in prior_sources.items() if "contract" in group),
-                     prior_gaps=prior_gaps,
+                     prior_gaps=verdict.get("pending_gaps", {}),
                      previous={"directory": str(previous), "receipt_hash": verdict["receipt_hash"]},
                      lenses=list(dict.fromkeys([*selected, *required])),
                      implementers=list(dict.fromkeys([*old["implementers"], *owners])))

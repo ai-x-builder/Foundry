@@ -10,8 +10,8 @@ from typing import NamedTuple
 
 from review_findings import ACTIONS, settled_findings, string_list, text, validate_findings, visible
 from review_policy import (
-    BALLOT_VERSION, acceptance_outcome, assess_risks, assignments, lens_outcome,
-    outstanding, rows, structured, workflow,
+    BALLOT_VERSION, LENSES, acceptance_outcome, assess_risks, assignments, lens_outcome,
+    outstanding, prior_sources, rows, structured, workflow,
 )
 
 VOTE_FILES = tuple(f"verify-{index}.json" for index in (1, 2, 3))
@@ -237,8 +237,7 @@ def pending_gaps(scope, report, extra=()):
 
 
 def input_names(scope):
-    # Snapshot old reports too. Submission and evaluation enforce the live role list.
-    lenses = assignments(scope, replay=True)
+    lenses = assignments(scope)
     names = ["scope.json", "changeset.json", "findings.json", "shape.json", *VOTE_FILES]
     names.extend(f"{lens}.md" for lens in lenses)
     if bound_lenses(scope):
@@ -345,14 +344,14 @@ class Review(NamedTuple):
     details: dict
 
 
-def load_review(inputs, *, replay=False):
+def load_review(inputs):
     scope = inputs.scope
     standalone = scope.get("origin") == "review-workflow"
     if not standalone and ("changeset_hash" in scope or "selector" in scope):
         raise ValueError("invalid origin for a standalone scope")
     report = inputs.object("findings.json")
     check_receipt(scope, report, "findings")
-    lenses = assignments(scope, replay=replay)
+    lenses = assignments(scope)
     gaps = string_list(report["gaps"], "gaps")
     reviewers = report["reviewers"]
     if not isinstance(reviewers, dict) or not set(reviewers).issubset(lenses):
@@ -412,7 +411,7 @@ def load_review(inputs, *, replay=False):
             if row["status"] == "deferred" and key not in scope.get("deferred", []):
                 raise ValueError(f"deferral was not authorized in the scope: {key}")
 
-    inventory_gaps = validate_findings(scope, report, legacy=not inputs.structured, replay=replay)
+    inventory_gaps = validate_findings(scope, report, legacy=not inputs.structured)
     ids = {item["id"] for item in [*protected, *report["blockers"]]}
     if inputs.structured:
         details.update(review_schema=scope["review_schema"], lens_outcomes=outcomes,
@@ -515,10 +514,33 @@ def ballot_digest(inputs, report, missing, excluded=None, *, archived_v3=False):
     return digest(parts)
 
 
-def evaluate(inputs, prepare=False, *, replay=False, archived_v3=False, late_verifier=False):
+def validate_attribution(scope, review):
+    """A missing domain can retain an existing credit but cannot supply a new one."""
+    prior = prior_sources(scope)
+    missing = set(review.missing).intersection(LENSES)
+    if not missing:
+        return
+    entries = [*review.protected, *review.report["blockers"]]
+    if "review_schema" in scope:
+        # Earlier notes and discoveries are plain text without attribution.
+        entries.extend(review.report.get("notes", []))
+        entries.extend(review.report.get("discoveries", []))
+    for entry in entries:
+        key = entry["id"]
+        unsupported = missing.intersection(entry["sources"]).difference(prior.get(key, ()))
+        if unsupported:
+            raise ValueError(f"{key}: incomplete reviews cannot supply new evidence: {sorted(unsupported)}")
+
+
+def evaluate(inputs, prepare=False, *, archived_v3=False, late_verifier=False, replay=False):
     """Judge only the supplied snapshot. Historical replay never reads today's checkout."""
     scope = inputs.scope
-    report, gaps, protected, excluded, missing, details = load_review(inputs, replay=replay)
+    review = load_review(inputs)
+    # Verify older decisions under their original attribution rules. Live ballots,
+    # previews and publication always check the current reports before voting.
+    if not replay:
+        validate_attribution(scope, review)
+    report, gaps, protected, excluded, missing, details = review
     # A late verifier can change who is excluded today, never who was assigned
     # when a caller collected the review. Enforce today's exclusions at tally.
     voters_to_exclude = excluded | runtime_verifiers(inputs)

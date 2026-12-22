@@ -18,11 +18,11 @@ codex plugin add review@foundry
 codex plugin list -m foundry
 ```
 
-Check that `review@foundry` is installed and enabled at version `0.2.1`. Start a new conversation in the project you want to review.
+Check that `review@foundry` is installed and enabled at version `0.2.2`. Start a new conversation in the project you want to review.
 
 ## Upgrading
 
-Version `0.1.0` was a placeholder with no skills. Version `0.2.0` introduced the review workflow and five specialists. In `0.2.1`, they ask [which changes to review](#quick-start) when you start a new review without a clear target.
+Version `0.2.2` adds the UX specialist to the review workflow and as a standalone check. Version `0.2.1` introduced the [target picker](#quick-start) for reviews without a clear target. Version `0.2.0` introduced the workflow and the first five specialists. Version `0.1.0` was a placeholder.
 
 1. For GitHub, run `codex plugin marketplace upgrade foundry`. For a local source, update the registered checkout.
 2. Run `codex plugin add review@foundry` again, then check `codex plugin list -m foundry`. If you still see an older version, run `codex plugin marketplace list` to check the source. GitHub installs use the default branch, so unpublished changes require a local checkout.
@@ -32,7 +32,6 @@ Version `0.1.0` was a placeholder with no skills. Version `0.2.0` introduced the
 
 - Replace `review-combined` with `$review:review-workflow`.
 - For `review-contract`, use `$review:review-workflow` and request [acceptance only](#check-delivery-against-requirements).
-- The UX specialist is retired. See [Verify a fix](#verify-a-fix) for reviews that include its evidence.
 
 ## Quick start
 
@@ -69,6 +68,7 @@ With `@Review`, Codex uses the request and context to choose a skill. To choose 
 | [`$review:review-seams`](skills/review-seams/SKILL.md) | Do direct imports and restored jobs validate the same fields? | `seams.md` |
 | [`$review:review-tests`](skills/review-tests/SKILL.md) | Which assertions catch duplicate writes after a retry? | `tests.md` |
 | [`$review:review-errors`](skills/review-errors/SKILL.md) | Can one failed upload interrupt unrelated uploads or look successful? | `errors.md` |
+| [`$review:review-ux`](skills/review-ux/SKILL.md) | Compare this branch with main. Can VoiceOver users find Retry and finish a failed save without losing input? | `ux.md` |
 | [`$review:review-docs`](skills/review-docs/SKILL.md) | Check the CLI upgrade instructions and generated configuration reference. | `docs.md` |
 
 A **standalone specialist** can start directly. It records a one-lens scope, writes its own Markdown observations and binds the exact bytes to a matching JSON receipt. For example, `$review:review-tests` produces `tests.md` and `tests.json`. Its conclusion covers only the requested check. For a sealed decision, use the workflow and specify any limits on the review.
@@ -81,7 +81,7 @@ Supply the original request, approved amendments and any authorized [staged deli
 
 - **Quality review.** With no acceptance criteria, the workflow checks change quality only. If you requested acceptance but the original criteria are unavailable, it identifies the missing source and withholds an acceptance conclusion.
 - **Quality and acceptance.** Include the original criteria in a change review. The workflow uses the specialist reports as evidence and verifies each requirement itself.
-- **Acceptance only.** Request this mode to check just the promised outcome, criteria, constraints, invariants and required proof. It skips the five domain reviews. A pass covers only those obligations.
+- **Acceptance only.** Request this mode to check just the promised outcome, criteria, constraints, invariants and required proof. It skips domain reviews. A pass covers only those obligations.
 
 ```text
 $review:review-workflow Run an acceptance-only review against docs/requirements.md. Give the evidence for each item and identify what remains unverified.
@@ -109,7 +109,10 @@ Each specialist points to a guide in its own directory. It can use that guide an
 | [Interface counterparts](skills/review-seams/references/counterparts.md) | Does a test compare the client list with its authoritative registry or with a second copy? |
 | [Test evidence and controls](skills/review-tests/references/proof.md) | Is a required test absent, unable to run, or correctly detecting a bug? |
 | [Failure probes](skills/review-errors/references/failure-probes.md) | Does a correctly reported error reveal private data to another audience? |
+| [UX interaction checks](skills/review-ux/references/interaction-checks.md) | Can users reach the final field and submit after rotating the screen with the keyboard open? |
 | [Documentation distribution](skills/review-docs/references/distribution.md) | Is an incorrect default in the source, the generated file or only the shipped copy? |
+
+The UX specialist checks page layout, screen adaptation, interactions, state feedback, recovery, keyboard and focus, accessibility and motion as they apply to the changed task. Foldable reviews cover the layout in each supported posture independently. Hinge occlusion and continuity between displays are outside that scope. The specialist distinguishes code traces from observed behavior. A screenshot can show clipping, but checking whether the user can scroll to a hidden button requires interaction evidence.
 
 ## Read the results
 
@@ -152,15 +155,18 @@ The workflow [verifies the evidence chain](skills/review-workflow/references/re-
 
 For an acceptance-only follow-up, request that mode again. You can broaden it to a change review. A change review must retain its required domain checks on follow-up. If the prior round required an independent assessment, including an earlier `contract` assignment, the next round requires fresh independent evidence.
 
+The workflow automatically brings back `ux` if its review was incomplete or if it contributed evidence to a still-open finding in any round since that finding was opened. The `sources` field records those contributions. A `category` of `ux` alone does not assign a reviewer. For example, if only `code` reported an inaccessible button, request UX explicitly with `--lenses code ux` to have both specialists recheck it.
+
 For earlier local previews, check the original target and assignments.
 
 - If a range based on `HEAD` lacks a recorded branch or a short Git reference lacks its namespace, start a full review with explicit references and carry forward the unresolved issues.
-- Preserve sealed UX evidence. Return any unsealed UX assignment to its owner for reassignment. Missing checks remain evidence gaps. When a risk previously owned by `ux` or `contract` needs another check, assign a current specialist with `--risk RISK LENS`.
+- Preserve sealed UX evidence. If an earlier version recorded a UX check as a separate gap, include `ux` and explicitly close that gap with fresh proof.
+- When a risk previously owned by `contract` needs another check, assign a domain specialist with `--risk RISK LENS`.
 
 ## Shared evidence and privacy
 
 - [Scope](references/scope.md) records the target, sources and versions in `scope.json` and `changeset.json`. The candidate identifies the reviewed content. The acceptance ID also binds the round, authors, routing and basis.
-- [Specialist submission](references/specialist.md) uses the same [scripts](scripts/) across all six skills. New rounds use version 3 specialist receipts and version 4 ballots. No separate skill installation is required.
+- [Specialist submission](references/specialist.md) uses the same [scripts](scripts/) across all seven skills. New rounds use version 3 specialist receipts and version 4 ballots. No separate skill installation is required.
 - [Settlement](skills/review-workflow/references/verdict.md) covers findings, challenge votes, publication and validation. If another workflow supplies a frozen assignment, it retains ownership of that round and the delivery decision.
 - Reviews do not fetch remote history, modify the target, post comments or apply repairs. Use authorized disposable copies for tests and side effects. Treat reports as private because they may contain paths, quotations and internal identifiers.
 - A missing Git object, required conversion filter or hidden working change can prevent a reliable comparison. Leave the original checkout untouched. For sparse checkouts with omitted paths, Git must support `sparse-checkout check-rules`. Use a suitable isolated copy when necessary.

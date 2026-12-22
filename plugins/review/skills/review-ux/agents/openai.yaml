@@ -1,0 +1,4 @@
+interface:
+  display_name: "UX Review"
+  short_description: "Check layout, interactions, feedback and accessibility"
+  default_prompt: "Use $review:review-ux to check whether users can complete the changed flow, recover from errors and reach every action with a keyboard or screen reader."

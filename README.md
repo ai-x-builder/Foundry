@@ -8,7 +8,7 @@ Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. I
 | --- | --- | --- |
 | [PRD](plugins/prd/README.md) | Combined review, completeness, clarity, evidence gathering, and CEO investment review | Requirements exploration and writing |
 | [Foundry](plugins/foundry/plugin.json) | Scaffold | Coordinate work and route tasks across plugins |
-| [Review](plugins/review/README.md) | Change reviews, requirements acceptance, follow-ups and five independent specialist checks | — |
+| [Review](plugins/review/README.md) | Change reviews, requirements acceptance, follow-ups and six independent specialist checks including UX | — |
 | [Bugfix](plugins/bugfix/plugin.json) | Scaffold | Investigate and fix bugs |
 | [Feature](plugins/feature/plugin.json) | Scaffold | Plan, implement, and verify features |
 
@@ -100,7 +100,7 @@ codex plugin add review@foundry
 codex plugin list -m foundry
 ```
 
-Check that `review@foundry` is installed and enabled at version `0.2.1`. If you see an older version or use a preview skill name, see the [upgrade guide](plugins/review/README.md#upgrading).
+Check that `review@foundry` is installed and enabled at version `0.2.2`. If you see an older version or use a preview skill name, see the [upgrade guide](plugins/review/README.md#upgrading).
 
 Start a new conversation in the project to inspect. Select **Review** with `@` and try `@Review Check for regressions.` Review asks [which changes to inspect](plugins/review/README.md#quick-start). To skip the question, name the target up front, for example `@Review Check my uncommitted changes for regressions.` To choose a particular check, use an explicit skill.
 
@@ -111,6 +111,7 @@ Start a new conversation in the project to inspect. Select **Review** with `@` a
 | [Interface and state](plugins/review/skills/review-seams/SKILL.md) | `$review:review-seams Can the new reader still load existing records?` |
 | [Test effectiveness](plugins/review/skills/review-tests/SKILL.md) | `$review:review-tests Would these tests catch the original regression?` |
 | [Error handling](plugins/review/skills/review-errors/SKILL.md) | `$review:review-errors What happens if the second write fails and the caller retries?` |
+| [User experience](plugins/review/skills/review-ux/SKILL.md) | `$review:review-ux Check my uncommitted changes. Can users still reach Save with the keyboard open and large text enabled?` |
 | [Documentation](plugins/review/skills/review-docs/SKILL.md) | `$review:review-docs Check the setup instructions against the CLI.` |
 
 Review keeps the target read-only. A specialist returns its own report and receipt. The workflow selects specialists by risk. If you supply requirements, it also checks each one against the evidence. To check only the promised outcome, try `$review:review-workflow Run an acceptance-only review against docs/requirements.md.` Keep the entire private report directory in its original location outside the project for a [follow-up review](plugins/review/README.md#verify-a-fix).
@@ -128,7 +129,7 @@ plugins/
 ├── review/
 │   ├── README.md                   Usage, evidence and follow-up reviews
 │   ├── plugin.json                 Review manifest
-│   ├── skills/                     Review workflow and five specialists
+│   ├── skills/                     Review workflow and six specialists
 │   ├── references/                 Shared scope, strategy and submission rules
 │   └── scripts/                    Shared evidence protocol
 ├── bugfix/

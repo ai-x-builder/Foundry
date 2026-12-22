@@ -3,7 +3,7 @@ import re
 import unicodedata
 
 ACTIONS = ("correct", "replan", "ask")
-CATEGORIES = ("behavior", "documentation", "test_gap", "redundant_test", "ownership", "complexity", "other")
+CATEGORIES = ("behavior", "documentation", "ux", "test_gap", "redundant_test", "ownership", "complexity", "other")
 
 
 def visible(value):
@@ -71,7 +71,7 @@ def _check_blocker(key, item):
         text(item.get("assertion"), f"{key}.assertion")
 
 
-def validate_findings(scope, report, *, legacy=False, replay=False):
+def validate_findings(scope, report, *, legacy=False):
     """Return incomplete checks as gaps, independently of a finding's vote eligibility."""
     allowed = {*scope["lenses"], "synthesis", "contract"}
     protected = scope.get("protected", [])
@@ -109,7 +109,7 @@ def validate_findings(scope, report, *, legacy=False, replay=False):
                 continue
             if "disposition" in entry:
                 raise ValueError(f"settlement owns the disposition for {key}")
-            if entry.get("category") not in CATEGORIES and not (replay and entry.get("category") == "ux"):
+            if entry.get("category") not in CATEGORIES:
                 raise ValueError(f"invalid finding category for {key}")
             for field in ("claim", "impact"):
                 text(entry.get(field), f"{key}.{field}")

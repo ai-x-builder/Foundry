@@ -26,7 +26,7 @@ class ReviewEntrypoints(ReviewCase):
         self.examples = re.findall(r"```sh\n(.*?)\n```", guide, re.DOTALL)
         coordinator = (self.skills / "review-workflow/SKILL.md").read_text(encoding="utf-8")
         self.routes = dict(re.findall(r"\| `(\w+)` \| \[`\$review:([\w-]+)`\]", coordinator))
-        lenses = ("code", "seams", "tests", "errors", "docs")
+        lenses = ("code", "seams", "tests", "errors", "docs", "ux")
         self.assertEqual(self.routes, {lens: f"review-{lens}" for lens in lenses})
 
     def example(self, match, lens, **fields):

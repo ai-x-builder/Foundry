@@ -3,9 +3,8 @@ from review_findings import string_list, text
 
 REVIEW_SCHEMA = 3
 BALLOT_VERSION = 4
-LENSES = ("code", "seams", "tests", "errors", "docs")
+LENSES = ("code", "seams", "tests", "errors", "docs", "ux")
 RECEIPT_ROLES = (*LENSES, "contract")
-RETIRED_LENSES = ("ux",)
 RISKS = ("schema", "concurrency", "isolation", "data_loss", "integration", "lifecycle", "parsing")
 INCOMPLETE = ("failed", "not_run", "insufficient_evidence")
 
@@ -26,14 +25,27 @@ def workflow(scope):
     return scope.get("review_schema") == 3
 
 
+def prior_sources(scope):
+    """Only exact IDs and original source names can authorize a historical credit."""
+    prior = scope.get("prior", [])
+    if string_list(prior, "prior") != prior:
+        raise ValueError("prior IDs cannot have surrounding whitespace")
+    sources = rows(scope, "prior_sources", prior)
+    for key, group in sources.items():
+        if not group or string_list(group, f"prior_sources.{key}") != group:
+            raise ValueError(f"invalid historical attribution for {key}")
+    return sources
+
+
 def validate_workflow_ids(scope):
     """A frozen caller assignment must authorize exact IDs, never substring matches."""
-    for field in ("requirements", "deferred", "prior", "protected", "lenses"):
+    for field in ("requirements", "deferred", "protected", "lenses"):
         values = scope.get(field, [])
         if string_list(values, field) != values:
             raise ValueError(f"{field} IDs cannot have surrounding whitespace")
     if not set(scope.get("deferred", [])).issubset(scope["requirements"]):
         raise ValueError("defer only explicitly assigned requirements")
+    sources = prior_sources(scope)
     prior = set(scope.get("prior", []))
     protected = set(scope.get("protected", []))
     if not protected.issubset(prior):
@@ -44,22 +56,17 @@ def validate_workflow_ids(scope):
     for key, description in gaps.items():
         text(key, "prior gap ID")
         text(description, f"prior_gaps.{key}")
-    sources = rows(scope, "prior_sources", prior)
     for key, group in sources.items():
-        if not group or string_list(group, f"prior_sources.{key}") != group:
-            raise ValueError(f"invalid historical attribution for {key}")
         if "protected" in scope and ("contract" in group) != (key in protected):
             raise ValueError(f"conflicting historical protection for {key}")
 
 
-def assignments(scope, *, replay=False):
-    """Retired reviewers can appear only when reading historical evidence."""
+def assignments(scope):
+    """Return the domain reviewers and any independent acceptance reviewer."""
     lenses = string_list(scope["lenses"], "lenses")
-    domains = LENSES + RETIRED_LENSES if replay else LENSES
     if not workflow(scope):
-        roles = (*domains, "contract")
-        if not lenses or not set(lenses).issubset(roles):
-            raise ValueError(f"select at least one of {roles}")
+        if not lenses or not set(lenses).issubset(RECEIPT_ROLES):
+            raise ValueError(f"select at least one of {RECEIPT_ROLES}")
         return lenses
     only = scope.get("acceptance_only", False)
     independent = scope.get("independent_acceptance", False)
@@ -69,8 +76,8 @@ def assignments(scope, *, replay=False):
         raise ValueError("acceptance requires original criteria")
     if only and (lenses or scope["risks"]):
         raise ValueError("acceptance-only cannot include domain reviews or risk assignments")
-    if not only and (not lenses or not set(lenses).issubset(domains)):
-        raise ValueError(f"select at least one of {domains}")
+    if not only and (not lenses or not set(lenses).issubset(LENSES)):
+        raise ValueError(f"select at least one of {LENSES}")
     return [*lenses, "contract"] if independent else lenses
 
 

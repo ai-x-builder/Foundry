@@ -59,8 +59,13 @@ class Challenges(ReviewCase):
         ballot = self.ballot()
         for n in (1, 2):
             self.vote(n, ballot, str(n))
+        self.assertEqual(self.settle()["verdict"], "passed")
         write(self.d / "code.md", "new proof")
-        self.assertEqual(self.settle()["verdict"], "needs_fix")
+        self.assertIn("code", self.settle(reject=True))
+        self.bind("code", "code-reviewer")
+        changed = self.settle()
+        self.assertEqual(changed["verdict"], "needs_fix")
+        self.assertFalse(changed["voters"])
         self.findings(blockers=[self.issue(action="ask")])
         self.assertEqual(self.settle()["verdict"], "blocked")
 

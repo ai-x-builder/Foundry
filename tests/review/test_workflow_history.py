@@ -84,64 +84,107 @@ class WorkflowHistory(ReviewCase):
         self.assertTrue(self.settle("--verify")["contract_reviewed"])
 
 
-class RetiredReviewer(ReviewCase):
-    def archive(self, *, risks=None, **report):
-        """Reconstruct the sealed 0.5.0 shape without enabling its reviewer in a new round."""
-        import sys
-        sys.path.insert(0, str(self.scripts))
-        from evidence import ReviewInputs, content_hash, digest, evaluate
+class UXReviewer(ReviewCase):
+    def test_followup_routes_by_source_independently_of_ux_category(self):
+        for category, source, expected in (
+            ("ux", "code", ["code"]),
+            ("ux", "synthesis", ["code"]),
+            ("behavior", "ux", ["code", "ux"]),
+        ):
+            with self.subTest(category=category, source=source):
+                self.d = self.root / source
+                self.scope("--files", "app.py", lenses=("code", "ux"))
+                self.findings(blockers=[dict(self.issue(source=source), category=category)])
+                first = self.settle("--finalize")
+                self.assertEqual(first["required_lenses"], expected)
+                prior = self.d
+                self.d = self.root / f"{source}-followup"
+                second = self.scope("--files", "app.py", "--prior", prior)
+                self.assertEqual(second["lenses"], expected)
+                self.assertEqual(second["prior_sources"], {"F1": [source]})
 
-        scope = self.scope("--files", "app.py")
-        scope.update(lenses=["ux"], risks=risks or {})
-        del scope["acceptance_id"]
-        scope["acceptance_id"] = digest([str(self.d), scope])
-        write(self.d / "scope.json", scope)
-        self.findings(**report)
-        self.settle("--ballot", reject=True)
-        self.settle("--finalize", reject=True)
-        inputs = ReviewInputs(self.d)
-        receipt = evaluate(inputs, replay=True)
-        write(self.d / "review.md", "0.5.0 archived review")
-        receipt["artifacts"] = {**inputs.hashes, "review.md": content_hash((self.d / "review.md").read_bytes())}
-        receipt["sealed"] = True
-        receipt["receipt_hash"] = digest(receipt)
-        write(self.d / "verdict.json", receipt)
-        self.assertEqual(self.settle("--verify"), receipt)
-        return self.next_dir()
+        # A coordinator can still request UX explicitly for a code finding.
+        self.d = self.root / "explicit-ux"
+        explicit = self.scope("--files", "app.py", "--prior", self.root / "code", lenses=("code", "ux"))
+        self.assertEqual(explicit["lenses"], ["code", "ux"])
 
-    def test_cannot_select_retired_reviewer_or_file_new_ux_findings(self):
-        self.scope("--files", "app.py", lenses=("ux",), reject=True)
-        self.scope("--files", "app.py", "--risk", "lifecycle", "ux", reject=True)
+    def test_missing_ux_alone_requires_fresh_evidence_even_without_risks_or_findings(self):
+        self.scope("--files", "app.py", lenses=("ux",))
+        self.findings(missing=["ux"])
+        first = self.settle("--finalize")
+        self.assertEqual(first["verdict"], "needs_evidence")
+        self.assertEqual(first["required_lenses"], ["code", "ux"])
+        self.assertFalse(first["risk_coverage"])
+        self.assertFalse(first["open"])
+
+        current = self.scope("--files", "app.py", "--prior", self.next_dir())
+        self.assertEqual(current["lenses"], ["code", "ux"])
+        self.findings(missing=["ux"])
+        self.assertEqual(self.settle("--preview")["verdict"], "needs_evidence")
+        self.findings()
+        result = self.settle("--finalize")
+        self.assertEqual(result["verdict"], "passed")
+        self.assertEqual(result, self.settle("--verify"))
+
+    def test_reject_unknown_roles_and_categories_and_unassigned_ux_sources(self):
+        self.scope("--files", "app.py", lenses=("unknown",), reject=True)
+        self.scope("--files", "app.py", "--risk", "lifecycle", "unknown", reject=True)
         self.scope("--files", "app.py")
-        for issue in (self.issue(source="ux"), dict(self.issue(), category="ux")):
+        for issue in (self.issue(source="ux"), dict(self.issue(), category="unknown")):
             self.findings(blockers=[issue])
             self.settle("--ballot", reject=True)
 
-    def test_old_source_and_open_id_survive_without_a_new_assignment(self):
-        prior = self.archive(blockers=[dict(self.issue(source="ux"), category="ux")])
+    def test_open_ux_finding_retains_attribution_and_requires_a_fresh_review(self):
+        # Earlier previews used the same schema 3 UX assignment and receipt.
+        self.scope("--files", "app.py", lenses=("ux",))
+        issue = dict(self.issue(source="ux"), category="ux")
+        self.findings(blockers=[issue])
+        self.assertEqual(self.settle("--ballot")["eligible"], ["F1"])
+        archived = self.settle("--finalize")
+        self.assertEqual(archived["open"], [issue])
+        self.assertEqual(self.settle("--verify"), archived)
+
+        prior = self.next_dir()
         current = self.scope("--files", "app.py", "--prior", prior)
-        self.assertEqual(current["lenses"], ["code"])
+        self.assertCountEqual(current["lenses"], ["code", "ux"])
         self.assertEqual(current["prior"], ["F1"])
         self.findings()
         self.settle("--preview", reject=True)
         self.findings(blockers=[self.issue()])
         result = self.settle("--finalize")
         self.assertEqual(result["open"][0]["sources"], ["ux", "code"])
-        self.assertEqual(result["required_lenses"], ["code"])
+        self.assertCountEqual(result["required_lenses"], ["code", "ux"])
         self.assertEqual(result, self.settle("--verify"))
         write(prior / "ux.md", "changed evidence")
         self.settle("--verify", reject=True)
 
-    def test_incomplete_check_keeps_a_gap_and_requires_a_new_risk_owner(self):
-        prior = self.archive(risks={"integration": "ux"}, missing=["ux"])
-        args = ("--files", "app.py", "--prior", prior)
-        self.assertIn("--risk integration", self.scope(*args, reject=True))
-        current = self.scope(*args, "--risk", "integration", "seams")
-        self.assertCountEqual(current["lenses"], ["code", "seams"])
-        gap, = current["prior_gaps"]
-        proof = {"integration": {"status": "checked", "invariant": "A save persists the edit",
-                                 "probe": "Save and reopen", "evidence": "The reopened value matches"}}
+    def test_incomplete_ux_review_retains_risk_until_rechecked(self):
+        self.scope("--files", "app.py", "--risk", "lifecycle", "ux")
+        self.findings(missing=["ux"])
+        first = self.settle("--finalize")
+        self.assertEqual(first["missing_lenses"], ["ux"])
+        self.assertEqual(first["verdict"], "needs_evidence")
+
+        current = self.scope("--files", "app.py", "--prior", self.next_dir())
+        self.assertCountEqual(current["lenses"], ["code", "ux"])
+        self.assertEqual(current["risks"], {"lifecycle": "ux"})
+        self.assertFalse(current["prior_gaps"])
+        self.findings()
+        self.assertEqual(self.settle("--preview")["verdict"], "needs_evidence")
+        proof = {"lifecycle": {"status": "checked", "invariant": "Draft survives interruption",
+                               "probe": "Background and resume", "evidence": "Draft text still visible"}}
         self.findings(risk_coverage=proof)
-        self.assertEqual(self.settle()["verdict"], "needs_evidence")
-        self.findings(risk_coverage=proof, resolved={gap: "Replayed the original failed-save scenario"})
+        self.assertEqual(self.settle("--finalize")["verdict"], "passed")
+        self.assertTrue(self.settle("--verify")["sealed"])
+
+    def test_ux_gap_recorded_by_an_earlier_version_still_needs_explicit_closure(self):
+        self.scope("--files", "app.py")
+        self.findings(gaps=["Recheck unfinished ux review from round 1: reviewer unavailable"])
+        archived = self.settle("--finalize")
+        current = self.scope("--files", "app.py", "--prior", self.next_dir(), lenses=("ux",))
+        self.assertEqual(current["prior_gaps"], archived["pending_gaps"])
+        gap, = current["prior_gaps"]
+        self.findings()
+        self.assertEqual(self.settle("--preview")["verdict"], "needs_evidence")
+        self.findings(resolved={gap: "Replayed the original failed-save scenario"})
         self.assertEqual(self.settle("--finalize")["verdict"], "passed")

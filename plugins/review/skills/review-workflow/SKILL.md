@@ -35,6 +35,7 @@ For domain reviews, inspect the actual range and changed hunks before routing. K
 | `seams` | [`$review:review-seams`](../review-seams/SKILL.md) | Interfaces, persistence, configuration, versioning, concurrency or state ownership cross a boundary. |
 | `tests` | [`$review:review-tests`](../review-tests/SKILL.md) | Behavior needs protection, tests change, or regression coverage was requested. |
 | `errors` | [`$review:review-errors`](../review-errors/SKILL.md) | Failures, retries, cancellation, fallback, cleanup or recovery matter. |
+| `ux` | [`$review:review-ux`](../review-ux/SKILL.md) | UI changes affect layout, screen adaptation, interaction, feedback, recovery, focus, accessibility or motion. |
 | `docs` | [`$review:review-docs`](../review-docs/SKILL.md) | Instructions, public commands, configuration or documented promises may have changed. |
 
 For a locally owned round, use [scope.py](../../scripts/scope.py) from this installation once with the chosen selector, routing reason, known implementers and original sources. For an existing assignment skip creation. Read the resulting `scope.json` and `changeset.json`. Risk owners and prior obligations may add mandatory checks.

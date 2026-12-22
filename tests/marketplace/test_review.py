@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/review"
 SKILLS = PACKAGE / "skills"
-LENSES = ("code", "seams", "tests", "errors", "docs")
+LENSES = ("code", "seams", "tests", "errors", "docs", "ux")
 EXPERTS = {lens: f"review-{lens}" for lens in LENSES}
 WORKFLOW = SKILLS / "review-workflow"
 NAMES = {WORKFLOW.name, *EXPERTS.values()}
@@ -52,6 +52,28 @@ class ReviewPackage(unittest.TestCase):
         routes = re.findall(r"\| `(\w+)` \| \[`\$review:([\w-]+)`\]\(([^)]+)\)", body)
         self.assertCountEqual(routes, [(lens, name, f"../{name}/SKILL.md")
                                        for lens, name in EXPERTS.items()])
+        routing = read(WORKFLOW / "references/routing.md")
+        self.assertCountEqual(re.findall(r"^\| `(\w+)` \|", routing, re.M), LENSES)
+
+    def test_ux_guide_covers_eight_dimensions_and_foldable_layouts(self):
+        guide = read(SKILLS / "review-ux/references/interaction-checks.md")
+        rows = re.findall(r"^\| ([^|\n]+) \| ([^|\n]+) \| ([^|\n]+) \|$", guide, re.M)
+        checks = [(name, probe, result) for name, probe, result in rows if name != "Dimension"]
+        self.assertCountEqual([name for name, _, _ in checks], [
+            "Page layout", "Screen adaptation", "Interaction behavior", "State feedback",
+            "Recovery", "Keyboard and focus", "Accessibility", "Motion",
+        ])
+        for name, probe, result in checks:
+            self.assertTrue(probe.strip() and result.strip(), name)
+        adaptation = next(probe for name, probe, _ in checks if name == "Screen adaptation")
+        self.assertIn("(#foldable-displays)", adaptation)
+        section = guide.partition("## Foldable displays\n")[2].split("\n## ", 1)[0].lower()
+        for posture in ("folded", "unfolded", "half-open"):
+            self.assertRegex(section, rf"\b{posture}\b")
+        exclusions = next((line for line in section.splitlines()
+                           if line.startswith("**out of scope")), "")
+        for term in ("hinge", "cover", "inner", "evidence", "retest"):
+            self.assertIn(term, exclusions)
 
     def test_all_entrypoints_share_target_selection_before_review(self):
         guide = read(PACKAGE / "references/scope.md")

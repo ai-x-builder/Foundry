@@ -22,7 +22,10 @@ For an initial domain review apply the following tests within the user's limits.
 | `seams` | Include by default unless there is clearly no boundary. Consider types, payloads, configuration, persistence, concurrent updates and isolation. | Which counterpart must agree, and can another entry path bypass the same rule? |
 | `tests` | Behavior needs protection, tests change or regression coverage was requested. | What consequential regression could still escape, or which duplicate test adds cost without protection? |
 | `errors` | Error translation, retries, cancellation, catch blocks, defaults, cleanup or recovery change. | Can failure disappear, escape its owner or leave an unsafe retry? |
+| `ux` | Changes can affect what users see, hear or do in the UI, including layout, navigation, feedback, recovery, keyboard focus, accessibility and motion. | Can users complete the task, understand the result and recover across supported screen sizes and input methods? |
 | `docs` | Shipped instructions or a public command, setting, behavior or promise changes. | Can the intended reader find and follow the correct procedure for this version? |
+
+Follow changes in shared components, translations and state producers to their visible effects. For example, when a failed save changes the editor state, `errors` checks how the failure propagates and `ux` checks whether the user can find Retry and continue with the draft intact. Include both when both questions matter. A missing device limits the available evidence. Keep the UX assignment and identify any required observations that remain unavailable.
 
 A prose-only change can use `docs` alone. Include `seams` when exposure is uncertain. Record why a normally relevant check is excluded. An unreadable target leaves a scope gap even when the summary suggests a trivial change. Never turn a failed inspection into an empty route.
 

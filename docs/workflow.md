@@ -22,7 +22,7 @@ Use `@Review` for local implementation reviews. At the start of a new review, th
 
 The [review workflow](../plugins/review/skills/review-workflow/SKILL.md) (`$review:review-workflow`) handles change quality, requirements acceptance and follow-ups. It reads the original request and authorized amendments, identifies the promised outcome, acceptance criteria, invariants and implementation constraints, and freezes the scope and candidate. A quality review without original criteria makes no claim about acceptance.
 
-For a change review, the workflow [selects specialists by risk](../plugins/review/skills/review-workflow/references/routing.md). They inspect the same versions and criteria independently. The [five specialists](../plugins/review/README.md#choose-a-review) can also run on their own. For example, `$review:review-tests` checks which regressions the tests can detect.
+For a change review, the workflow [selects specialists by risk](../plugins/review/skills/review-workflow/references/routing.md). They inspect the same versions and criteria independently. The [six specialists](../plugins/review/README.md#choose-a-review) can also run on their own. For example, `$review:review-tests` checks which regressions the tests can detect. For user interface changes, `$review:review-ux` checks whether users can complete the affected task and recover from interruptions.
 
 For an acceptance-only review, the workflow checks the obligations directly and skips specialist routing. In either mode with requirements, you can request an independent second assessment. The workflow still traces each obligation to the evidence, checks any approved deferrals and reconciles disagreements before issuing a decision.
 

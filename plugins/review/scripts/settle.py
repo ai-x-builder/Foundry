@@ -34,16 +34,23 @@ def validate_live(inputs):
 def settle(directory, prepare=False):
     inputs = ReviewInputs(directory)
     validate_live(inputs)
-    # Only the caller's replay of an already collected review can use the
-    # pre-verification ballot. Require exact equality, including votes and roles.
-    if not prepare and bound_lenses(inputs.scope) and inputs.scope.get("origin") != "review-workflow":
+    # Reproduce a collected decision exactly, including today's voter exclusions.
+    # The caller may have registered the verifier before or after the ballot.
+    if not prepare and inputs.scope.get("origin") != "review-workflow":
         receipt = directory / "verdict.json"
         if not receipt.is_symlink() and receipt.is_file():
             recorded = read_object(receipt)
-            legacy = inputs.scope["ballot_version"] == 3 and "ballot_version" not in recorded
-            replay = evaluate(inputs, replay=True, archived_v3=legacy, late_verifier=True)
-            if replay == recorded:
+            # Canonical JSON preserves vote types while ignoring object key order.
+            # Python dictionary equality alone accepts True as 1 and False as 0.
+            recorded_hash = digest(recorded)
+            legacy = inputs.scope.get("ballot_version") == 3 and "ballot_version" not in recorded
+            replay = evaluate(inputs, archived_v3=legacy, replay=True)
+            if digest(replay) == recorded_hash:
                 return replay
+            if bound_lenses(inputs.scope) and not legacy:
+                replay = evaluate(inputs, late_verifier=True, replay=True)
+                if digest(replay) == recorded_hash:
+                    return replay
     return evaluate(inputs, prepare)
 
 
@@ -247,7 +254,7 @@ def publish(directory, result):
         raise ValueError("create a new review scope to submit expert receipts before sealing")
     validate_live(inputs)
     decision = evaluate(inputs)
-    if result is not None and result != decision:
+    if result is not None and digest(result) != digest(decision):
         raise ValueError("evidence changed during settlement")
     body = render(scope, inputs.object("changeset.json"), inputs.object("findings.json"), decision)
     markdown = body.encode("utf-8")
@@ -268,7 +275,7 @@ def publish(directory, result):
             if (directory / "review.md").read_bytes() != markdown:
                 raise ValueError("report changed during publication")
             validate_live(inputs)
-        if sealed_review(directory) != decision:
+        if digest(sealed_review(directory)) != digest(decision):
             raise ValueError("published receipt differs from the decision")
         return decision
     except BaseException:
