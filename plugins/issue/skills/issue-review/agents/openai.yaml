@@ -1,0 +1,4 @@
+interface:
+  display_name: "Issue Readiness Review"
+  short_description: "Check whether an issue is ready for the next step"
+  default_prompt: "Use $issue:issue-review to assess this issue for the next step and explain any blockers without rewriting it."

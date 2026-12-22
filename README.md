@@ -11,7 +11,7 @@ Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. I
 | [Review](plugins/review/README.md) | Change reviews, requirements acceptance, follow-ups and six independent specialist checks including UX | — |
 | [Bugfix](plugins/bugfix/README.md) | Root cause investigation, fixes, independent verification and limited repair rounds | — |
 | [Feature](plugins/feature/plugin.json) | Scaffold | Plan, implement, and verify features |
-| [Issue](plugins/issue/README.md) | Scaffold | Create, triage, refine, split, and assess engineering issues for readiness |
+| [Issue](plugins/issue/README.md) | Draft engineering issues and check readiness for a specific step | Triage, refinement and splitting |
 
 ## Install and use PRD
 
@@ -138,6 +138,17 @@ Check that `bugfix@foundry` is installed and enabled at version `0.2.0` and that
 
 Bugfix checks review readiness before editing and requests a second independent acceptance assessment alongside the lead's check on every round. It can still investigate and implement a fix when Review is unavailable, but withholds a pass. The default limit is three repair rounds after the initial fix. See the [Bugfix guide](plugins/bugfix/README.md) for follow-ups, interaction evidence and preserving existing edits.
 
+## Install and use Issue
+
+Use the [local installation instructions](plugins/issue/README.md#install) for this checkout. Run `codex plugin add issue@foundry` after registering the marketplace. Start a new conversation and look for both skills. Earlier copies of `issue@foundry` version `0.1.0` had no skills.
+
+| Skill | Example prompt |
+| --- | --- |
+| [Draft an issue](plugins/issue/skills/issue-create/SKILL.md) | `$issue:issue-create Draft a bug report. After the upgrade, retrying a timed-out post displays it twice. Two deliberate submissions must still work.` |
+| [Issue readiness review](plugins/issue/skills/issue-review/SKILL.md) | `$issue:issue-review Check the draft above for readiness to investigate. Leave the text unchanged.` |
+
+Issue returns Markdown in the conversation by default. Ask for both actions to get a draft followed by a separate assessment. Publishing an issue or starting the engineering work requires a separate request.
+
 ## Repository structure
 
 ```text
@@ -160,8 +171,9 @@ plugins/
 │   └── skills/                     Workflow, investigation, implementation and fix review
 ├── feature/
 └── issue/
-    ├── README.md                   Planned skills, report types and readiness checks
-    ├── plugin.json                 Issue scaffold manifest
+    ├── README.md                   Drafting, report types and readiness checks
+    ├── plugin.json                 Issue manifest
+    ├── skills/                     Issue creation and readiness review
     └── references/                 Shared rules, report guides and four Markdown templates
 docs/workflow.md                    Current roles and planned coordination
 tests/marketplace/                  Catalog, package, and documentation checks
@@ -176,7 +188,7 @@ Each plugin has its own version and a `plugin.json` manifest. Skills and their r
 
 Run `make check` from the repository root with Python 3.9 or later and Git. These checks use the standard library to validate the catalog, plugin IDs, package structure, skill metadata, README prompts and skill reference links. The Review tests use temporary local repositories to exercise scope selection, evidence, voting, sealing and follow-ups.
 
-The [Issue scenarios](tests/issue/cases.md) illustrate how to apply the preparation rules. They are manual cases for the planned skills. The automated checks cover the reference files, links and the structure of the [four templates and example drafts](plugins/issue/README.md#four-report-types).
+The [Issue scenarios](tests/issue/cases.md) cover drafting, readiness and planned work. The automated checks cover the entry points, reference files, links and the structure of the [four templates and example drafts](plugins/issue/README.md#four-report-types).
 
 Run `make test-codex` to repeat those checks and install all six plugins in a temporary profile. A local loopback server checks the name, path and full skill text that `codex exec` loads for each default prompt. It makes no model calls and leaves your personal installation unchanged.
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Draft an Issue"
+  short_description: "Turn notes into a structured engineering issue draft"
+  default_prompt: "Use $issue:issue-create to draft an issue from these notes, preserving the requested scope and flagging open questions."

@@ -148,12 +148,36 @@ def check_bugfix_only(tmp, market):
                                   ("bugfix:bugfix-investigate", "bugfix:bugfix-implement")])
 
 
+def check_issue_only(tmp, market):
+    """Verify both prompts and their references with only Issue installed."""
+    env = profile(tmp)
+    plugin(env, tmp, "marketplace", "add", str(ROOT))
+    plugin_id = f"issue@{market}"
+    package = Path(plugin(env, tmp, "add", plugin_id)["installedPath"]).resolve()
+    if not package.is_relative_to(Path(env["HOME"])):
+        raise RuntimeError(f"Issue installation outside disposable profile: {package}")
+    loaded = verify_loaded(env, tmp, market, {
+        f"issue:{name}": (plugin_id, package / f"skills/{name}/SKILL.md")
+        for name in ("issue-create", "issue-review")
+    })
+    reports = ("bug-report", "feature-request", "investigation-request", "review-request")
+    references = ["issue-contract.md", "issue-types.md"]
+    for folder in ("reports", "templates"):
+        references.extend(f"{folder}/{name}.md" for name in reports)
+    for reference in references:
+        path = (package / "references" / reference).resolve()
+        if not path.is_relative_to(package) or not path.read_text(encoding="utf-8").strip():
+            raise RuntimeError(f"Invalid installed Issue reference: {path}")
+    verify_invocations(env, tmp, loaded)
+
+
 def check(tmp):
     env = profile(tmp)
     home = Path(env["HOME"])
     catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_bytes())
     market = catalog["name"]
     check_bugfix_only(tmp / "bugfix-only", market)
+    check_issue_only(tmp / "issue-only", market)
     registered = plugin(env, tmp, "marketplace", "add", str(ROOT))
     if registered["marketplaceName"] != market:
         raise RuntimeError(registered)
