@@ -2,7 +2,7 @@
 
 Where ideas become software.
 
-Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. Its five plugins install independently. The [PRD plugin](plugins/prd/README.md) reviews product requirements documents, checks evidence about existing behavior, and helps business leaders decide which proposals to fund. The [Review plugin](plugins/review/README.md) checks local changes and verifies fixes against earlier findings. The [Bugfix plugin](plugins/bugfix/README.md) investigates failures, fixes confirmed causes and calls Review for independent verification.
+Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. Its six plugins install independently. The [PRD plugin](plugins/prd/README.md) reviews product requirements documents, checks evidence about existing behavior, and helps business leaders decide which proposals to fund. The [Review plugin](plugins/review/README.md) checks local changes and verifies fixes against earlier findings. The [Bugfix plugin](plugins/bugfix/README.md) investigates failures, fixes confirmed causes and calls Review for independent verification.
 
 | Plugin | Available today | Planned work |
 | --- | --- | --- |
@@ -11,6 +11,7 @@ Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. I
 | [Review](plugins/review/README.md) | Change reviews, requirements acceptance, follow-ups and six independent specialist checks including UX | — |
 | [Bugfix](plugins/bugfix/README.md) | Root cause investigation, fixes, independent verification and limited repair rounds | — |
 | [Feature](plugins/feature/plugin.json) | Scaffold | Plan, implement, and verify features |
+| [Issue](plugins/issue/plugin.json) | Scaffold | Classify requests and turn notes into structured issue drafts |
 
 ## Install and use PRD
 
@@ -157,7 +158,8 @@ plugins/
 │   ├── README.md                   Usage, review requirements and repair limits
 │   ├── plugin.json                 Bugfix manifest
 │   └── skills/                     Workflow, investigation, implementation and fix review
-└── feature/
+├── feature/
+└── issue/
 docs/workflow.md                    Current roles and planned coordination
 tests/marketplace/                  Catalog, package, and documentation checks
 tests/review/                       Local review protocol and regression tests
@@ -170,7 +172,7 @@ Each plugin has its own version and a `plugin.json` manifest. Skills and their r
 
 Run `make check` from the repository root with Python 3.9 or later and Git. These checks use the standard library to validate the catalog, plugin IDs, package structure, skill metadata, README prompts and skill reference links. The Review tests use temporary local repositories to exercise scope selection, evidence, voting, sealing and follow-ups.
 
-Run `make test-codex` to repeat those checks and install all five plugins in a temporary profile. A local loopback server checks the name, path and full skill text that `codex exec` loads for each default prompt. It makes no model calls and leaves your personal installation unchanged.
+Run `make test-codex` to repeat those checks and install all six plugins in a temporary profile. A local loopback server checks the name, path and full skill text that `codex exec` loads for each default prompt. It makes no model calls and leaves your personal installation unchanged.
 
 ## License
 

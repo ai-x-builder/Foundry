@@ -1,11 +1,11 @@
 # Foundry workflow design
 
-The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. The [Review plugin](../plugins/review/README.md) reviews local changes and verifies fixes. The [Bugfix plugin](../plugins/bugfix/README.md) investigates failures and implements repairs, then uses Review for independent verification. The Foundry coordinator and Feature plugin are still scaffolds.
+The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. The [Review plugin](../plugins/review/README.md) reviews local changes and verifies fixes. The [Bugfix plugin](../plugins/bugfix/README.md) investigates failures and implements repairs, then uses Review for independent verification. The Foundry coordinator and the Feature and Issue plugins are still scaffolds.
 
 ## Responsibilities
 
 - **Marketplace** — Registers each plugin's name, source, and installation policy. Plugins can be installed, upgraded, and rolled back independently.
-- **Plugin** — Each plugin has a distinct role. In the proposed workflow, Foundry coordinates work across PRD, Review, Bugfix, and Feature.
+- **Plugin** — Each plugin has a distinct role. In the proposed workflow, Foundry coordinates work across PRD, Review, Bugfix, Feature, and Issue.
 - **Skill** — A skill is an action you can invoke within a plugin. Skills and their reference files ship with the plugin.
 
 ## How PRD works today
@@ -48,6 +48,8 @@ Bugfix owns the repair count and delivery decision. It sends open findings back 
 
 The diagram and collaboration principles below describe a proposed Foundry coordinator for tasks that span plugins. Today's PRD, Review and Bugfix plugins run without that coordinator.
 
+The [Issue plugin](../plugins/issue/plugin.json) will organize supplied notes into a Markdown draft. The requested outcome determines the draft type — Bug Report, Feature Request, Investigation Request, or Review Request. Issue will stop at the draft without publishing it or carrying out the requested work.
+
 ```mermaid
 flowchart TD
     A[Receive a request or resume a task] --> B[Clarify the goal and acceptance criteria]
@@ -60,10 +62,12 @@ flowchart TD
     D -->|Review changes| R[Review]
     D -->|Investigate and fix bugs| X[Bugfix]
     D -->|Implement and verify features| F[Feature]
+    D -->|Draft an issue from notes| I[Issue]
     P --> J[Return results, evidence, and open items]
     R --> J
     X --> J
     F --> J
+    I --> J
     J --> C
 ```
 

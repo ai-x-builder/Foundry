@@ -30,7 +30,7 @@ class Catalog(unittest.TestCase):
         self.assertEqual(self.catalog["name"], "foundry")
         self.assertTrue(self.catalog["interface"]["displayName"].strip())
         names = [entry["name"] for entry in self.entries]
-        self.assertTrue({"foundry", "prd", "review", "bugfix", "feature"} <= set(names))
+        self.assertTrue({"foundry", "prd", "review", "bugfix", "feature", "issue"} <= set(names))
         self.assertCountEqual(names, [path.name for path in PLUGINS.iterdir() if path.is_dir()])
 
     def test_local_plugin_manifests(self):
