@@ -92,6 +92,39 @@ class ReviewEntrypoints(ReviewCase):
                 self.assertCountEqual([p.name for p in self.d.iterdir()],
                                       ["scope.json", "changeset.json", f"{lens}.md", f"{lens}.json"])
 
+    def test_scope_menu_to_committed_or_combined_review(self):
+        self.git("commit", "-qam", "patch")
+        write(self.repo / "other.txt", "unrelated local edit")
+        base = "refs/remotes/origin/main"
+        # Identical tip trees on divergent branches still have a nonempty merge-base diff.
+        tip = self.git("commit-tree", "HEAD^{tree}", "-p", self.start, "-m", "parallel patch")
+        self.git("update-ref", base, tip)
+        self.git("symbolic-ref", "refs/remotes/origin/HEAD", base)
+        self.git("branch", "origin/main", self.start)  # A short display name is ambiguous.
+        example, = [e for e in self.examples if "scope_options.py" in e]
+        argv = shlex.split(Template(example).substitute(R=self.package, REPO=self.repo))
+        self.assertEqual(argv[:3], ["python3", "-B", str(self.scripts / "scope_options.py")])
+        menu = json.loads(subprocess.check_output([sys.executable, *argv[1:]], cwd=self.root, env=self.env))
+        self.assertEqual(menu["working_files"], 1)
+        choice = menu["bases"][0]
+        self.assertEqual(choice, {"ref": base, "tip": tip})
+        self.assertFalse(self.d.exists())
+
+        # Exercise both documented selectors with the full ref behind the display name.
+        guide = (self.package / "references/scope.md").read_text(encoding="utf-8")
+        for label, files in (("Compare against a base branch", ["app.py"]),
+                             ("Branch explicitly including local edits", ["app.py", "other.txt"])):
+            with self.subTest(label=label):
+                self.d = self.root / label
+                row, = [line for line in guide.splitlines() if line.startswith(f"| {label} |")]
+                args = shlex.split(row.split("`")[1])
+                self.assertEqual(args[:2], ["--base", choice["ref"]])
+                self.scope(*args)
+                changes = read(self.d / "changeset.json")
+                self.assertEqual(changes["target"]["base"], self.start)
+                self.assertEqual(changes["target"]["head"], menu["head"])
+                self.assertCountEqual(changes["files"], files)
+
     def test_submission_cannot_switch_lenses_or_reuse_a_standalone_assignment(self):
         original = self.scope(lenses=("tests",))
         self.submit("tests", original)

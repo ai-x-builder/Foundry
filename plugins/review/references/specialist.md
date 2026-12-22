@@ -6,7 +6,7 @@ Keep the target and Git state read-only. Run probes that could change files, dev
 
 ## Choose one mode
 
-**Standalone.** Work independently without invoking other skills. Check the [risk table](strategy.md) within the requested focus. For a local target, create a fresh private directory and one-lens scope. Set `LENS` to this skill's protocol ID and `REASON` to the specific risk. Add target arguments, applicable risks and known implementers as described in the [scope guide](scope.md).
+**Standalone.** Work independently without invoking other skills. [Choose the review target](scope.md#choose-the-review-target) before inspecting changes or checking the [risk table](strategy.md). For a local target, create a fresh private directory and one-lens scope. Set `LENS` to this skill's protocol ID and `REASON` to the specific risk. Add the selected target arguments, applicable risks and known implementers as described in the [scope guide](scope.md). This example assumes the user chose uncommitted changes.
 
 ```sh
 python3 -B "$R/scripts/scope.py" "$D" --repo "$REPO" --lenses "$LENS" --reason "$REASON"

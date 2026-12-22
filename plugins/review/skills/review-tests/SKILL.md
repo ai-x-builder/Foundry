@@ -9,6 +9,8 @@ Use lens `tests`. Decide which mistakes the project's checks would detect, which
 
 ## Set the boundaries
 
+For a standalone review, [choose the review target](../../references/scope.md#choose-the-review-target) first. If unclear, ask and wait for the user's choice. Skip the picker on assignment.
+
 Before inspecting the target, read and apply all four guides.
 
 - [Scope](../../references/scope.md) governs version selection and every Git read. Resolve the plugin root from the loaded entry. Use its `scope.git` helper starting with the first status or diff. Survey new working-tree targets as directed. Keep the target and Git state read-only.

@@ -9,6 +9,8 @@ Start with the action somebody needs to take. Can a user safely resubmit? Should
 
 ## Set up the review
 
+For a standalone review, [choose the review target](../../references/scope.md#choose-the-review-target) first. If unclear, ask and wait for the user's choice. Skip the picker on assignment.
+
 Read and apply all four guides before inspecting the target.
 
 - Follow [scope](../../references/scope.md) for every Git operation, including the first status or diff. Use the loaded plugin's `scope.git` helper. Keep the checkout and Git state read-only. Run tests only in verified, disposable copies with isolated local data.

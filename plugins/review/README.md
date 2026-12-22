@@ -18,14 +18,14 @@ codex plugin add review@foundry
 codex plugin list -m foundry
 ```
 
-Check that `review@foundry` is installed and enabled at version `0.2.0`. Start a new conversation in the project you want to review.
+Check that `review@foundry` is installed and enabled at version `0.2.1`. Start a new conversation in the project you want to review.
 
 ## Upgrading
 
-Version `0.1.0` was a placeholder with no skills. Version `0.2.0` adds the review workflow and five specialists. You can review local changes, check requirements and verify fixes against a previous report.
+Version `0.1.0` was a placeholder with no skills. Version `0.2.0` introduced the review workflow and five specialists. In `0.2.1`, they ask [which changes to review](#quick-start) when you start a new review without a clear target.
 
 1. For GitHub, run `codex plugin marketplace upgrade foundry`. For a local source, update the registered checkout.
-2. Run `codex plugin add review@foundry` again, then check `codex plugin list -m foundry`. If you still see `0.1.0`, run `codex plugin marketplace list` to check the source. GitHub installs use the default branch, so unpublished changes require a local checkout.
+2. Run `codex plugin add review@foundry` again, then check `codex plugin list -m foundry`. If you still see an older version, run `codex plugin marketplace list` to check the source. GitHub installs use the default branch, so unpublished changes require a local checkout.
 3. Start a new Codex conversation to load the updated skills.
 
 **Earlier local previews.** Follow the same steps even if your preview had a higher version number. Update any saved prompts that use retired skills.
@@ -36,19 +36,25 @@ Version `0.1.0` was a placeholder with no skills. Version `0.2.0` adds the revie
 
 ## Quick start
 
-Type `@` and select **Review**. By default, Review checks staged changes, unstaged changes and non-ignored untracked files against `HEAD`. In a repository with no commits, name the files you want reviewed.
+Type `@` and select **Review**. Try `@Review Check for regressions.` If the target is unclear, the workflow or standalone specialist asks which changes to review and waits for your choice.
 
-```text
-@Review Review my uncommitted changes. Which regressions can you reproduce and what needs more evidence?
-```
+- **Uncommitted changes** appear when there are local edits to review. This covers staged changes, unstaged changes and non-ignored untracked files against `HEAD`.
+- **Compare with a base branch** to review the diff from the merge base to `HEAD`. Suggestions prioritize the default branch when known and recent local or remote-tracking branches. Review uses local Git data without fetching. Ask to include uncommitted changes if you want those checked too.
+- **Specify another target** by naming a different base branch, a commit, files or a directory. In a repository with no commits, name the files you want reviewed.
 
-To review only committed changes, specify both endpoints. For a requirements check, provide the original criteria too.
+Give a clear target in the request to skip the question. Assigned specialists use the workflow's selection. A [follow-up review](#verify-a-fix) recovers the target from the previous report.
+
+- `@Review Check my uncommitted changes for regressions.`
+- `@Review Compare this branch against origin/main.`
+- `@Review Compare this branch against origin/main and include my uncommitted changes.`
+
+To review a different branch, name both branches. For a requirements check, provide the original criteria too.
 
 ```text
 $review:review-workflow Review local branch topic from its merge base with main. Exclude working edits. Check R1 and R2 in requirements.md.
 ```
 
-You can also name a single commit, a list of files or a directory of skills. Explicit [file and directory reviews](references/scope.md#target-selectors) inspect current contents. A named directory can include files ignored by Git. Name individual files to keep sensitive material out of scope.
+Explicit [file and directory reviews](references/scope.md#target-selectors) inspect current contents. A named directory can include files ignored by Git. Name individual files to keep sensitive material out of scope.
 
 For pasted excerpts, chat-only requests or environments where the scripts cannot run, Review reports its findings and limits inline. These checks produce no sealed verdict or specialist receipt.
 

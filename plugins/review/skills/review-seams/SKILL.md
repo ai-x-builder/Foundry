@@ -9,6 +9,8 @@ Take one changed value and explain what the receiver believes it means. Then sta
 
 ## Prepare the evidence
 
+For a standalone review, [choose the review target](../../references/scope.md#choose-the-review-target) first. If unclear, ask and wait for the user's choice. Skip the picker on assignment.
+
 Read and follow [scope](../../references/scope.md), [specialist](../../references/specialist.md), [strategy](../../references/strategy.md) and [counterparts](references/counterparts.md) before starting. Use the loaded plugin's `scope.git` helper for all Git operations from the first status or diff onward. Keep the target and Git metadata read-only. Run tests on verified disposable copies with offline fixtures.
 
 For a standalone review, work independently in a fresh round with only the lens `seams`. If assigned, retain the caller's frozen versions, scope, changeset, original requirements, assigned risks and restrictions. Check both `candidate` and `acceptance_id` against the actual inputs at start and finish. Send mismatches and uncovered risks to the owner. Follow the strategy for each applicable risk and record its ID, invariant, probe and evidence.

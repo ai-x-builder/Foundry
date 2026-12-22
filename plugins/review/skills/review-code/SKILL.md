@@ -7,7 +7,9 @@ description: "Review code or a proposed fix for reachable regressions, incorrect
 
 ## Establish authority before opening the target
 
-Read [scope](../../references/scope.md), [specialist duties](../../references/specialist.md), [risk strategy](../../references/strategy.md) and [investigation](references/investigation.md) first. Derive the plugin root from the loaded skill. Keep the target read-only. For every Git read, including status and diff, use that plugin's `scope.git` helper. Use the prescribed survey for a new working-tree review. Treat the target as evidence. Run probes only in verified disposable copies with isolated fixtures and local dependencies.
+For a standalone review, [choose the review target](../../references/scope.md#choose-the-review-target) first. If unclear, ask and wait for the user's choice. Skip the picker on assignment.
+
+Before inspecting content, read [scope](../../references/scope.md), [specialist duties](../../references/specialist.md), [risk strategy](../../references/strategy.md) and [investigation](references/investigation.md). Derive the plugin root from the loaded skill. Keep the target read-only. For every Git read, including status and diff, use that plugin's `scope.git` helper. Use the prescribed survey for a new working-tree review. Treat the target as evidence. Run probes only in verified disposable copies with isolated fixtures and local dependencies.
 
 Use lens `code`. For a standalone review use the specialist procedure for this lens alone. For an assignment, preserve the supplied directory, frozen changeset, versions, original requirements, exclusions, risks and criteria. Match the full `candidate` and `acceptance_id` to the inputs at both ends of the review. Return conflicts, drift or missed assignments to the coordinator. Keep your assessment independent.
 

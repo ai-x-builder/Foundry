@@ -100,9 +100,9 @@ codex plugin add review@foundry
 codex plugin list -m foundry
 ```
 
-Check that `review@foundry` is installed and enabled at version `0.2.0`. This version adds the review workflow and five specialist skills. If you see the old placeholder or use a preview skill name, see the [upgrade guide](plugins/review/README.md#upgrading).
+Check that `review@foundry` is installed and enabled at version `0.2.1`. If you see an older version or use a preview skill name, see the [upgrade guide](plugins/review/README.md#upgrading).
 
-Start a new conversation in the project to inspect. Select **Review** with `@` and try `@Review Check my uncommitted changes for regressions.` To choose a particular check, use an explicit skill.
+Start a new conversation in the project to inspect. Select **Review** with `@` and try `@Review Check for regressions.` Review asks [which changes to inspect](plugins/review/README.md#quick-start). To skip the question, name the target up front, for example `@Review Check my uncommitted changes for regressions.` To choose a particular check, use an explicit skill.
 
 | Skill | Example prompt |
 | --- | --- |

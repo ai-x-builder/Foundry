@@ -18,7 +18,9 @@ The combined reviewer (`$prd:reviewer`) gives `$prd:completeness-review` and `$p
 
 ## How Review works today
 
-Use `@Review` for local implementation reviews. The [review workflow](../plugins/review/skills/review-workflow/SKILL.md) (`$review:review-workflow`) handles change quality, requirements acceptance and follow-ups. It reads the original request and authorized amendments, identifies the promised outcome, acceptance criteria, invariants and implementation constraints, and freezes the scope and candidate. A quality review without original criteria makes no claim about acceptance.
+Use `@Review` for local implementation reviews. At the start of a new review, the workflow or standalone specialist uses your stated target. If the target is unclear, it asks [which changes to inspect](../plugins/review/README.md#quick-start) before choosing checks. A base branch comparison covers committed changes unless you explicitly include local edits. Assigned reviewers and follow-ups reuse the established target.
+
+The [review workflow](../plugins/review/skills/review-workflow/SKILL.md) (`$review:review-workflow`) handles change quality, requirements acceptance and follow-ups. It reads the original request and authorized amendments, identifies the promised outcome, acceptance criteria, invariants and implementation constraints, and freezes the scope and candidate. A quality review without original criteria makes no claim about acceptance.
 
 For a change review, the workflow [selects specialists by risk](../plugins/review/skills/review-workflow/references/routing.md). They inspect the same versions and criteria independently. The [five specialists](../plugins/review/README.md#choose-a-review) can also run on their own. For example, `$review:review-tests` checks which regressions the tests can detect.
 

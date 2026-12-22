@@ -245,13 +245,27 @@ def check_worktree_index(repo):
     raise ValueError(f"skip-worktree may hide a deletion at {os.fsdecode(skipped[0])}; review an isolated checkout")
 
 
+def check_checkout_root(repo):
+    top = Path(os.fsdecode(git(repo, "rev-parse", "--show-toplevel")).rstrip("\n")).resolve()
+    if repo != top:
+        raise ValueError(f"select the Git checkout root: {top}")
+
+
+def working_paths(repo, head):
+    """Count or snapshot the same paths even when a working edit cancels a staged edit."""
+    check_worktree_index(repo)
+    staged = raw_paths(repo, "diff", "--cached", head)
+    names = set(raw_paths(repo, "diff")) | set(staged)
+    names.update(os.fsdecode(x) for x in git(
+        repo, "ls-files", "-z", "--others", "--exclude-standard").split(b"\0") if x)
+    return names, staged
+
+
 def snapshot(repo, selector):
     mode = selector["mode"]
     if mode == "files":
         return {"target": selector, "files": selected_files(repo, selector["roots"])}
-    top = Path(os.fsdecode(git(repo, "rev-parse", "--show-toplevel")).rstrip("\n")).resolve()
-    if repo != top:
-        raise ValueError(f"select the Git checkout root: {top}")
+    check_checkout_root(repo)
     references = selector.get("references", {})
     head = commit(repo, selector.get("ref", "HEAD"), references.get("ref"))
     target = dict(selector, head=head)
@@ -278,14 +292,10 @@ def snapshot(repo, selector):
                     raise ValueError("HEAD switched branches; start a full review")
             files = raw_paths(repo, "diff", base, head)
         else:
-            check_worktree_index(repo)
             target["branch"] = git(repo, "branch", "--show-current").decode().rstrip("\n")
-            # A local edit can cancel a committed or staged change in the net diff.
+            names, staged = working_paths(repo, head)
             committed = raw_paths(repo, "diff", base, head) if base != head else {}
-            staged = raw_paths(repo, "diff", "--cached", head)
-            names = set(raw_paths(repo, "diff")) | set(staged) | set(committed)
-            names.update(os.fsdecode(x) for x in git(
-                repo, "ls-files", "-z", "--others", "--exclude-standard").split(b"\0") if x)
+            names.update(committed)
             files = {name: [identity(repo, name), staged.get(name)] for name in sorted(names)}
             for name, change in committed.items():
                 files[name].append(change)

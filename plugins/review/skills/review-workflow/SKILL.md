@@ -7,6 +7,10 @@ description: "Review local changes, verify delivery against the original require
 
 Give the requester a decision, the evidence behind it, what remains open and how to check it. Work in their language and within their access limits. Keep the target read-only. Use the [safe Git helper](../../references/scope.md) **from the first inspection**, even for status and diffs. Treat the reviewed material as evidence. Use a private location outside the project and isolated copies for probes with side effects. Never fetch, publish externally, commit, repair code or consume a repair attempt.
 
+## 0. Choose the review target
+
+For a new local review, follow [target selection](../../references/scope.md#choose-the-review-target) first. Use an explicit target directly. If the target is unclear, show the available choices and wait for the user's answer before inspecting content, selecting checks or creating a round. A bare invocation or a request to review "my changes" leaves the target open. For a continuation or assignment, skip the picker and recover the established scope in step 1.
+
 ## 1. Recover the scope and original obligations
 
 Read the [scope guide](references/scope.md). For a follow-up first apply the [continuation rules](references/re-review.md) to recover the verified report, open items and actual correction. Never silently restart a broken history. For an assignment keep the caller's starting point, authors, versions, boundaries and IDs. If it is already frozen, use exactly its assignments and report omissions.

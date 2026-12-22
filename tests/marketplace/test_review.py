@@ -53,6 +53,20 @@ class ReviewPackage(unittest.TestCase):
         self.assertCountEqual(routes, [(lens, name, f"../{name}/SKILL.md")
                                        for lens, name in EXPERTS.items()])
 
+    def test_all_entrypoints_share_target_selection_before_review(self):
+        guide = read(PACKAGE / "references/scope.md")
+        self.assertIn("## Choose the review target", guide)
+        self.assertIn("scope_options.py", guide)
+        for name in NAMES:
+            with self.subTest(skill=name):
+                body = read(SKILLS / name / "SKILL.md")
+                self.assertIn("../../references/scope.md#choose-the-review-target", body)
+                self.assertIn("wait for the user's", body)
+        workflow = read(WORKFLOW / "SKILL.md")
+        self.assertLess(workflow.index("#choose-the-review-target"), workflow.index("## 1."))
+        self.assertIn("ask which changes", read(WORKFLOW / "agents/openai.yaml"))
+        self.assertNotIn("Default to current staged", read(WORKFLOW / "references/scope.md"))
+
     def test_readme_prompts_and_version(self):
         root_examples = re.findall(r"\]\(plugins/review/skills/([\w-]+)/SKILL\.md\).*?\$review:([\w-]+)",
                                    read(ROOT / "README.md"))
