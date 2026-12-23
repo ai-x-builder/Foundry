@@ -1,9 +1,12 @@
 """Run the portable Feature and Review CLIs. Role reports use synthetic test identities."""
+import hashlib
+import io
 import json
 import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests/review"))
@@ -112,6 +115,32 @@ class FeatureCase(ReviewCase):
         return self.flow("settle", "--verification", self.qa, "--review", self.d,
                          receipt=receipt, reject=reject)
 
+    def review_app(self, *extra, **kwargs):
+        # Use the faster explicit-file selector when testing how a verdict is consumed.
+        return self.review_round("--files", "app.py", *extra, **kwargs)
+
+    def new_task_paths(self, label):
+        self.run_dir = self.root / f"task-{label}"
+        self.d = self.root / f"review-{label}"
+        self.qa = self.root / f"verification-{label}.json"
+
+    def as_legacy_checkpoint(self, replacement=None):
+        """Recreate a checkpoint without per-item decisions and optionally simulate a late replacement."""
+        path = self.run_dir / "state.json"
+        legacy = read(path)
+        legacy["result"].pop("failures", None)
+        if replacement is not None:
+            write(self.qa, replacement)
+            legacy["evidence"][str(self.qa)] = hashlib.sha256(self.qa.read_bytes()).hexdigest()
+        write(path, legacy)
+
+    def reopen_evidence(self):
+        state = self.flow("reopen", "evidence", "--reason", "repeat the disputed observation")
+        self.assignment = Path(state["assignment"])
+        self.frozen = read(self.assignment)
+        self.assertEqual(state["phase"], "checking")
+        return state
+
 
 class Gates(FeatureCase):
     def test_both_approvals_apply_to_exact_revisions(self):
@@ -168,11 +197,73 @@ class Gates(FeatureCase):
                           "--skip-simplify", "no new states", reject=True)
 
     def init_rejected(self):
-        self.flow("init", "--repo", self.repo, "--source", self.source, "--baseline", self.starting,
-                  reject=True)
+        return self.flow("init", "--repo", self.repo, "--source", self.source, "--baseline", self.starting,
+                         reject=True)
+
+    def test_checkpoint_location_uses_directory_identity(self):
+        alias = self.root / "REPO"
+        self.run_dir = alias / "nested" / "task"
+        if not alias.exists():
+            # A different directory on a case-sensitive volume is a valid destination.
+            self.init()
+            self.assertFalse((self.repo / "nested").exists())
+            return
+        self.assertTrue(alias.samefile(self.repo))
+        self.assertIn("outside the project", self.init_rejected())
+        self.assertFalse((self.repo / "nested").exists())
+        self.run_dir = alias / "existing"
+        self.run_dir.mkdir(mode=0o700)
+        self.assertIn("outside the project", self.init_rejected())
+        self.assertEqual(list(self.run_dir.iterdir()), [])
 
 
 class Delivery(FeatureCase):
+    def test_verification_replaced_before_hash_cannot_certify_failure(self):
+        self.start_feature()
+        receipt = self.review_app()
+        report = self.verify_runtime()
+        report["checks"]["cli"] = {"status": "failed", "evidence": "second request observed"}
+        replacement = self.root / "corrected.json"
+        write(replacement, report)
+
+        # Atomically publish the correction at the first on-disk checksum of the QA file.
+        with patch.object(sys, "path", [str(self.script.parent), *sys.path]):
+            import checkpoint
+        actual_hash = checkpoint.file_hash
+
+        def replace_before_hash(path):
+            if path == self.qa and replacement.exists():
+                replacement.replace(path)
+            return actual_hash(path)
+
+        args = checkpoint.parser().parse_args([str(self.run_dir), "settle", "--verification",
+                                               str(self.qa), "--review", str(self.d)])
+        stream = io.TextIOWrapper(io.BytesIO(json.dumps(receipt).encode()))
+        with stream, patch.object(sys, "stdin", stream), self.assertRaisesRegex(ValueError, "changed"):
+            with patch.object(checkpoint, "file_hash", replace_before_hash):
+                checkpoint.execute(args)
+        self.assertFalse(replacement.exists())
+        self.assertEqual(self.flow("status")["phase"], "checking")
+        self.assertEqual(self.join(receipt)["phase"], "needs_fix")
+
+    def test_live_replays_the_verification_bound_by_an_older_pass(self):
+        self.start_feature()
+        report = self.verify_runtime()
+        receipt = self.review_app()
+        self.assertEqual(self.join(receipt)["phase"], "passed")
+        self.as_legacy_checkpoint()
+        self.assertTrue(self.flow("status", "--live", receipt=receipt)["delivery_current"])
+        # The old race stored the replacement's hash alongside the original pass.
+        report["checks"]["cli"] = {"status": "failed", "evidence": "unexpected exit"}
+        self.as_legacy_checkpoint(report)
+        self.assertIn("reopen evidence", self.flow("status", "--live", receipt=receipt, reject=True))
+        self.assertTrue(self.reopen_evidence()["due"])
+        receipt = self.review_app(prior=True)
+        report = self.verify_runtime()
+        report["checks"]["cli"] = {"status": "unverified", "evidence": "exit code unavailable"}
+        write(self.qa, report)
+        self.assertTrue(self.join(receipt)["due"])
+
     def test_same_source_through_a_directory_alias(self):
         self.start_feature()
         alias = self.root / "alias"
@@ -201,19 +292,64 @@ class Delivery(FeatureCase):
         write(assessment, "changed")
         self.assertIn("reports", self.flow("status")["changed_inputs"])
 
-    def test_approved_deferral_must_match_both_reports(self):
+    def start_with_deferral(self):
         self.init()
         self.specifications(items=("R1", "R2"), product_args=("--defer", "R2", "other", "decision"))
         self.flow("begin", "--by", "author")
         self.freeze()
-        rows = {"R1": {"status": "met", "evidence": "output 1"},
+        return {"R1": {"status": "met", "evidence": "output 1"},
                 "R2": {"status": "deferred", "owner": "other", "authorization": "decision",
                        "evidence": "next rollout"}}
+
+    def test_approved_deferral_must_match_both_reports(self):
+        rows = self.start_with_deferral()
+        self.verify_runtime(coverage=rows)
+        for field, value, gaps in (("authorization", "other decision", []),
+                                   ("owner", "other team", ["missing check"]), ("status", "met", [])):
+            with self.subTest(field=field):
+                self.d = self.root / field
+                changed = {**rows["R2"], field: value}
+                receipt = self.review_app("--defer", "R2", items=("R1", "R2"),
+                                          coverage=dict(rows, R2=changed), gaps=gaps)
+                self.assertIn("deferral", self.join(receipt, reject=True))
+        self.d = self.root / "matching"
         receipt = self.review_round("--defer", "R2", items=("R1", "R2"), coverage=rows)
         self.verify_runtime(coverage={**rows, "R2": dict(rows["R2"], owner="different")})
         self.assertIn("deferral", self.join(receipt, reject=True))
         self.verify_runtime(coverage=rows)
         self.assertEqual(self.join(receipt)["phase"], "passed")
+
+    def test_deferred_obstacle_preserves_review_failure_and_history(self):
+        for action, phase, due in (("correct", "needs_fix", True), ("replan", "needs_replan", True),
+                                   ("ask", "blocked", False), ("unverified", "needs_evidence", False),
+                                   ("missing", "needs_evidence", False)):
+            with self.subTest(action=action):
+                self.new_task_paths(action)
+                rows = self.start_with_deferral()
+                self.verify_runtime(coverage=rows)
+                if action == "missing":
+                    del rows["R2"]
+                elif action == "unverified":
+                    rows["R2"] = {"status": "unverified", "evidence": "no record of key retention"}
+                else:
+                    rows["R2"] = {"status": "unmet", "action": action,
+                                  "evidence": "change discards the key needed by the next rollout"}
+                receipt = self.review_app("--defer", "R2", items=("R1", "R2"), coverage=rows)
+                self.assertEqual(receipt["verdict"], phase)
+                result = self.join(receipt)
+                self.assertEqual((result["phase"], result["due"], result["used"]), (phase, due, 0))
+                self.assertEqual(result["previous_review"]["receipt_hash"], receipt["receipt_hash"])
+
+    def test_unverified_deferral_keeps_other_repairs_due(self):
+        rows = self.start_with_deferral()
+        self.verify_runtime(coverage=rows)
+        rows["R1"] = {"status": "unmet", "action": "correct", "evidence": "duplicate output"}
+        rows["R2"] = {"status": "unverified", "evidence": "future key unavailable"}
+        receipt = self.review_app("--defer", "R2", items=("R1", "R2"), coverage=rows)
+        state = self.join(receipt)
+        self.assertEqual((state["phase"], state["due"]), ("needs_fix", True))
+        self.assertEqual(state["previous_review"]["directory"], str(self.d))
+        self.assertEqual(self.flow("begin", "--by", "author")["used"], 1)
 
     def test_review_finding_survives_technical_revision(self):
         self.start_feature()
@@ -331,6 +467,269 @@ class Delivery(FeatureCase):
         state = self.join(second)
         self.assertEqual((state["phase"], state["used"]), ("passed", 1))
 
+    def test_failed_check_is_independent_of_requirement_coverage(self):
+        cases = [("workspace", "failed", False, "blocked", False),
+                 ("cli", "failed", False, "needs_fix", True),
+                 ("workspace", "failed", True, "blocked", True),
+                 ("workspace", "unverified", False, "needs_evidence", False),
+                 ("cli", "unverified", False, "needs_evidence", False)]
+        for name, status, unmet, phase, due in cases:
+            with self.subTest(check=name, status=status, unmet=unmet):
+                self.new_task_paths(f"{name}-{status}-{unmet}")
+                self.start_feature()
+                receipt = self.review_app()
+                self.assertEqual(receipt["verdict"], "passed")
+                report = self.verify_runtime()
+                report["checks"][name] = {"status": status, "evidence": f"{name} {status}"}
+                if unmet:
+                    report["coverage"]["R1"] = {"status": "unmet", "action": "correct",
+                                                "evidence": "duplicate output"}
+                write(self.qa, report)
+                state = self.join(receipt)
+                self.assertEqual((state["phase"], state["due"]), (phase, due))
+
+    def test_disputed_review_can_be_rechecked_without_repairs_left(self):
+        original = self.start_feature("--max-reworks", "0")
+        self.verify_runtime()
+        wrong = {"R1": {"status": "unmet", "action": "correct", "evidence": "read a stale log"}}
+        receipt = self.review_app(coverage=wrong)
+        first = self.join(receipt)
+        self.assertEqual(first["phase"], "limit")
+        pending = self.reopen_evidence()
+        self.assertTrue(pending["due"])
+        self.assertFalse(pending["can_implement"])
+        self.assertEqual(self.frozen["previous_review"], first["previous_review"])
+        self.assertEqual(self.frozen["candidate"], original["scope"]["candidate"])
+        self.assertNotEqual(self.frozen["acceptance_id"], original["scope"]["acceptance_id"])
+        self.flow("begin", "--by", "author", reject=True)
+        self.assertIn("mismatch", self.join(receipt, reject=True))
+        fresh = self.review_app(prior=True, resolved={"contract/R1": "live CLI output is 1"})
+        self.verify_runtime()
+        passed = self.join(fresh)
+        self.assertEqual((passed["phase"], passed["due"], passed["used"]), ("passed", False, 0))
+        self.assertEqual(passed["round"], original["round"])
+        self.assertTrue(self.flow("status", "--live", receipt=self.settle("--verify"))["delivery_current"])
+
+    def test_disputed_runtime_failure_keeps_due_until_counterevidence(self):
+        original = self.start_feature("--max-reworks", "1")
+        wrong = {"R1": {"status": "unmet", "action": "correct", "evidence": "wrong comparison"}}
+        self.verify_runtime(coverage=wrong)
+        first = self.join(self.review_app())
+        self.assertEqual(first["phase"], "needs_fix")
+        self.reopen_evidence()
+        self.assertEqual(self.frozen["previous_review"], first["previous_review"])
+        receipt = self.review_app(prior=True)
+        self.verify_runtime(coverage={"R1": {"status": "unverified", "evidence": "no fresh observation"}})
+        inconclusive = self.join(receipt)
+        self.assertNotEqual(inconclusive["phase"], "passed")
+        self.assertTrue(inconclusive["due"])
+        self.assertEqual(inconclusive["used"], 0)
+        self.reopen_evidence()
+        receipt = self.review_app(prior=True)
+        self.verify_runtime()
+        final = self.join(receipt)
+        self.assertEqual((final["phase"], final["due"], final["used"]), ("passed", False, 0))
+        self.assertEqual(final["scope"]["candidate"], original["scope"]["candidate"])
+
+    def test_recheck_keeps_only_unresolved_runtime_failures(self):
+        self.start_feature("--max-reworks", "1")
+        report = self.verify_runtime()
+        report["checks"]["cli"] = {"status": "failed", "evidence": "unexpected exit"}
+        report["coverage"]["R1"] = {"status": "unmet", "action": "correct", "evidence": "wrong output"}
+        write(self.qa, report)
+        self.assertEqual(self.join(self.review_app())["phase"], "needs_fix")
+        self.reopen_evidence()
+        self.assertEqual(set(self.frozen["prior_failures"]), {"check/cli", "requirement/R1"})
+        receipt = self.review_app(prior=True)
+        partial = self.verify_runtime()
+        partial["checks"]["cli"] = {"status": "blocked", "evidence": "missing device"}
+        write(self.qa, partial)
+        blocked = self.join(receipt)
+        self.assertEqual((blocked["phase"], blocked["due"]), ("blocked", True))
+        self.reopen_evidence()
+        self.assertEqual(self.frozen["prior_failures"], {"check/cli": "needs_fix"})
+        receipt = self.review_app(prior=True)
+        partial = self.verify_runtime()
+        partial["checks"]["cli"] = {"status": "unverified", "evidence": "logs incomplete"}
+        write(self.qa, partial)
+        pending = self.join(receipt)
+        self.assertEqual((pending["phase"], pending["due"], pending["used"]), ("needs_fix", True, 0))
+        self.reopen_evidence()
+        receipt = self.review_app(prior=True)
+        self.verify_runtime()
+        final = self.join(receipt)
+        self.assertEqual((final["phase"], final["due"], final["used"]), ("passed", False, 0))
+
+    def test_legacy_missing_proof_can_be_recollected_without_a_repair(self):
+        self.start_feature("--max-reworks", "0")
+        self.verify_runtime(gaps={"G1": "missing sample"})
+        self.assertEqual(self.join(self.review_app())["phase"], "needs_evidence")
+        self.as_legacy_checkpoint()
+        self.qa.unlink()
+        self.reopen_evidence()
+        self.assertIn("G1", self.frozen["prior_gaps"])
+        receipt = self.review_app(prior=True)
+        self.verify_runtime(resolved={"G1": "sample captured"})
+        final = self.join(receipt)
+        self.assertEqual((final["phase"], final["used"]), ("passed", 0))
+
+    def test_legacy_failure_requires_complete_counterevidence(self):
+        self.start_feature("--max-reworks", "0")
+        report = self.verify_runtime()
+        report["checks"]["cli"] = {"status": "failed", "evidence": "unexpected exit"}
+        report["coverage"]["R1"] = {"status": "unmet", "action": "correct", "evidence": "wrong output"}
+        write(self.qa, report)
+        self.assertEqual(self.join(self.review_app())["phase"], "limit")
+        # A replacement can hide one failure without changing the old aggregate actions.
+        report["coverage"]["R1"] = {"status": "met", "evidence": "stale output"}
+        self.as_legacy_checkpoint(report)
+        self.verify_runtime()
+        self.assertIn("recover", self.flow("reopen", "evidence", "--reason", "stale QA", reject=True))
+        write(self.qa, report)
+        self.reopen_evidence()
+        receipt = self.review_app(prior=True)
+        self.verify_runtime(coverage={"R1": {"status": "unverified", "evidence": "log unavailable"}})
+        pending = self.join(receipt)
+        self.assertEqual((pending["phase"], pending["due"]), ("limit", True))
+        self.flow("begin", "--by", "author", reject=True)
+        self.reopen_evidence()
+        receipt = self.review_app(prior=True)
+        self.verify_runtime()
+        final = self.join(receipt)
+        self.assertEqual((final["phase"], final["due"], final["used"]), ("passed", False, 0))
+
+    def test_legacy_replan_cannot_be_downgraded_by_missing_proof(self):
+        self.start_feature("--max-reworks", "1")
+        row = {"status": "unmet", "action": "replan", "evidence": "wrong entry point"}
+        self.verify_runtime(coverage={"R1": row})
+        self.assertEqual(self.join(self.review_app())["phase"], "needs_replan")
+        self.as_legacy_checkpoint(self.verify_runtime())
+        self.reopen_evidence()
+        receipt = self.review_app(prior=True)
+        self.verify_runtime(coverage={"R1": {"status": "unverified", "evidence": "no replay"}})
+        state = self.join(receipt)
+        self.assertEqual((state["phase"], state["due"], state["used"]), ("needs_replan", True, 0))
+        self.flow("begin", "--by", "author", reject=True)
+
+    def test_legacy_repair_can_restart_without_reusing_lost_verification(self):
+        for target, budget in (("candidate", 1), ("tech", 1), ("product", 1), ("tech", 0)):
+            with self.subTest(target=target, budget=budget):
+                self.new_task_paths(f"{target}-{budget}")
+                write(self.repo / "app.py", "print(2)")
+                self.start_feature("--max-reworks", str(budget))
+                self.verify_runtime()
+                replan = target == "tech" and budget > 0
+                wrong = {"R1": {"status": "unmet", "action": "replan", "evidence": "wrong entry"}}
+                receipt = self.review_app(coverage=wrong) if replan else self.review_app()
+                original = self.join(receipt)
+                self.as_legacy_checkpoint()
+                if replan:
+                    write(self.qa, "truncated")
+                    self.flow("reopen", "candidate", "--reason", "skip TECH", reject=True)
+                else:
+                    self.qa.unlink()
+                self.flow("begin", "--by", "author", reject=True)
+                if target == "candidate":
+                    write(self.repo / "other.txt", "new fixture")
+                reopened = self.flow("reopen", target, "--reason", "accept the correction")
+                self.assertTrue(reopened["due"])
+                self.assertEqual(reopened["previous_review"], original["previous_review"])
+                if target == "tech":
+                    self.flow("tech", self.tech, "--product-version", reopened["product_version"],
+                              "--items", "R1", "--checks", "cli")
+                elif target == "product":
+                    self.specifications()
+                if not budget:
+                    self.assertIn("limit", self.flow("begin", "--by", "author", reject=True))
+                    continue
+                for _ in range(2):
+                    self.assertEqual(self.flow("begin", "--by", "author")["used"], 1)
+                write(self.repo / "app.py", "print(1)")
+                self.freeze()
+                closed = {"contract/R1": "fixed the entry"} if replan else {}
+                fresh = self.review_app(prior=True, resolved=closed)
+                self.verify_runtime()
+                result = self.join(fresh)
+                self.assertEqual((result["phase"], result["used"]), ("passed", 1))
+                self.assertTrue(self.flow("status", "--live", receipt=fresh)["delivery_current"])
+
+    def test_unusable_legacy_report_never_blocks_fresh_evidence_or_clears_a_repair(self):
+        for due in (False, True):
+            with self.subTest(due=due):
+                self.new_task_paths(due)
+                self.start_feature("--max-reworks", "0")
+                report = self.verify_runtime()
+                if due:
+                    report["checks"]["cli"] = {"status": "failed", "evidence": "unexpected exit"}
+                    write(self.qa, report)
+                receipt = self.review_app()
+                self.assertEqual(self.join(receipt)["due"], due)
+                self.as_legacy_checkpoint('{"verifier":' if due else dict(report, acceptance_id="stale"))
+                if not due:
+                    self.flow("status", "--live", receipt=receipt, reject=True)
+                self.assertEqual(self.reopen_evidence()["due"], due)
+                self.join(receipt, reject=True)
+                fresh = self.review_app(prior=True)
+                self.verify_runtime()
+                state = self.join(fresh)
+                self.assertEqual((state["phase"], state["used"]), ("passed", 0))
+
+    def test_open_review_issue_cannot_drop_a_repair_by_asking_a_question(self):
+        for budget in (0, 1):
+            with self.subTest(budget=budget):
+                self.new_task_paths(budget)
+                self.start_feature("--max-reworks", str(budget))
+                self.verify_runtime()
+                failure = self.issue("F9")
+                self.join(self.review_app(blockers=[failure]))
+                self.reopen_evidence()
+                receipt = self.review_app(prior=True, blockers=[dict(failure, action="ask")])
+                self.verify_runtime()
+                blocked = self.join(receipt)
+                self.assertEqual((blocked["phase"], blocked["due"]), ("blocked", True))
+                self.flow("reopen", "candidate", "--reason", "decision received")
+                if budget:
+                    for _ in range(2):
+                        self.assertEqual(self.flow("begin", "--by", "author")["used"], 1)
+                else:
+                    self.assertIn("limit", self.flow("begin", "--by", "author", reject=True))
+
+    def test_prior_replan_tracks_the_open_review_id_only(self):
+        self.start_feature()
+        self.verify_runtime()
+        row = {"status": "unmet", "action": "replan", "evidence": "wrong entry point"}
+        self.join(self.review_app(coverage={"R1": row}))
+        self.reopen_evidence()
+        receipt = self.review_app(prior=True, coverage={"R1": dict(row, action="ask")})
+        self.verify_runtime()
+        blocked = self.join(receipt)
+        self.assertEqual((blocked["phase"], blocked["due"]), ("blocked", True))
+        self.flow("reopen", "candidate", "--reason", "skip design", reject=True)
+        self.reopen_evidence()
+        receipt = self.review_app(prior=True, resolved={"contract/R1": "entry confirmed"},
+                                  blockers=[self.issue("other", action="ask")])
+        self.verify_runtime()
+        new_question = self.join(receipt)
+        self.assertEqual((new_question["phase"], new_question["due"]), ("blocked", False))
+        self.assertEqual(new_question["used"], 0)
+
+    def test_evidence_recheck_does_not_bypass_replan_or_charge_twice(self):
+        self.start_feature("--max-reworks", "1")
+        self.verify_runtime(coverage={"R1": {"status": "unmet", "action": "replan",
+                                             "evidence": "incorrect entry point"}})
+        self.assertEqual(self.join(self.review_app())["phase"], "needs_replan")
+        self.reopen_evidence()
+        self.flow("reopen", "candidate", "--reason", "skip design", reject=True)
+        receipt = self.review_app(prior=True)
+        self.verify_runtime(coverage={"R1": {"status": "unverified", "evidence": "cannot reach CLI"}})
+        self.assertTrue(self.join(receipt)["due"])
+        self.flow("reopen", "candidate", "--reason", "still no proof", reject=True)
+        self.flow("reopen", "tech", "--reason", "revise entry")
+        self.flow("tech", self.tech, "--product-version", self.frozen["product_version"],
+                  "--items", "R1", "--checks", "cli")
+        for _ in range(2):
+            self.assertEqual(self.flow("begin", "--by", "author")["used"], 1)
+
     def test_zero_repairs_cannot_be_reset_by_replanning(self):
         write(self.repo / "app.py", "print(2)")
         self.start_feature("--max-reworks", "0")
@@ -347,9 +746,7 @@ class Delivery(FeatureCase):
         self.verify_runtime(gaps={"G1": "missing observation"})
         self.assertEqual(self.join(receipt)["phase"], "needs_evidence")
         for closed in (False, True):
-            state = self.flow("reopen", "evidence", "--reason", "device available")
-            self.assignment = Path(state["assignment"])
-            self.frozen = state["scope"]
+            self.reopen_evidence()
             receipt = self.review_round(prior=True)
             self.verify_runtime(resolved={"G1": "tested button"} if closed else {})
             result = self.join(receipt)

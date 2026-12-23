@@ -121,6 +121,12 @@ class FeaturePackage(unittest.TestCase):
         mapped = re.findall(r"^\| ([\w-]*\d+[^|]*)\|", tech, re.M)
         self.assertCountEqual([key.strip() for row in mapped for key in row.split("/")], behavior + examples)
 
+    def test_export_example_distinguishes_start_from_last_read(self):
+        tech = read(SKILLS / "feature-tech/references/tech.md")
+        self.assertRegex(tech, r"(?m)^\| AC7 / AC7-E1 \| .*\bexport-start\b")
+        rows = re.findall(r"^\| Order (\d+) \| (yes|no) \| (yes|no) \| (\d+) \|$", tech, re.M)
+        self.assertCountEqual(rows, [("80", "yes", "no", "1"), ("81", "no", "yes", "0")])
+
     def test_product_lifecycle_arrows_refer_to_written_rules(self):
         guide = read(SKILLS / "feature-product/references/product.md")
         prose, diagram = guide.split("```mermaid\n", 1)

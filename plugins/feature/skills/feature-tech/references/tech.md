@@ -9,12 +9,19 @@ Write in the language of the request. Keep headings proportional to the change. 
 
 ## Example mapping
 
-Suppose the approved Orders brief P3 requires all filtered pages (AC7), a header for empty results (B1) and the existing CSV column order (B2). In the actual project, cite the files and symbols responsible for each step.
+Suppose the approved Orders brief P3 requires every order matching the filters when export starts, across all pages (AC7), a header for empty results (B1) and the existing CSV column order (B2). In the actual project, cite the files and symbols responsible for each step.
 
 | ID | Implementation and step | Planned check and distinguishing result |
 | --- | --- | --- |
-| AC7 / AC7-E1 | In the export action, pass the complete filter to the export reader. Keep the list's pagination separate. | `all-pages` — invoke export on page two. Compare the exact set and multiplicity of all 80 matching IDs. Include a nonmatch and check that only matching rows appear. |
+| AC7 / AC7-E1 | Capture the matching set at export start using the complete filter, independently of list pagination. Read that same snapshot across pages. | `all-pages` — start on page two with IDs 1–80 matching and ID 81 excluded. Expect each matching ID exactly once. Repeat from another page. Run `export-start` below to check timing. |
 | B1 | Keep header output independent of the row loop. | `empty` — apply a filter matching no rows. Parse one header and zero records. |
 | B2 | Reuse the existing column definition in the writer. | `columns` — vary input key order and put an unrelated field first. Check both the header and the values under each column. The extra field must stay out of the export. |
 
-A count of 80 could hide a missing row and a duplicate. Using a different page as a control catches accidental dependence on the list cursor. If the proposed reader cannot return all pages under the existing contract, bring that evidence back before implementing. Changing the outcome to the visible page requires a product decision.
+For `export-start`, use the same input sorted by ID with 20 orders per page. After export starts, pause before the last page, change which orders match as shown below and resume. Expect IDs 1–80 exactly once each. A reader that reruns the filter against live data could still return 80 rows but substitute order 81 for order 80.
+
+| Order | Matches at export start | Matches at last read | Expected rows in export |
+| --- | --- | --- | --- |
+| Order 80 | yes | no | 1 |
+| Order 81 | no | yes | 0 |
+
+If the proposed reader cannot preserve the starting set across pages, bring that evidence back before implementing. Changing the outcome to the visible page or to later matches requires a product decision.

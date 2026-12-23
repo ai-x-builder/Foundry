@@ -5,6 +5,9 @@ import stat
 from pathlib import Path
 
 
+ACTIONS = {"correct": "needs_fix", "replan": "needs_replan", "ask": "blocked"}
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -41,6 +44,14 @@ def decode(data):
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
                                      allow_nan=False).encode()).hexdigest()
+
+
+def read_record(path):
+    """Bind a decision to the bytes actually read, even if a writer replaces the file."""
+    require(path.is_file() and not path.is_symlink(), f"expected regular file: {path}")
+    data = path.read_bytes()
+    require(data.strip(), f"empty record: {path}")
+    return data, hashlib.sha256(data).hexdigest()
 
 
 def file_hash(path):
@@ -92,17 +103,15 @@ def runtime(report, scope):
     pending = {key: value for key, value in prior.items() if key not in resolved}
     for key, value in gaps.items():
         pending[text(key, "gap ID")] = text(value, "gap")
-    actions = set()
-    if pending:
-        actions.add("needs_evidence")
+    issues = {"gaps": "needs_evidence"} if pending else {}
     for name, row in checks.items():
         text(row["evidence"], f"check evidence for {name}")
         status = row["status"]
         require(status in ("passed", "failed", "blocked", "unverified"), f"invalid check {name}")
         if status == "failed":
-            actions.add("blocked" if name == "workspace" else "needs_fix")
+            issues["check/" + name] = "blocked" if name == "workspace" else "needs_fix"
         elif status != "passed":
-            actions.add("blocked" if status == "blocked" else "needs_evidence")
+            issues["check/" + name] = "blocked" if status == "blocked" else "needs_evidence"
     for key, row in coverage.items():
         text(row["evidence"], f"coverage evidence for {key}")
         status = row["status"]
@@ -110,12 +119,12 @@ def runtime(report, scope):
             require(status == "deferred" and all(row[k] == v for k, v in scope["deferred"][key].items()),
                     f"deferral mismatch for {key}")
         elif status == "unmet":
-            actions.add({"correct": "needs_fix", "replan": "needs_replan", "ask": "blocked"}[row["action"]])
+            issues["requirement/" + key] = ACTIONS[row["action"]]
         elif status == "unverified":
-            actions.add("needs_evidence")
+            issues["requirement/" + key] = "needs_evidence"
         else:
             require(status == "met", f"invalid coverage for {key}")
-    return verifier, actions, pending
+    return verifier, issues, pending
 
 
 def check_roles(review, findings, result, scope, verifier):
@@ -132,22 +141,28 @@ def check_roles(review, findings, result, scope, verifier):
 def read_review(directory, verified, assignment, scope, verifier):
     """Review performs --verify. Match that output to this assignment without importing its code."""
     path = directory / "verdict.json"
-    result = decode(path.read_bytes())
+    data, fingerprint = read_record(path)
+    result = decode(data)
     require(verified == result and result["sealed"] is True, "expected verified, sealed Review output")
     require(result["receipt_hash"] == digest({k: v for k, v in result.items() if k != "receipt_hash"}),
             "invalid Review receipt")
-    hashes = {str(path): file_hash(path)}
+    hashes = {str(path): fingerprint}
     artifacts = result["artifacts"]
-    require({"scope.json", "changeset.json", "findings.json", "review.md"} <= artifacts.keys(),
-            "missing Review artifacts")
+    records = {"scope.json", "changeset.json", "findings.json"}
+    require((records | {"review.md"}) <= artifacts.keys(), "missing Review artifacts")
+    documents = {}
     for name, expected in artifacts.items():
         require(Path(name).name == name and name not in ("", ".", ".."), "invalid artifact path")
         item = directory / name
-        hashes[str(item)] = file_hash(item)
+        if name in records:
+            data, hashes[str(item)] = read_record(item)
+            documents[name] = decode(data)
+        else:
+            hashes[str(item)] = file_hash(item)
         require(hashes[str(item)] == expected, f"Review artifact changed: {name}")
-    review = decode((directory / "scope.json").read_bytes())
-    changes = decode((directory / "changeset.json").read_bytes())
-    findings = decode((directory / "findings.json").read_bytes())
+    review = documents["scope.json"]
+    changes = documents["changeset.json"]
+    findings = documents["findings.json"]
     require_scope(result, review, "Review verdict")
     require_scope(findings, review, "Review findings")
     require(review["origin"] == "review-workflow" and review["repo"] == scope["repo"],
@@ -175,14 +190,15 @@ def read_review(directory, verified, assignment, scope, verifier):
         value = changes["files"][name]
         observed = value[0] if mode == "working" else value
         require(observed == scope["contents"][name], f"Review contents differ for {name}")
-    for key, record in scope["deferred"].items():
-        row = findings["coverage"][key]
-        require(row["status"] == "deferred" and all(row[k] == v for k, v in record.items()),
-                f"Review deferral mismatch for {key}")
-
     verdict = result["verdict"]
     require(verdict in ("passed", "blocked", "needs_fix", "needs_replan", "needs_evidence"),
             "unknown Review decision")
+    # An authorized deferral can still be blocked by this change or lack evidence.
+    for key, record in scope["deferred"].items():
+        row = findings["coverage"].get(key, {})
+        if verdict == "passed" or row.get("status") == "deferred":
+            require(row.get("status") == "deferred" and all(row.get(k) == v for k, v in record.items()),
+                    f"Review deferral mismatch for {key}")
     if verdict == "passed":
         require(result["contract_reviewed"] is True and result["acceptance_outcome"]["status"] == "completed"
                 and not result["missing_lenses"] and not result["open"] and not result["gaps"],
@@ -192,11 +208,22 @@ def read_review(directory, verified, assignment, scope, verifier):
     return hashes
 
 
-def decide(verified, actions):
-    """Preserve correction obligations even when a separate blocker takes priority."""
-    actions.add(verified["verdict"])
+def decide(verified, observations, prior):
+    """Carry repairs only while their check, requirement or Review ID is still open."""
+    issues = dict(observations)
+    # Old checkpoints cannot reliably identify which runtime rows originally failed.
+    if "legacy" in prior and any(key not in ("gaps", "check/workspace") for key in observations):
+        issues["legacy"] = prior["legacy"]
     for finding in verified["open"]:
-        actions.add({"correct": "needs_fix", "ask": "blocked", "replan": "needs_replan"}[finding["action"]])
+        issues["review/" + finding["id"]] = ACTIONS[finding["action"]]
+    failures = {}
+    for key, action in issues.items():
+        # Asking a question or lacking proof does not close a confirmed failure.
+        if "needs_replan" in (action, prior.get(key)):
+            failures[key] = "needs_replan"
+        elif "needs_fix" in (action, prior.get(key)):
+            failures[key] = "needs_fix"
+    actions = {verified["verdict"], *issues.values(), *failures.values()}
     phase = next(p for p in ("blocked", "needs_replan", "needs_fix", "needs_evidence", "passed")
                  if p in actions)
-    return phase, bool(actions.intersection({"needs_fix", "needs_replan"}))
+    return phase, sorted(actions), failures

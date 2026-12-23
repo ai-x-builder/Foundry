@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from feature_evidence import (decode, decide, digest, distinct, file_hash, identity,
-                              read_review, require, runtime, text)
+                              read_record, read_review, require, runtime, text)
 
 
 def encode(value):
@@ -18,8 +18,8 @@ def encode(value):
 
 def record(path):
     path = Path(path).resolve(strict=True)
-    require(path.is_file() and path.read_bytes().strip(), f"empty or missing record: {path}")
-    return {str(path): file_hash(path)}
+    _, fingerprint = read_record(path)
+    return {str(path): fingerprint}
 
 
 def current(files):
@@ -50,9 +50,21 @@ def drift(state):
     return changed
 
 
+def check_location(run, repo):
+    """Existing ancestors can alias the project even when the last components are new."""
+    require(repo.is_dir(), "expected a project directory")
+    boundary = repo.stat()
+    for path in (run, *run.parents):
+        try:
+            inside = os.path.samestat(path.stat(), boundary)
+        except FileNotFoundError:
+            continue
+        require(not inside, "use a private directory outside the project")
+
+
 def init(args, run):
     repo = args.repo.resolve(strict=True)
-    require(repo.is_dir() and not run.is_relative_to(repo), "use a private directory outside the project")
+    check_location(run, repo)
     require(0 <= args.used <= args.max_reworks, "invalid repair budget")
     sources = {}
     for path in args.source:
@@ -177,21 +189,69 @@ def freeze(args, state, run):
 def settle(args, state):
     stage(state, "checking")
     scope = state["scope"]
-    data = args.verification.read_bytes()
-    verifier, actions, gaps = runtime(decode(data), scope)
+    verification = args.verification.resolve(strict=True)
+    data, fingerprint = read_record(verification)
+    verifier, observations, gaps = runtime(decode(data), scope)
     directory = args.review.resolve(strict=True)
     verified = decode(sys.stdin.buffer.read())
     files = read_review(directory, verified, Path(state["assignment"]), scope, verifier)
-    require(args.verification.read_bytes() == data, "verification changed during collection")
-    files.update(record(args.verification))
-    phase, due = decide(verified, actions)
-    if due and phase == "needs_fix" and state["used"] >= state["max_reworks"]:
+    files[str(verification)] = fingerprint
+    phase, actions, failures = decide(verified, observations, scope.get("prior_failures", {}))
+    if phase == "needs_fix" and state["used"] >= state["max_reworks"]:
         phase = "limit"
-    state.update(phase=phase, due=due, evidence=files, prior_gaps=gaps,
+    state.update(phase=phase, due=bool(failures), evidence=files, prior_gaps=gaps,
                  previous_review=dict(directory=str(directory), receipt_hash=verified["receipt_hash"]),
                  result=dict(review=verified["verdict"], review_candidate=verified["candidate"],
                              review_acceptance_id=verified["acceptance_id"], verifier=verifier,
-                             verification=str(args.verification.resolve()), actions=sorted(actions)))
+                             verification=str(verification), actions=actions, failures=failures))
+
+
+def recorded(state, path):
+    data, fingerprint = read_record(Path(path))
+    require(state["evidence"][str(path)] == fingerprint, "recover the original evidence")
+    return decode(data)
+
+
+def legacy_failures(state, target):
+    """Recover old decisions without trusting a possibly replaced QA file to name every failure."""
+    result = state["result"]
+    failures = {}
+    if state["due"]:
+        failures["legacy"] = "needs_replan" if "needs_replan" in result["actions"] else "needs_fix"
+        # The existing decision and budget suffice when accepting a correction.
+        if target != "evidence":
+            return failures
+        previous = state["previous_review"]
+        review = recorded(state, Path(previous["directory"]) / "verdict.json")
+        require(review["receipt_hash"] == previous["receipt_hash"], "recover the original Review")
+        _, _, review_failures = decide(review, {}, {})
+        failures.update(review_failures)
+
+    path = result["verification"]
+    if not current({path: state["evidence"][path]}):
+        require(not state["due"], "recover the original verification")
+        return failures
+    # An old digest may describe a partial write or a different assignment. Such bytes
+    # cannot establish a new failure or refute the recorded one. Never certify them.
+    try:
+        _, observations, _ = runtime(recorded(state, path), state["scope"])
+    except (KeyError, ValueError, TypeError, AttributeError, RecursionError):
+        print("Unusable legacy verification. Collect fresh evidence.", file=sys.stderr)
+        return failures
+    for key, action in observations.items():
+        if action in ("needs_replan", "needs_fix"):
+            failures[key] = action
+    return failures
+
+
+def recheck(state, run):
+    """Reissue the frozen assignment without authorizing edits or consuming a repair."""
+    scope = state["scope"]
+    if "result" in state:
+        scope["prior_failures"] = state.pop("result")["failures"]
+    state.pop("evidence", None)
+    state["reports"].pop(state["assignment"])
+    assign(state, run)
 
 
 def reopen(args, state, run, changed):
@@ -200,19 +260,21 @@ def reopen(args, state, run, changed):
     text(args.reason, "reason")
     require("baseline" not in changed, "recover the original baseline")
     require(not args.source or target == "product", "source amendments need PRODUCT")
+    if "result" in state and "failures" not in state["result"]:
+        failures = legacy_failures(state, target)
+        state["result"] = dict(state["result"], failures=failures)
+        state["due"] = bool(failures)
     if target == "evidence":
-        stage(state, "checking", "blocked", "needs_evidence", "passed")
-        require(not state["due"] and not set(changed).difference({"evidence"}), "revisit changed inputs first")
-        state.pop("evidence", None)
-        state.pop("result", None)
-        state["reports"].pop(state["assignment"])
-        assign(state, run)
+        stage(state, "checking", "blocked", "needs_evidence", "needs_fix", "needs_replan", "limit", "passed")
+        require(not set(changed).difference({"evidence"}), "revisit changed inputs first")
+        recheck(state, run)
         return
     if target == "candidate":
         stage(state, "checking", "needs_evidence", "needs_fix", "blocked", "passed")
         require(not set(changed).difference({"evidence", "candidate", "reports"}),
                 "revisit changed specifications or approvals first")
-        require("needs_replan" not in state.get("result", {}).get("actions", []), "revisit TECH first")
+        failures = state.get("result", {}).get("failures", state["scope"].get("prior_failures", {}))
+        require("needs_replan" not in failures.values(), "revisit TECH first")
         clear_round(state)
         state["phase"] = "ready"
         return
@@ -246,6 +308,11 @@ def status(state, live=False):
                 and decision["receipt_hash"] == receipt["receipt_hash"], "wrong Review verification")
     # A piped Review check may take time. Inspect dependencies after its result arrives.
     changed = drift(state)
+    if live and not changed:
+        # An older settlement could have recorded the hash of a replacement report.
+        verifier, issues, _ = runtime(recorded(state, state["result"]["verification"]), state["scope"])
+        require(verifier == state["result"]["verifier"] and not issues,
+                "recorded verification cannot support a pass, reopen evidence")
     return {**state, "changed_inputs": changed, "delivery_current": live and not changed,
             "can_implement": phase == "implement" and not changed}
 
@@ -285,6 +352,8 @@ def execute(args):
         else:
             state = decode(path.read_bytes())
             require(state["run"] == str(run) and state["version"] == 1, "wrong task or format")
+            if cmd != "status" or args.live:
+                check_location(run, Path(state["repo"]))
             if cmd == "status":
                 return status(state, args.live)
             changed = drift(state)

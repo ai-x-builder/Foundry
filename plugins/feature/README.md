@@ -117,7 +117,7 @@ Require a verified Review decision covering both quality and acceptance. A previ
 | A product rule changes, such as moving a tapped term to the top. | Revisit PRODUCT, then align TECH with the new version. An approval for T1 against P1 cannot authorize implementation against P2. |
 | Only the technical approach fails (`needs_replan`). | Preserve PRODUCT. Revise TECH with the counterexample and obtain any required approval for the new plan. |
 | The implementation violates a requirement (`needs_fix`). | Send the failure and retest conditions to the implementer. Freeze and independently check the revised candidate. |
-| Only proof is missing (`needs_evidence`). | Ask the responsible participant for evidence on the same version. Carry open IDs into any follow-up review. |
+| Proof is missing or a prior failure is disputed. | Use `reopen evidence` to recheck the same version, even at the repair limit. Keep edits frozen and carry open IDs into both independent checks. A correction remains due until evidence refutes it or the implementer begins the repair. |
 | The candidate, verification inputs or acceptance basis changed. | Reconcile ownership and repeat affected checks. Keep the old reports as history. |
 
 The default budget is **three repair rounds** after initial implementation and assessment. Honor a user or Foundry allocation, including zero. Count once when starting a correction round, even if several findings share a fix. Initial self-checks, simplification before review, evidence gathering, specification revisions and repeat reviews cost no attempts. Keep outstanding corrections and the count across replanning and interruptions. A pass on the last allowed round counts.

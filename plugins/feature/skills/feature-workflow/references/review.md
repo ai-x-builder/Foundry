@@ -35,3 +35,5 @@ A local pass needs all of the following.
 - Required UX, risks and additional acceptance covered with independent evidence. Retain previous UX gaps explicitly on follow-up. Recheck disputed findings instead of voting away required behavior.
 
 Supply the verified decision to the [checkpoint](checkpoint.md). When the scripts are unavailable, obtain equivalent independent evidence inline and disclose missing checks and version limits. A preview, incomplete review, a second name for the same person or a narrower mode cannot certify delivery. Missing Review prevents a full pass.
+
+An approved deferral can still have a present blocker. If the change discards a key needed for a later lookup, Review can mark that ID `unmet`. Record the failure and follow its action. Keep missing observations open as evidence gaps. Any row claiming `deferred` must match the authorized owner and decision, and a pass requires that match for every deferred ID.
