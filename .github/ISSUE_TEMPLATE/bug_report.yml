@@ -1,0 +1,70 @@
+name: Bug Report
+description: Report unexpected behavior in a Foundry plugin or the marketplace.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Remove secrets, private paths, and confidential content from prompts, logs, and screenshots.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      multiple: true
+      options:
+        - Marketplace
+        - Foundry plugin
+        - PRD
+        - Review
+        - Bugfix
+        - Feature
+        - Issue
+        - Documentation
+        - Other or unsure
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the starting state, the skill you used, and a minimal prompt or command. If the problem is intermittent, say how often it happens.
+      placeholder: |
+        1. Start a new Codex conversation in a Git repository with uncommitted changes.
+        2. Run `$review:review-workflow Review my uncommitted changes.`
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect Foundry to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened, and how did it affect your work?
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        Include the Codex and plugin versions, installation source (GitHub or local checkout), and operating system if known.
+        In the CLI, use `codex --version` and `codex plugin list -m foundry` to check versions.
+      placeholder: |
+        Codex CLI 0.179.0-alpha.5.1
+        review@foundry 0.2.2
+        Installed from GitHub on macOS
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Redacted logs or screenshots
+      description: Include only the excerpts that show the failure.

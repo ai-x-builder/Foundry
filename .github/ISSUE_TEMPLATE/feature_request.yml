@@ -1,0 +1,46 @@
+name: Feature Request
+description: Suggest a new capability or an improvement to Foundry.
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target area
+      multiple: true
+      options:
+        - Marketplace
+        - Foundry plugin
+        - PRD
+        - Review
+        - Bugfix
+        - Feature
+        - Issue
+        - Documentation
+        - New plugin
+        - Other or unsure
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and impact
+      description: What are you trying to do, what gets in the way, and why does it matter?
+      placeholder: I review several PRDs in one day and have to rename each report by hand to keep track of its source.
+    validations:
+      required: true
+
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: What should you be able to do in that situation?
+      placeholder: I want to identify the source PRD from each report's filename.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Give an example of how you would verify the change. Mention any behavior that should stay the same.
+      placeholder: After reviewing billing.md and search.md, I can tell which report belongs to each PRD without opening either report.
