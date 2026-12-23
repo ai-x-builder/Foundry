@@ -10,7 +10,7 @@ Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. I
 | [Foundry](plugins/foundry/plugin.json) | Scaffold | Coordinate work and route tasks across plugins |
 | [Review](plugins/review/README.md) | Change reviews, requirements acceptance, follow-ups and six independent specialist checks including UX | — |
 | [Bugfix](plugins/bugfix/README.md) | Root cause investigation, fixes, independent verification and limited repair rounds | — |
-| [Feature](plugins/feature/plugin.json) | Scaffold | Plan, implement, and verify features |
+| [Feature](plugins/feature/README.md) | Scaffold | Specify one feature, implement it locally, and verify the result with independent review |
 | [Issue](plugins/issue/README.md) | Triage feedback, draft and refine issues, split independent outcomes and check readiness | — |
 
 ## Install and use PRD
@@ -173,6 +173,8 @@ plugins/
 │   ├── plugin.json                 Bugfix manifest
 │   └── skills/                     Workflow, investigation, implementation and fix review
 ├── feature/
+│   ├── README.md                   Six planned skills and the feature delivery workflow
+│   └── plugin.json                 Feature scaffold manifest
 └── issue/
     ├── README.md                   Issue preparation, report types and examples
     ├── plugin.json                 Issue manifest

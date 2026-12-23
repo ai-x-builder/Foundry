@@ -1,6 +1,6 @@
 # Foundry workflow design
 
-The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. The [Review plugin](../plugins/review/README.md) reviews local changes and verifies fixes. The [Bugfix plugin](../plugins/bugfix/README.md) investigates failures and implements repairs, then uses Review for independent verification. The [Issue plugin](../plugins/issue/README.md) triages feedback, prepares engineering issues and checks readiness. The Foundry coordinator and Feature plugin are still scaffolds.
+The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completeness checks, clarity reviews, evidence gathering, and independent investment reviews. The [Review plugin](../plugins/review/README.md) reviews local changes and verifies fixes. The [Bugfix plugin](../plugins/bugfix/README.md) investigates failures and implements repairs, then uses Review for independent verification. The [Issue plugin](../plugins/issue/README.md) triages feedback, prepares engineering issues and checks readiness. The Foundry coordinator and [Feature plugin](../plugins/feature/README.md) are still scaffolds.
 
 ## Responsibilities
 
@@ -58,6 +58,14 @@ Bugfix owns the repair count and delivery decision. It sends open findings back 
 
 Each skill works independently. For a [combined request](../plugins/issue/README.md#triage-and-split-feedback), pass the original sources, duplicate relationships and approved decisions from triage to splitting. If the user asks for readiness, review the resulting drafts individually. A check before revision describes the original. Recheck the revised text only when requested. Keep assessments and coverage tables outside the copyable drafts. Publication and execution require separate instructions.
 
+## Planned feature development
+
+Feature covers one independently testable outcome. A user can request it directly or Foundry can assign it with the original sources, acceptance IDs, shared constraints and prerequisite results. Foundry coordinates investigation, splits and routes work, schedules dependencies and checks the combined result. Issue can draft child issues. Feature orders the technical steps within its assigned outcome.
+
+Of the [six planned skills](../plugins/feature/README.md#six-planned-skills), `feature-workflow` coordinates the other five. It calls `feature-product` to define observable behavior in `PRODUCT.md`, then `feature-tech` to map each requirement to code and checks in `TECH.md`. A request limited to both specifications ends here. For authorized development, `feature-implement` writes and tests the changes. An optional `feature-simplify` assessment precedes the independent checks.
+
+For the same version, `feature-verify` exercises the actual behavior and [Review](../plugins/review/README.md) checks quality and acceptance against the original requirements. Feature owns local repairs and returns the result, evidence, outstanding work and repair count. Foundry uses that result to decide what remains, including checks spanning multiple assignments.
+
 ## Planned workflow
 
 The diagram and collaboration principles below describe a proposed Foundry coordinator for tasks that span plugins. Today's PRD, Review, Bugfix and Issue plugins run without that coordinator.
@@ -73,7 +81,7 @@ flowchart TD
     D -->|Product rules and documentation| P[PRD]
     D -->|Review changes| R[Review]
     D -->|Investigate and fix bugs| X[Bugfix]
-    D -->|Implement and verify features| F[Feature]
+    D -->|Specify or deliver one feature| F[Feature]
     D -->|Prepare issues or check readiness| I[Issue]
     P --> J[Return results, evidence, and open items]
     R --> J
