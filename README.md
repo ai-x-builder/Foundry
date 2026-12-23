@@ -127,7 +127,7 @@ codex plugin add review@foundry
 codex plugin list -m foundry
 ```
 
-Check that `bugfix@foundry` is installed and enabled at version `0.2.0` and that Review is enabled. Review 0.2.2 includes UX checks for interface fixes. In a new conversation, select **Bugfix** with `@` and describe the failure, expected behavior and any limits. To select a stage directly, use its full name.
+Check that `bugfix@foundry` is installed and enabled at version `0.2.1` and that Review is enabled. Review 0.2.2 includes UX checks for interface fixes. In a new conversation, select **Bugfix** with `@` and describe the failure, expected behavior and any limits. To select a stage directly, use its full name.
 
 | Skill | Example prompt |
 | --- | --- |
@@ -140,7 +140,7 @@ Bugfix checks review readiness before editing and requests a second independent 
 
 ## Install and use Issue
 
-Follow the [Issue installation guide](plugins/issue/README.md#install) and run `codex plugin add issue@foundry` after registering the marketplace. Look for `issue@foundry` version `0.2.0` and start a new conversation to use all five skills.
+Follow the [Issue installation guide](plugins/issue/README.md#install) and run `codex plugin add issue@foundry` after registering the marketplace. Look for `issue@foundry` version `0.2.1` and start a new conversation to use all five skills.
 
 | Skill | Example prompt |
 | --- | --- |

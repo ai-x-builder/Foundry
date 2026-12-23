@@ -11,6 +11,7 @@ SKILLS = PACKAGE / "skills"
 STAGES = {"bugfix-investigate", "bugfix-implement", "bugfix-review"}
 NAMES = {"bugfix-workflow", *STAGES}
 REVIEW = "review:review-workflow"
+ISSUE_CREATE = "issue:issue-create"
 
 
 def read(path):
@@ -39,13 +40,15 @@ class BugfixPackage(unittest.TestCase):
                 self.assertEqual(re.findall(r"\$([\w-]+:[\w-]+)", fields["default_prompt"]),
                                  [f"bugfix:{name}"])
 
-    def test_workflow_routes_and_review_handoff(self):
+    def test_workflow_routes_and_public_handoffs(self):
         workflow = read(SKILLS / "bugfix-workflow/SKILL.md")
         routes = re.findall(r"\[`?\$bugfix:([\w-]+)`?\]\(([^)]+)\)", workflow)
         self.assertEqual(set(routes), {(name, f"../{name}/SKILL.md") for name in STAGES})
-        self.assertIn(f"${REVIEW}", read(SKILLS / "bugfix-review/SKILL.md"))
-        plugin, skill = REVIEW.split(":")
-        self.assertTrue((ROOT / "plugins" / plugin / "skills" / skill / "SKILL.md").is_file())
+        for stage, target in (("bugfix-review", REVIEW), ("bugfix-investigate", ISSUE_CREATE)):
+            with self.subTest(stage=stage):
+                self.assertIn(f"${target}", read(SKILLS / stage / "SKILL.md"))
+                plugin, skill = target.split(":")
+                self.assertTrue((ROOT / "plugins" / plugin / "skills" / skill / "SKILL.md").is_file())
 
     def test_preflight_rechecks_and_handoff_ship_with_the_calling_skills(self):
         workflow = SKILLS / "bugfix-workflow"
@@ -72,9 +75,10 @@ class BugfixPackage(unittest.TestCase):
             if packaged:
                 for path in (".agents/skills/", ".codex/plugins/", "/Users/", "review-workflow/"):
                     self.assertNotIn(path, body, page)
+            allowed = public | {ISSUE_CREATE} if page == SKILLS / "bugfix-investigate/SKILL.md" else public
             for invocation in re.findall(r"\$([\w-]+:[\w-]+)", body):
                 if packaged or invocation.startswith("bugfix:"):
-                    self.assertIn(invocation, public, page)
+                    self.assertIn(invocation, allowed, page)
             for href in re.findall(r"\]\(([^)]+)\)", body):
                 link = urlsplit(href)
                 if link.scheme or link.netloc or not link.path:

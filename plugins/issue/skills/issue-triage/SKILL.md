@@ -5,7 +5,7 @@ description: "Explain or classify incoming engineering feedback, compare possibl
 
 # Triage issue reports
 
-Read the [preparation contract](../../references/issue-contract.md) and [report selection guide](../../references/issue-types.md) from this installation. Answer the user's question about the reports. Preserve the source text and keep analysis separate from any drafts.
+Read the [preparation contract](../../references/issue-contract.md) and [report selection guide](../../references/issue-types.md) from this installation. Identify the requested output before analyzing the reports. Preserve the source text and keep analysis separate from any drafts.
 
 ## Establish the evidence
 
@@ -22,20 +22,22 @@ Compare the conditions and outcomes, including differences that could disprove a
 | Evidence | Treatment |
 | --- | --- |
 | Same original record or explicit forward | Group the repeated account once. Keep all source references and attribute new details to the message that supplied them. |
-| Similar independent accounts | Flag a possible duplicate, cite the overlap and differences, and name the smallest check that could settle it. Retain each observation. |
+| Similar independent accounts | Flag a possible duplicate, preserve both accounts and cite the overlap and differences. Include one check that could settle the match unless the user limits the answer to findings alone. |
 | Shared context with a different trigger, symptom or result | Keep separate. Explain the distinction and any useful relationship. |
 
 Do not collapse a chain of possible matches into a confirmed group. A message forwarding one incident may also describe an independent observation. Count these separately. Keep message counts, distinct reports and affected people separate.
 
 ## Return the analysis
 
-Use Markdown in the requested language or the language of the request. Include only relevant parts, in this order.
+Use Markdown in the requested language or the language of the request. Explicit limits on the answer take precedence over the defaults below, including the comparison guidance. If the user asks only for certain findings, return those findings and their supporting facts, then stop. Omit unrequested recommendations, tests and follow-up questions. A limit on sources alone still allows the full analysis.
+
+For general triage, include the relevant parts in this order.
 
 1. Summarize what happened or what is being requested, with the decisive sources.
 2. Suggest a report type per outcome and explain the choice. Where intent is unclear, state the alternatives and what would distinguish them.
 3. For a requested comparison, show relationships, evidence and coverage limits.
 4. Describe observed impact, plausible wider effects and unknown reach separately. Avoid unsupported severity, priority or population claims.
-5. Recommend the next decision or check that would reduce uncertainty.
+5. For open-ended triage or an explicit request for next steps, recommend the smallest decision or check that would reduce uncertainty. Avoid repeating a check already given in the comparison.
 
 Stop here for analysis alone. Do not file, label, close, merge or prioritize live tickets, or start a technical investigation.
 

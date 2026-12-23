@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "issue",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Triage engineering feedback, draft and refine issues, split independent outcomes into child drafts and check readiness for a specific step. Keep live tickets unchanged.",
   "author": {
     "name": "ai.x.builder"

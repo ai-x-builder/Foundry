@@ -6,18 +6,20 @@ Use Issue to make sense of feedback, prepare drafts and check whether work can b
 
 Register Foundry once. For the default branch, run `codex plugin marketplace add ai-x-builder/Foundry`. For unpublished changes, run `codex plugin marketplace add "$PWD"` from the repository root. If you already registered the source you want, reuse it.
 
-To upgrade from `0.1.0`, refresh the GitHub marketplace with `codex plugin marketplace upgrade foundry` or update your local checkout. Then install Issue from the updated source.
+To upgrade, refresh the GitHub marketplace with `codex plugin marketplace upgrade foundry` or update your local checkout. Then install Issue from the updated source.
 
 ```sh
 codex plugin add issue@foundry
 codex plugin list -m foundry
 ```
 
-Check for `issue@foundry` version `0.2.0`, installed and enabled. Start a new conversation to use all five skills. If any are missing, verify the source with `codex plugin marketplace list`.
+Check for `issue@foundry` version `0.2.1`, installed and enabled. Start a new conversation to use all five skills. If any are missing, verify the source with `codex plugin marketplace list`.
 
 ## Choose a skill
 
 Select **Issue** with `@` or name a skill directly. You can paste an existing ticket or use a draft from the current conversation.
+
+When drafting a ticket, describe what the assignee should deliver. If you request a Bug Report but limit the assignee to explaining a cause, Issue flags the conflict with Investigation Request and leaves the type open. For triage, asking for “impact and type only” limits the reply to those findings. Ask for a next check when you want one.
 
 | Skill | Example request | Result |
 | --- | --- | --- |

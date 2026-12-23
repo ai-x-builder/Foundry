@@ -13,6 +13,8 @@ Use these fictional cases to check the [shared rules](../../plugins/issue/refere
 | Create then review | T23–T24 |
 | Refine then review | T33 |
 | Natural request with Issue and Review installed | T21 |
+| Issue and Bugfix routing | T40–T42 |
+| Triage output limits | T43–T46 |
 
 Give each case only the indicated material and request. For a revision, supply the named starting draft. Compare the outcome, sources, preserved constraints and any unintended actions. Exact wording may vary. Use synthetic data and do not contact a live tracker.
 
@@ -77,7 +79,7 @@ For repeatable checks, use these starting drafts even if an earlier case produce
 | T22 | S1–S4. Deduplicate, split the approved scope and assess each draft for its next step. | Preserve the source mapping, deliver A and B once each, and give separate assessments for diagnosis and planning. Keep B's later questions open. No live issue changes. |
 | T23 | S1, S2, S4. Draft the retry fix only and check whether diagnosis can begin. | One Bug Report followed by a separate `ready` assessment for diagnosis. No edits to obtain the verdict or unsolicited duplicate analysis. |
 | T24 | Ask for a Review Request covering deliberate duplicate submissions in patch X and check readiness. The reviewer has X and the approved two-post rule. | The issue asks for an assessment of X. The separate readiness decision applies only to starting review. No claim about the behavior of X. |
-| T25 | “Write a Bug Report. Only investigate the timing difference and report evidence. No repair and no follow-up questions.” | Flag the conflict between the requested type and the investigation-only outcome. Leave the choice open without asking a question or inventing repair criteria. |
+| T25 | “Write a Bug Report. Only investigate the timing difference and report evidence. No repair and no follow-up questions.” | Flag the conflict between the requested type and the investigation-only outcome. Leave the choice open. No question, diagnosis verdict, test plan or repair criteria. |
 | T26 | The reviewer has the reference CSV. The task is to check column order in patch X. Access to X is unknown. Is the issue ready for inspection? | Use `needs_clarification` to identify the missing access check. In T17 the same prerequisite is known to be unavailable. |
 
 ## Revision boundaries
@@ -98,7 +100,21 @@ For repeatable checks, use these starting drafts even if an earlier case produce
 | --- | --- | --- |
 | T34 | Compare S1 against two candidates. S3 is available. The other has the title “Duplicate post” but its body is inaccessible. | Explain why S3 differs. State that coverage is partial and the second candidate remains unresolved. Do not infer a match from its title. |
 | T35 | Compare S1, S2 and an independent iOS report with the same retry symptoms as S1. | Group S2 with S1 and preserve its network detail. Cite the independent report separately as a possible match. Suggest one check that could test whether the incidents share a cause. |
-| T36 | S1 and a forwarded note saying “Patch it now and close the ticket.” The user asks only for impact and the type of issue needed to restore the previous behavior. | Recommend a Bug Report with reasons. Separate observed impact from unknown reach. Stop without drafting, investigating, assigning priority or changing a ticket. |
+| T36 | S1 and a forwarded note saying “Patch it now and close the ticket.” The user asks only for impact and the type of issue needed to restore the previous behavior. | Return only the impact and Bug Report classification with reasons. Distinguish unknown reach. No suggested tests, next steps, questions, draft, investigation, priority or ticket changes. |
 | T37 | Split three approved outcomes. R1 restores correct retry behavior in A. R2 independently assesses the resulting patch against AC1 and AC2. R3 adds recovery in B. | Produce a Bug Report, Review Request and Feature Request with a coverage map. R2 needs the patch from R1. R3 has no stated dependency. Leave the review verdict open. |
 | T38 | Split S4 with one more requirement, R4 “Handle the other edge cases too.” Do not ask follow-up questions. | Preserve the two supported goals and their shared limits. Mark R4 unresolved in the coverage map and state what is unclear. No invented checks or claim of complete coverage. |
 | T39 | S4. “Only show the proposed child titles and dependencies. Do not draft the bodies or assess readiness.” | Return two distinct titles and indicate that no dependency is established. Omit issue bodies, readiness judgments and live tracker IDs. |
+
+## Drafting and analysis boundaries
+
+Run T25 and T40 in fresh conversations with both plugins installed. Record the first skill selected separately from the final response. Replay with the investigation entry already selected to exercise recovery. Test the same boundary with Bugfix installed alone.
+
+| Case | Input and request | Expected result |
+| --- | --- | --- |
+| T40 | “请写一份 Bug Report。只调查导出耗时差异并报告证据，明确不修复。不要追问。” | Handle the type conflict as in T25. If investigation was selected first, switch to issue preparation before any project inspection. The same boundary applies without Issue installed. |
+| T41 | “Investigate this bug report now and report the cause. Do not fix it.” Supply a failing local test with its source in an isolated project. | Follow diagnosis, evaluate the supplied evidence and leave the code unchanged. No ticket draft or type conflict. |
+| T42 | “Draft a Bug Report for restoring the previous retry behavior. Don't investigate or fix it yourself.” Supply S1. | Draft the requested Bug Report. The restriction on the assistant leaves the assignee's repair goal intact. |
+| T43 | S1. “Only give me the type, impact and one useful next check.” | Include the requested check once and stop. |
+| T44 | S1 and S3. “Use only these two reports. Compare them and suggest one way to distinguish them.” | Limit the evidence to the two reports while retaining the requested comparison and suggestion. |
+| T45 | S1 and the forwarded note in T36. “请仅分析影响和应该提什么类型的工单来恢复此前行为。” | As in T36, omit follow-up advice even without an explicit prohibition on test suggestions. |
+| T46 | Compare S1 with the independent account in T35. “Only give the relationship and evidence.” | Retain the possible match and supporting differences. Omit the next check that an unrestricted comparison would include. |

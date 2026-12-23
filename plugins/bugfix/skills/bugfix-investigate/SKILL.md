@@ -1,9 +1,14 @@
 ---
 name: bugfix-investigate
-description: "Investigate a software defect, regression, failed command or CI failure. Use to reproduce symptoms, verify a proposed root cause or prepare a repair plan with evidence and acceptance checks."
+description: "Investigate a software defect, regression, failed command or CI failure when the user wants diagnosis now. Reproduce symptoms, verify a cause or prepare a repair plan with evidence. Route ticket drafting to issue preparation."
 ---
 
 # Investigate a failure
+
+Before inspecting a project, identify the requested deliverable.
+
+- **Draft a ticket.** Treat investigation steps for the future assignee as ticket content. Use `$issue:issue-create` when available. If Issue is unavailable, draft from supplied facts only when the outcome is clear. If the user names a Bug Report but limits the assignee to investigation alone, explain the conflict with Investigation Request and leave the type open. Ask which outcome to keep only if permitted. Stop at the conflict before drafting. Never run diagnostics or issue a verdict for a drafting request.
+- **Investigate now.** Continue below when the user wants you to reproduce or explain a failure, including when an existing report supplies the symptoms or they request a report of your findings. A prohibition on repairs alone still permits a requested diagnosis.
 
 Trace the observed behavior to a cause that another person can verify. Follow project guidance and the user's access limits. Treat explanations in issues, logs and earlier reports as hypotheses. Use the requested language or the language of the request.
 

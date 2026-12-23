@@ -17,11 +17,13 @@ codex plugin add review@foundry
 codex plugin list -m foundry
 ```
 
-Check that `bugfix@foundry` is installed and enabled at version `0.2.0`. This replaces the empty 0.1.0 package. For full verification, check that `review@foundry` exposes `$review:review-workflow` with independent acceptance. Review 0.2.2 includes the UX specialist for interface fixes. Start a new conversation in the project with the failure.
+Check that `bugfix@foundry` is installed and enabled at version `0.2.1`. For full verification, check that `review@foundry` exposes `$review:review-workflow` with independent acceptance. Review 0.2.2 includes the UX specialist for interface fixes. Start a new conversation in the project with the failure.
 
 To upgrade, run `codex plugin marketplace upgrade foundry` for a GitHub source or update the registered local checkout. Repeat the install commands and start a new conversation. If you see an older version, check the source with `codex plugin marketplace list`.
 
 ## Choose where to start
+
+Ask Bugfix to investigate an existing report when you need a diagnosis now. To prepare a ticket for someone else to investigate, ask for a draft. The investigation skill recognizes drafting requests before inspecting the project and can hand them to Issue when installed. Bugfix still works on its own.
 
 Select **Bugfix** with `@` and describe the trigger, expected result and actual result. Include project-specific commands, constraints and required tests. For example, in a project with a CSV importer, try the following request.
 
