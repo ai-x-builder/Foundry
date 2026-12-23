@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature Workflow"
+  short_description: "Deliver one feature with independent verification and review"
+  default_prompt: "Use $feature:feature-workflow to deliver this feature locally. Establish the product behavior and technical plan, implement it, and obtain independent runtime verification and Review. Report any gaps."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature Implementation"
+  short_description: "Implement an agreed change and run focused self-checks"
+  default_prompt: "Use $feature:feature-implement to implement the current product and technical specifications, run relevant checks and report the actual change."

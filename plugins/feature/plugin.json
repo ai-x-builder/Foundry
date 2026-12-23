@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "feature",
-  "version": "0.1.0",
-  "description": "Plugin scaffold for planning, implementing, and verifying features. No skills are included yet.",
+  "version": "0.2.0",
+  "description": "Specify product behavior, design and implement one feature, assess simplifications and verify the result. The full local workflow uses Foundry Review for independent quality and acceptance checks.",
   "author": {
     "name": "ai.x.builder"
   },
@@ -12,7 +12,7 @@
     "com.openai": {
       "interface": {
         "displayName": "Feature",
-        "shortDescription": "Plan, implement, and verify features (scaffold)",
+        "shortDescription": "Specify, implement and verify one feature locally",
         "developerName": "ai.x.builder",
         "category": "Developer Tools"
       }

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature Verification"
+  short_description: "Independently exercise the feature against its requirements"
+  default_prompt: "Use $feature:feature-verify to verify this version against the original requirements. Report actual observations, failures and missing evidence by ID. Do not fix the code."

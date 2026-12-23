@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REVIEW_SKILLS = {f"review:review-{role}" for role in
                  ("workflow", "code", "seams", "tests", "errors", "docs", "ux")}
+FEATURE_SKILLS = ("workflow", "product", "tech", "implement", "simplify", "verify")
 
 
 def plugin(env, cwd, *args):
@@ -171,6 +172,23 @@ def check_issue_only(tmp, market):
     verify_invocations(env, tmp, loaded)
 
 
+def check_feature_only(tmp, market):
+    """Resolve all Feature stages and their own resources without optional plugins."""
+    env = profile(tmp)
+    plugin(env, tmp, "marketplace", "add", str(ROOT))
+    plugin_id = f"feature@{market}"
+    package = Path(plugin(env, tmp, "add", plugin_id)["installedPath"]).resolve()
+    if not package.is_relative_to(Path(env["HOME"])):
+        raise RuntimeError(f"Feature installation outside disposable profile: {package}")
+    loaded = verify_loaded(env, tmp, market, {
+        f"feature:feature-{role}": (plugin_id, package / f"skills/feature-{role}/SKILL.md")
+        for role in FEATURE_SKILLS
+    })
+    verify_invocations(env, tmp, loaded)
+    subprocess.run([sys.executable, "-B", package / "scripts/checkpoint.py", "--help"],
+                   cwd=tmp, env=env, check=True, stdout=subprocess.DEVNULL, timeout=15)
+
+
 def check(tmp):
     env = profile(tmp)
     home = Path(env["HOME"])
@@ -178,6 +196,7 @@ def check(tmp):
     market = catalog["name"]
     check_bugfix_only(tmp / "bugfix-only", market)
     check_issue_only(tmp / "issue-only", market)
+    check_feature_only(tmp / "feature-only", market)
     registered = plugin(env, tmp, "marketplace", "add", str(ROOT))
     if registered["marketplaceName"] != market:
         raise RuntimeError(registered)
@@ -225,6 +244,10 @@ def check(tmp):
         [sys.executable, "-B", ROOT / "tests/bugfix/test_review_handoff.py",
          "--installed", packages["bugfix"], packages["review"], "-v"],
         cwd=tmp, env=env, check=True, timeout=120)
+    subprocess.run(
+        [sys.executable, "-B", ROOT / "tests/feature/test_checkpoint.py",
+         "--installed", packages["feature"], packages["review"], "-v"],
+        cwd=tmp, env=env, check=True, timeout=240)
 
 
 if __name__ == "__main__":

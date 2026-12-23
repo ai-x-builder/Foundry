@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature Technical Design"
+  short_description: "Map product behavior to code and verification in TECH.md"
+  default_prompt: "Use $feature:feature-tech to design the change from the current product specification and codebase. Map each requirement to an implementation step and a check. Stop before editing code."

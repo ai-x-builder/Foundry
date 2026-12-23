@@ -10,7 +10,7 @@ Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. I
 | [Foundry](plugins/foundry/plugin.json) | Scaffold | Coordinate work and route tasks across plugins |
 | [Review](plugins/review/README.md) | Change reviews, requirements acceptance, follow-ups and six independent specialist checks including UX | — |
 | [Bugfix](plugins/bugfix/README.md) | Root cause investigation, fixes, independent verification and limited repair rounds | — |
-| [Feature](plugins/feature/README.md) | Scaffold | Specify one feature, implement it locally, and verify the result with independent review |
+| [Feature](plugins/feature/README.md) | Product and technical specifications, local implementation, simplification, independent verification and delivery with Review | — |
 | [Issue](plugins/issue/README.md) | Triage feedback, draft and refine issues, split independent outcomes and check readiness | — |
 
 ## Install and use PRD
@@ -138,6 +138,29 @@ Check that `bugfix@foundry` is installed and enabled at version `0.2.1` and that
 
 Bugfix checks review readiness before editing and requests a second independent acceptance assessment alongside the lead's check on every round. It can still investigate and implement a fix when Review is unavailable, but withholds a pass. The default limit is three repair rounds after the initial fix. See the [Bugfix guide](plugins/bugfix/README.md) for follow-ups, interaction evidence and preserving existing edits.
 
+## Install and use Feature
+
+Use the [same marketplace setup as Review](#install-and-use-review). For unpublished changes, register the local checkout. Feature supports individual stages on its own. Install Review too for full delivery.
+
+```sh
+codex plugin add feature@foundry
+codex plugin add review@foundry
+codex plugin list -m foundry
+```
+
+Look for `feature@foundry` version `0.2.0`. In a new conversation, select **Feature** with `@` and describe one outcome. Use the full skill name to set a specific stopping point.
+
+| Skill | Example prompt |
+| --- | --- |
+| [Feature workflow](plugins/feature/skills/feature-workflow/SKILL.md) | `$feature:feature-workflow Implement tap-to-search locally. Show me TECH for approval first, then verify and review the result.` |
+| [Product behavior](plugins/feature/skills/feature-product/SKILL.md) | `$feature:feature-product Turn this issue into PRODUCT.md. Preserve the acceptance IDs and flag open product choices.` |
+| [Technical design](plugins/feature/skills/feature-tech/SKILL.md) | `$feature:feature-tech Map this approved PRODUCT.md to the current code and checks. Stop after TECH.md.` |
+| [Implementation](plugins/feature/skills/feature-implement/SKILL.md) | `$feature:feature-implement Implement the approved specifications and run focused tests.` |
+| [Simplification](plugins/feature/skills/feature-simplify/SKILL.md) | `$feature:feature-simplify Can we remove the second copy of the search term without losing user input?` |
+| [Runtime verification](plugins/feature/skills/feature-verify/SKILL.md) | `$feature:feature-verify Check that one tap submits exactly one request. Report the evidence without editing.` |
+
+The [Feature guide](plugins/feature/README.md) covers specification reuse, approvals, design comparisons and resumption. Feature keeps development local and requests independent checks before reporting a pass.
+
 ## Install and use Issue
 
 Follow the [Issue installation guide](plugins/issue/README.md#install) and run `codex plugin add issue@foundry` after registering the marketplace. Look for `issue@foundry` version `0.2.1` and start a new conversation to use all five skills.
@@ -173,8 +196,11 @@ plugins/
 │   ├── plugin.json                 Bugfix manifest
 │   └── skills/                     Workflow, investigation, implementation and fix review
 ├── feature/
-│   ├── README.md                   Six planned skills and the feature delivery workflow
-│   └── plugin.json                 Feature scaffold manifest
+│   ├── README.md                   Feature delivery and standalone usage
+│   ├── plugin.json                 Feature manifest
+│   ├── skills/                     Workflow, product, tech, implementation, simplification and verification
+│   ├── references/                 Handoff, design scope and runtime evidence
+│   └── scripts/                    Versioned checkpoints and evidence checks
 └── issue/
     ├── README.md                   Issue preparation, report types and examples
     ├── plugin.json                 Issue manifest
@@ -182,6 +208,7 @@ plugins/
     └── references/                 Shared rules, report guides and four Markdown templates
 docs/workflow.md                    Current roles and planned coordination
 tests/marketplace/                  Catalog, package, and documentation checks
+tests/feature/                      Feature checkpoints and Review handoff
 tests/issue/                        Issue preparation scenarios for manual review
 tests/review/                       Local review protocol and regression tests
 tools/test_codex_install.py         Isolated installation and invocation checks
@@ -194,6 +221,8 @@ Each plugin has its own version and a `plugin.json` manifest. Skills and their r
 Run `make check` from the repository root with Python 3.9 or later and Git. These checks use the standard library to validate the catalog, plugin IDs, package structure, skill metadata, README prompts and skill reference links. The Review tests use temporary local repositories to exercise scope selection, evidence, voting, sealing and follow-ups.
 
 The [Issue scenarios](tests/issue/cases.md) cover all five skills and their combinations. The automated checks cover the entry points, reference files, links and the structure of the [four templates and example drafts](plugins/issue/README.md#four-report-types).
+
+The [Feature scenarios](tests/feature/cases.md) exercise product decisions and stage boundaries. Automated tests run the checkpoint and Review CLIs against disposable repositories.
 
 Run `make test-codex` to repeat those checks and install all six plugins in a temporary profile. A local loopback server checks the name, path and full skill text that `codex exec` loads for each default prompt. It makes no model calls and leaves your personal installation unchanged.
 

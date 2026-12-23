@@ -1,21 +1,32 @@
 # Feature for Foundry
 
-**Status** — `feature@foundry` [version `0.1.0`](plugin.json) is an installable scaffold with no skills yet. The workflow and examples below describe the proposed design.
+Feature implements and verifies one independently testable outcome. For example, tapping a recent search should send exactly one request and display results for that term. Both parts matter. The screen can show the right results even if the app sends two requests.
 
-Feature will implement and verify one local change from a request, PRD, issue or design. The goal must be independently testable. For example, tapping a recent search should submit exactly one request and display the results for that term. The screen can show the right results even when the app sends two requests.
+## Install
 
-A user can request a single stage or the full workflow. When Foundry assigns the work, it owns investigation, task splitting, routing, dependencies and acceptance across tasks. Feature can inspect the code needed for its own design. If delivery depends on an unexplained failure elsewhere, it returns the evidence, affected requirements and question to resolve.
+Install Feature for standalone work. Add Review for the complete delivery workflow. Neither FastSpec nor the Foundry coordinator is required.
 
-## Six planned skills
+```sh
+codex plugin marketplace add ai-x-builder/Foundry
+codex plugin add feature@foundry
+codex plugin add review@foundry
+codex plugin list -m foundry
+```
+
+If you already registered Foundry, skip the first command. For unpublished changes, register the repository root with `codex plugin marketplace add "$PWD"` instead of the GitHub source. Check for `feature@foundry` version `0.2.0` and start a new conversation. The [checkpoint CLI](skills/feature-workflow/references/checkpoint.md) needs Python 3.9 or later. Repository reviews also need Git.
+
+## Choose a skill
+
+Select **Feature** with `@` and describe your goal or choose an explicit stage. Use the workflow for an end-to-end change, to resume existing work or to request both specifications together.
 
 | Skill | Example request | Deliverable |
 | --- | --- | --- |
-| `feature-workflow` | “Implement tap-to-search and verify it. Show me the technical design before coding.” | Progress, approvals, local changes, acceptance by requirement, repair count and remaining work. |
-| `feature-product` | “Define how recent searches should behave. Flag any open decisions.” | `PRODUCT.md` or an existing equivalent with observable behavior, boundaries, sources and stable IDs. |
-| `feature-tech` | “Use the approved behavior to design the change and its tests.” | `TECH.md` or an existing equivalent that names the PRODUCT version and maps each ID to code and checks. |
-| `feature-implement` | “Wire the history row to the existing submit action and run the tests.” | Changes, authors, affected dependencies, self-check results and unfinished steps. |
-| `feature-simplify` | “Do we need a second copy of the search term?” | A read-only assessment of the cost, a simpler alternative, evidence of equivalent behavior and checks to repeat. |
-| `feature-verify` | “Run this build and count requests from a single tap.” | Independent observations for each requirement, including counterexamples and missing evidence. |
+| [`$feature:feature-workflow`](skills/feature-workflow/SKILL.md) | “Implement tap-to-search and verify it. Show me the technical design before coding.” | Progress, approvals, local changes, acceptance by requirement, repair count and remaining work. |
+| [`$feature:feature-product`](skills/feature-product/SKILL.md) | “Define how recent searches should behave. Flag any open decisions.” | `PRODUCT.md` or an existing equivalent with observable behavior, boundaries, sources and stable IDs. |
+| [`$feature:feature-tech`](skills/feature-tech/SKILL.md) | “Use the approved behavior to design the change and its tests.” | `TECH.md` or an existing equivalent that names the PRODUCT version and maps each ID to code and checks. |
+| [`$feature:feature-implement`](skills/feature-implement/SKILL.md) | “Wire the history row to the existing submit action and run the tests.” | Changes, authors, affected dependencies, self-check results and unfinished steps. |
+| [`$feature:feature-simplify`](skills/feature-simplify/SKILL.md) | “Do we need a second copy of the search term?” | A read-only assessment of the cost, a simpler alternative, evidence of equivalent behavior and checks to repeat. |
+| [`$feature:feature-verify`](skills/feature-verify/SKILL.md) | “Run this build and count requests from a single tap.” | Independent observations for each requirement, including counterexamples and missing evidence. |
 
 When called alone, a stage returns its deliverable and stops. In a full task, `feature-workflow` gives each participant the original sources, approved changes, relevant versions, scope and unresolved items. Each participant returns evidence to the workflow, which decides what happens next. Only `feature-implement` edits the target code, tests or project documentation.
 
@@ -46,15 +57,15 @@ flowchart TD
 
 ### PRODUCT defines the behavior
 
-Start from the original request and approved amendments. Keep the existing IDs or assign stable ones. Include observable success and failure cases, behavior to preserve, exclusions, design references and any required tests or documentation. Record assumptions and their impact. Return unresolved product choices with the consequences of each option.
+Start from the original request and approved amendments. Keep existing IDs or assign stable ones such as `B1`. Use the [product writing guide](skills/feature-product/references/product.md) to check relevant boundaries, add a BDD example when interpretations differ and choose a Mermaid diagram for a complex journey, lifecycle or interaction. A one-line copy change can stay short.
 
-A product-only request ends here. Before moving to TECH, check that the outcome and boundaries are clear and that all required product decisions have been made.
+If several product decisions are open, list the affected IDs and ask about one choice at a time. Explain the visible consequences and recommend an option only when the evidence supports it. A standalone draft appears in chat by default. Supply a destination to save it as a file. The product skill stops there. Only `feature-workflow` manages Feature approvals and state.
 
 ### TECH maps each requirement to implementation and proof
 
 Give `feature-tech` an existing product specification directly when it covers the requested outcome. Trace the entry points, callers and state changes. Identify reusable components, dependencies, tests and project commands. Explain consequential tradeoffs and any compatibility, migration or rollback needs. Order the work in small steps that can each be checked.
 
-For example, technical design T1 refers to product specification P1. The two skills share the same requirement IDs.
+For example, technical design T1 refers to product specification P1. The [technical mapping](skills/feature-tech/references/tech.md) uses the same requirement IDs.
 
 | ID | PRODUCT in P1 | TECH in T1 | Evidence to collect |
 | --- | --- | --- | --- |
@@ -70,7 +81,7 @@ Before editing, confirm that TECH refers to the current PRODUCT, the plan fits t
 - **Default.** Proceed within the user's authorization once each stage is ready. Pause for a blocking decision or a requested approval. If the user asks to approve TECH only, present that version before coding.
 - **Two approvals.** When the user requests both approvals or FastSpec governs the specifications, obtain approval for PRODUCT before writing TECH and for TECH before implementation. An answer to one open question does not approve the entire specification.
 
-Record the decision and the version it covers. With externally managed specifications, return revisions to their owner and agree on one coordinator for implementation.
+The [handoff rules](references/handoff.md) keep approvals tied to specific revisions. With externally managed specifications, return revisions to their owner and agree on one coordinator for implementation.
 
 ## Implementation and simplification
 
@@ -84,12 +95,12 @@ Record which suggestions were accepted or declined and why. The implementer appl
 
 ## Independent verification and review
 
-Two checks cover the same version. They can run in parallel or in batches. The verifier, simplifier and reviewers work separately and must be independent of everyone who implemented any part of the change.
+Two checks cover the same version. They can run in parallel or in batches. The verifier, simplifier and reviewers work separately and must be independent of everyone who implemented any part of the change. See the [runtime record](references/verification.md) and [Review handoff](skills/feature-workflow/references/review.md).
 
 - **Runtime verification.** `feature-verify` starts from the original requirements and exercises the actual entry points. Record the build, environment, inputs, commands, exit codes, expected and observed results, and evidence locations. Use isolated copies or disposable resources for checks with side effects.
 - **Quality and acceptance.** The workflow asks the Review plugin through `$review:review-workflow` to inspect the cumulative change and assess each original obligation. Include UX for affected user journeys. Request a second assessment for contested requirements, repeated omissions or an explicit user request. Review owns its review record. Feature owns the local delivery decision.
 
-For Figma or other design material, PRODUCT identifies the selected screens, states, viewports and approved deviations. TECH maps each combination to components and planned captures. The verifier pairs each design reference with evidence from the implementation. The UX reviewer checks the differences. A screenshot can show how a long search term wraps. A recording and request log can establish what happened on tap. Correct unapproved differences and keep missing observations open.
+For Figma or other [design material](references/design.md), PRODUCT identifies the selected screens, states, viewports and approved deviations. TECH maps each combination to components and planned captures. The verifier pairs each design reference with evidence from the implementation. The UX reviewer checks the differences. A screenshot can show how a long search term wraps. A recording and request log can establish what happened on tap. Correct unapproved differences and keep missing observations open.
 
 ### Match the evidence to the change
 

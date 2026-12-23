@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature Product Specification"
+  short_description: "Define observable behavior in PRODUCT.md"
+  default_prompt: "Use $feature:feature-product to write the product specification for this outcome. Preserve the original requirements and flag unresolved product decisions. Stop before technical design."

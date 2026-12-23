@@ -1,0 +1,4 @@
+interface:
+  display_name: "Feature Simplification"
+  short_description: "Find simpler ways to preserve the required behavior"
+  default_prompt: "Use $feature:feature-simplify to assess this change for unnecessary complexity and show how a smaller implementation could preserve the required behavior. Keep the code unchanged."
