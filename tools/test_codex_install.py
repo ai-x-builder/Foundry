@@ -9,6 +9,8 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from installed_checks import check_installed_handoffs, check_installed_review, verify_package_files
+
 ROOT = Path(__file__).resolve().parents[1]
 REVIEW_SKILLS = {f"review:review-{role}" for role in
                  ("workflow", "code", "seams", "tests", "errors", "docs", "ux")}
@@ -217,11 +219,7 @@ def check(tmp):
         if not installed.is_relative_to(home) or result["version"] != manifest["version"]:
             raise RuntimeError(result)
         packages[name] = installed
-        for source in package.rglob("*"):
-            if not source.is_file() or source.name == ".DS_Store" or "__pycache__" in source.parts:
-                continue
-            if (installed / source.relative_to(package)).read_bytes() != source.read_bytes():
-                raise RuntimeError(f"Installed content mismatch: {source}")
+        verify_package_files(package, installed)
         for p in (package / "skills").glob("*/SKILL.md"):
             skills[f"{name}:{p.parent.name}"] = (plugin_id, installed / p.relative_to(package))
         print("Installed", plugin_id, manifest["version"])
@@ -232,22 +230,13 @@ def check(tmp):
             if names != REVIEW_SKILLS:
                 raise RuntimeError(f"Unexpected Review entry points: {names ^ REVIEW_SKILLS}")
             verify_invocations(env, tmp, loaded)
-            subprocess.run(
-                [sys.executable, "-B", ROOT / "tests/review/test_entrypoints.py",
-                 "--installed", installed, "-v"], cwd=tmp, env=env, check=True, timeout=120)
+            check_installed_review(installed, env, tmp)
     enabled = plugin(env, tmp, "list", "-m", market)["installed"]
     if {item["pluginId"] for item in enabled if item["enabled"]} != expected:
         raise RuntimeError(f"Unexpected installed plugins: {enabled}")
     loaded = verify_loaded(env, tmp, market, skills)
     verify_invocations(env, tmp, [s for s in loaded if s["pluginId"] != f"review@{market}"])
-    subprocess.run(
-        [sys.executable, "-B", ROOT / "tests/bugfix/test_review_handoff.py",
-         "--installed", packages["bugfix"], packages["review"], "-v"],
-        cwd=tmp, env=env, check=True, timeout=120)
-    subprocess.run(
-        [sys.executable, "-B", ROOT / "tests/feature/test_checkpoint.py",
-         "--installed", packages["feature"], packages["review"], "-v"],
-        cwd=tmp, env=env, check=True, timeout=240)
+    check_installed_handoffs(packages, env, tmp)
 
 
 if __name__ == "__main__":

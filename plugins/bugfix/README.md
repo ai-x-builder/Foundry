@@ -4,6 +4,14 @@ Start with a failing command, an issue or an unexpected result. Bugfix traces th
 
 ## Install
 
+### Claude Code
+
+Register Foundry with `claude plugin marketplace add ai-x-builder/Foundry` or run `claude plugin marketplace add "$PWD"` from a local Foundry checkout. Run `claude plugin install bugfix@foundry` and add `claude plugin install review@foundry` for independent verification. Repository reviews need Python 3.9 or later and Git.
+
+Start a new session and try `/bugfix:bugfix-investigate Why does the parser reject empty input?` Use `/` in place of the leading `$` in the skill names below.
+
+### Codex
+
 Use a Codex CLI with plugin support. For local repository reviews, have Python 3.9 or later and Git available. If Foundry is already registered, reuse it. Otherwise choose one source per profile.
 
 - For the default branch, run `codex plugin marketplace add ai-x-builder/Foundry`.

@@ -4,6 +4,12 @@ Use Issue to make sense of feedback, prepare drafts and check whether work can b
 
 ## Install
 
+### Claude Code
+
+Register Foundry with `claude plugin marketplace add ai-x-builder/Foundry` or run `claude plugin marketplace add "$PWD"` from a local Foundry checkout. Run `claude plugin install issue@foundry`, then start a new session and try `/issue:issue-create Draft a bug report about duplicate posts after a retry.` Use `/` in place of the leading `$` in the skill names below.
+
+### Codex
+
 Register Foundry once. For the default branch, run `codex plugin marketplace add ai-x-builder/Foundry`. For unpublished changes, run `codex plugin marketplace add "$PWD"` from the repository root. If you already registered the source you want, reuse it.
 
 To upgrade, refresh the GitHub marketplace with `codex plugin marketplace upgrade foundry` or update your local checkout. Then install Issue from the updated source.

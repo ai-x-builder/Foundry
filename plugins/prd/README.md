@@ -4,6 +4,12 @@ Use PRD to identify missing materials, clarify product rules, and verify existin
 
 ## Installation
 
+### Claude Code
+
+Register Foundry with `claude plugin marketplace add ai-x-builder/Foundry` or run `claude plugin marketplace add "$PWD"` from a local Foundry checkout. Run `claude plugin install prd@foundry`, then start a new session and try `/prd:reviewer Review docs/prd.md.` Use `/` in place of the leading `$` in the skill names below.
+
+### Codex
+
 With a Codex CLI that supports plugins, register the Foundry marketplace once. For GitHub, use `codex plugin marketplace add ai-x-builder/Foundry`. For a local copy, run `codex plugin marketplace add "$PWD"` from the Foundry repository root instead.
 
 ```sh
@@ -39,7 +45,7 @@ With `@PRD`, Codex chooses a skill based on your request and the conversation. T
 | Evidence | `@PRD Verify the current implementation behavior.` | [`$prd:review-evidence`](skills/review-evidence/SKILL.md) |
 | CEO investment review | `@PRD Assess whether this proposal is worth pursuing from a CEO's perspective.` | [`$prd:ceo-review`](skills/ceo-review/SKILL.md) |
 
-For an evidence check, name the behavior, version, and sources Codex may inspect. For example, ask whether canceling a subscription prevents a queued notification from being sent. The review identifies the sources it checked and what they establish for each question.
+For an evidence check, name the behavior, version, and sources the reviewer may inspect. For example, ask whether canceling a subscription prevents a queued notification from being sent. The review identifies the sources it checked and what they establish for each question.
 
 ## How the Skills Work Together
 
@@ -94,7 +100,7 @@ An inaccessible attachment limits verification only when it contains essential i
 
 ## Privacy and Access
 
-**Choose the sources before starting.** A local Markdown review can use a file or pasted text. For a sensitive document, remove names, credentials, and unnecessary details before sharing it with Codex. Use a workspace and connected tools approved for that material.
+**Choose the sources before starting.** A local Markdown review can use a file or pasted text. For a sensitive document, remove names, credentials, and unnecessary details before sharing it. Use a workspace and connected tools approved for that material.
 
 ```text
 $prd:reviewer Review only the text in docs/prd.md. Do not open links, inspect repositories, query knowledge bases, or read runtime records. Save the reports in a new private directory outside this repository.

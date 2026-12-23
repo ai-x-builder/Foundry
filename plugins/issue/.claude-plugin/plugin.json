@@ -1,0 +1,10 @@
+{
+  "name": "issue",
+  "version": "0.2.1",
+  "description": "Triage engineering feedback, draft and refine issues, split independent outcomes into child drafts and check readiness for a specific step. Keep live tickets unchanged.",
+  "author": {
+    "name": "ai.x.builder"
+  },
+  "repository": "https://github.com/ai-x-builder/Foundry",
+  "license": "MIT"
+}

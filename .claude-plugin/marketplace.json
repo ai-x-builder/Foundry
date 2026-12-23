@@ -1,0 +1,36 @@
+{
+  "name": "foundry",
+  "owner": {
+    "name": "ai.x.builder"
+  },
+  "metadata": {
+    "description": "Foundry plugins for requirements, issues, reviews, fixes and features."
+  },
+  "plugins": [
+    {
+      "name": "prd",
+      "source": "./plugins/prd",
+      "description": "Review PRDs for completeness and clarity, verify existing behavior, or assess whether a proposal merits investment from a business leader's perspective."
+    },
+    {
+      "name": "review",
+      "source": "./plugins/review",
+      "description": "Review local changes, check delivery against original requirements, verify fixes, or focus on code, interfaces, tests, error handling, user experience (UX) or documentation."
+    },
+    {
+      "name": "bugfix",
+      "source": "./plugins/bugfix",
+      "description": "Investigate failures and fix confirmed causes. Verify repairs with Foundry Review, risk-based specialist checks and a second independent assessment."
+    },
+    {
+      "name": "feature",
+      "source": "./plugins/feature",
+      "description": "Specify product behavior, design and implement one feature, assess simplifications and verify the result. The full local workflow uses Foundry Review for independent quality and acceptance checks."
+    },
+    {
+      "name": "issue",
+      "source": "./plugins/issue",
+      "description": "Triage engineering feedback, draft and refine issues, split independent outcomes into child drafts and check readiness for a specific step. Keep live tickets unchanged."
+    }
+  ]
+}

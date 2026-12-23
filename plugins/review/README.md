@@ -4,6 +4,12 @@ Review local changes, check delivery against the original requirements, run one 
 
 ## Installation
 
+### Claude Code
+
+Register Foundry with `claude plugin marketplace add ai-x-builder/Foundry` or run `claude plugin marketplace add "$PWD"` from a local Foundry checkout. Run `claude plugin install review@foundry`, then start a new session and try `/review:review-workflow Check my uncommitted changes.` Use `/` in place of the leading `$` in the skill names below. Repository reviews need Python 3.9 or later and Git.
+
+### Codex
+
 Use a Codex CLI with plugin support, Python 3.9 or later, and Git for repository reviews. If you already registered Foundry, skip registration and follow the [upgrade steps](#upgrading) to refresh it.
 
 Register one marketplace source per profile.
@@ -21,6 +27,8 @@ codex plugin list -m foundry
 Check that `review@foundry` is installed and enabled at version `0.2.2`. Start a new conversation in the project you want to review.
 
 ## Upgrading
+
+In Claude Code, refresh the marketplace with `claude plugin marketplace update foundry` or update your local checkout. Run `claude plugin update review@foundry` and restart Claude Code. The numbered steps below apply to Codex.
 
 Version `0.2.2` adds the UX specialist to the review workflow and as a standalone check. Version `0.2.1` introduced the [target picker](#quick-start) for reviews without a clear target. Version `0.2.0` introduced the workflow and the first five specialists. Version `0.1.0` was a placeholder.
 

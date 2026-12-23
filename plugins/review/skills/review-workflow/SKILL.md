@@ -29,6 +29,8 @@ For either acceptance mode, have a non-implementer own the workflow assessment. 
 
 For domain reviews, inspect the actual range and changed hunks before routing. Keep test execution out of selection. Name the invariant and assign one owner with `--risk RISK LENS` for each [engaged risk](../../references/strategy.md). Explain exclusions. Start with code on behavior changes and include seams unless the absence of a boundary is clear. Honor narrower requests. A prose-only change can use docs alone.
 
+Specialist links use the Codex `$` prefix. In Claude Code, pass the full name without the prefix to the Skill tool and use `/` in prompts, for example `/review:review-code`. Each assigned reviewer uses their own skill.
+
 | Protocol ID | Specialist | Inspect when |
 |---|---|---|
 | `code` | [`$review:review-code`](../review-code/SKILL.md) | Logic, control flow, defaults or observable behavior change. Required on domain continuations. |

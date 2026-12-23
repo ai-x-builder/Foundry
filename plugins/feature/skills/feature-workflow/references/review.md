@@ -2,7 +2,7 @@
 
 ## Check availability
 
-Use the host's registered `$review:review-workflow` from Review. Confirm support for the requested acceptance and domain checks. Never guess the installation path, silently substitute a personal skill or install a plugin on the user's behalf. A product or technical specification, standalone implementation, simplification or runtime verification can be delivered independently.
+Use the registered skill from Foundry Review (`$review:review-workflow` in Codex, `/review:review-workflow` in Claude Code). Confirm support for the requested acceptance and domain checks. Never guess the installation path, silently substitute a personal skill or install a plugin on the user's behalf. A product or technical specification, standalone implementation, simplification or runtime verification can be delivered independently.
 
 Before freezing, identify all implementers, an independent simplifier when needed, a separate verifier and available Review participants. Include partial writers from all rounds. The Review lead, specialists, any additional assessor and voters must satisfy Review's independence rules. Keep the verifier and simplifier separate from them. Limited concurrency permits batches. Missing independent people or agents remain a gap.
 

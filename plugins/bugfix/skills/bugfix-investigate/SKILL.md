@@ -7,12 +7,12 @@ description: "Investigate a software defect, regression, failed command or CI fa
 
 Before inspecting a project, identify the requested deliverable.
 
-- **Draft a ticket.** Treat investigation steps for the future assignee as ticket content. Use `$issue:issue-create` when available. If Issue is unavailable, draft from supplied facts only when the outcome is clear. If the user names a Bug Report but limits the assignee to investigation alone, explain the conflict with Investigation Request and leave the type open. Ask which outcome to keep only if permitted. Stop at the conflict before drafting. Never run diagnostics or issue a verdict for a drafting request.
+- **Draft a ticket.** Treat investigation steps for the future assignee as ticket content. Use Foundry Issue when available (`$issue:issue-create` in Codex, `/issue:issue-create` in Claude Code). If Issue is unavailable, draft from supplied facts only when the outcome is clear. If the user names a Bug Report but limits the assignee to investigation alone, explain the conflict with Investigation Request and leave the type open. Ask which outcome to keep only if permitted. Stop at the conflict before drafting. Never run diagnostics or issue a verdict for a drafting request.
 - **Investigate now.** Continue below when the user wants you to reproduce or explain a failure, including when an existing report supplies the symptoms or they request a report of your findings. A prohibition on repairs alone still permits a requested diagnosis.
 
 Trace the observed behavior to a cause that another person can verify. Follow project guidance and the user's access limits. Treat explanations in issues, logs and earlier reports as hypotheses. Use the requested language or the language of the request.
 
-When assigned an investigation, return evidence and a report only, even if the original request also asks for a fix. The coordinator chooses the next step. When invoked directly, hand off to [`$bugfix:bugfix-implement`](../bugfix-implement/SKILL.md) only after reporting a `rooted` result and only if the user explicitly requested a fix too.
+When assigned an investigation, return evidence and a report only, even if the original request also asks for a fix. The coordinator chooses the next step. When invoked directly, hand off to [`$bugfix:bugfix-implement`](../bugfix-implement/SKILL.md) (`/bugfix:bugfix-implement` in Claude Code) only after reporting a `rooted` result and only if the user explicitly requested a fix too.
 
 ## Reproduce and trace
 

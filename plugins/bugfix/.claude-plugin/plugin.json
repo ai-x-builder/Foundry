@@ -1,0 +1,10 @@
+{
+  "name": "bugfix",
+  "version": "0.2.1",
+  "description": "Investigate failures and fix confirmed causes. Verify repairs with Foundry Review, risk-based specialist checks and a second independent assessment.",
+  "author": {
+    "name": "ai.x.builder"
+  },
+  "repository": "https://github.com/ai-x-builder/Foundry",
+  "license": "MIT"
+}

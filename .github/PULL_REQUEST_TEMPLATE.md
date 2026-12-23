@@ -5,7 +5,7 @@
 ## Verification
 
 <!-- List the checks you ran and their results. Note any gaps or skipped checks. -->
-<!-- Use `make check` for routine changes or `make test-codex` for changes to installation or skill loading. -->
+<!-- Use `make check` for routine changes. For shared installation or skill changes, run `make test-codex test-claude`. -->
 
 ## Checklist
 
@@ -14,3 +14,4 @@
 - [ ] Added or updated tests or manual scenarios for changed behavior.
 - [ ] Updated the relevant guides and example prompts.
 - [ ] Updated affected plugin versions and matching references where needed.
+- [ ] Ran `make sync-claude` after changing marketplace or plugin metadata.

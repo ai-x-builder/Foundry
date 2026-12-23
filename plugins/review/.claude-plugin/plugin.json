@@ -1,0 +1,10 @@
+{
+  "name": "review",
+  "version": "0.2.2",
+  "description": "Review local changes, check delivery against original requirements, verify fixes, or focus on code, interfaces, tests, error handling, user experience (UX) or documentation.",
+  "author": {
+    "name": "ai.x.builder"
+  },
+  "repository": "https://github.com/ai-x-builder/Foundry",
+  "license": "MIT"
+}

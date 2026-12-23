@@ -7,6 +7,8 @@ description: "Deliver or resume one local feature from a request, PRD, issue or 
 
 Own one feature assignment and a single development record. Follow the [shared handoff](../../references/handoff.md). Invoke the linked skills from this installation or follow their instructions if direct invocation is unavailable. Keep the original sources and decisions accessible to each participant. Use the user's language.
 
+Skill links below use the Codex `$` prefix. In Claude Code, pass the full name without the prefix to the Skill tool and use `/` in prompts, for example `/feature:feature-product`.
+
 ## Establish the assignment
 
 - Confirm the requested outcome, project guidance, stopping point, authorization and any supplied limits. If only one stage is requested, perform that stage and stop. For both specifications, stop after TECH. Leave investigation, splitting, routing, cross-task scheduling and overall acceptance to Foundry or the user.

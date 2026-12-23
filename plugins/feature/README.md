@@ -4,6 +4,14 @@ Feature implements and verifies one independently testable outcome. For example,
 
 ## Install
 
+### Claude Code
+
+Register Foundry with `claude plugin marketplace add ai-x-builder/Foundry` or run `claude plugin marketplace add "$PWD"` from a local Foundry checkout. Run `claude plugin install feature@foundry` and add `claude plugin install review@foundry` for full delivery. The checkpoint CLI needs Python 3.9 or later. Repository reviews also need Git.
+
+Start a new session and try `/feature:feature-product Draft a product specification for tap-to-search.` Use `/` in place of the leading `$` in the skill names below.
+
+### Codex
+
 Install Feature for standalone work. Add Review for the complete delivery workflow. Neither FastSpec nor the Foundry coordinator is required.
 
 ```sh

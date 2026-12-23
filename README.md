@@ -2,20 +2,46 @@
 
 Where ideas become software.
 
-Foundry is a [plugin marketplace](.agents/plugins/marketplace.json) for Codex. Its six plugins install independently. The [PRD plugin](plugins/prd/README.md) reviews product requirements documents, checks evidence about existing behavior, and helps business leaders decide which proposals to fund. The [Review plugin](plugins/review/README.md) checks local changes and verifies fixes against earlier findings. The [Bugfix plugin](plugins/bugfix/README.md) investigates failures, fixes confirmed causes and calls Review for independent verification.
+Foundry is a plugin marketplace for [Codex](.agents/plugins/marketplace.json) and [Claude Code](.claude-plugin/marketplace.json). Both clients use the same 27 skills across five independently installable plugins. The Codex catalog also includes the Foundry coordinator scaffold.
+
+Start with [Codex](#install-and-use-prd) or [Claude Code](#install-with-claude-code). Install Review alongside Bugfix or Feature for independent verification. Repository reviews require Python 3.9 or later and Git.
 
 | Plugin | Available today | Planned work |
 | --- | --- | --- |
 | [PRD](plugins/prd/README.md) | Combined review, completeness, clarity, evidence gathering, and CEO investment review | Requirements exploration and writing |
-| [Foundry](plugins/foundry/plugin.json) | Scaffold | Coordinate work and route tasks across plugins |
+| [Foundry](plugins/foundry/plugin.json) | Codex scaffold with no skills yet | Coordinate work and route tasks across plugins |
 | [Review](plugins/review/README.md) | Change reviews, requirements acceptance, follow-ups and six independent specialist checks including UX | — |
 | [Bugfix](plugins/bugfix/README.md) | Root cause investigation, fixes, independent verification and limited repair rounds | — |
 | [Feature](plugins/feature/README.md) | Product and technical specifications, local implementation, simplification, independent verification and delivery with Review | — |
 | [Issue](plugins/issue/README.md) | Triage feedback, draft and refine issues, split independent outcomes and check readiness | — |
 
+## Install with Claude Code
+
+We tested local installation and skill loading with Claude Code `2.1.89` and `2.1.357`. Register one source per profile. To use the default branch, run the following command in your shell.
+
+```sh
+claude plugin marketplace add ai-x-builder/Foundry
+```
+
+For a local development copy, run `claude plugin marketplace add "$PWD"` from the Foundry repository root in place of the GitHub command.
+
+Install the plugins you need in your shell. Check `claude plugin list --json` for the enabled plugins, then open a new Claude Code session in your project and try a prompt from the last column.
+
+| Plugin | Shell command | Claude Code prompt |
+| --- | --- | --- |
+| PRD | `claude plugin install prd@foundry` | `/prd:reviewer Review docs/prd.md for missing requirements.` |
+| Review | `claude plugin install review@foundry` | `/review:review-workflow Check my uncommitted changes for regressions.` |
+| Bugfix | `claude plugin install bugfix@foundry` | `/bugfix:bugfix-investigate Why does the parser reject empty input? Stop after diagnosis.` |
+| Feature | `claude plugin install feature@foundry` | `/feature:feature-workflow Draft a product specification for tap-to-search. Stop before technical design.` |
+| Issue | `claude plugin install issue@foundry` | `/issue:issue-create Draft a bug report. Retrying a timed-out post displays it twice.` |
+
+The detailed examples below use Codex syntax. In Claude Code, replace the leading `$` in a named skill with `/` and keep the plugin and skill names. For example, `$review:review-code` becomes `/review:review-code`. For a Codex `@` mention, choose the corresponding skill from that plugin's table.
+
+To upgrade, refresh the GitHub source with `claude plugin marketplace update foundry` or update your local checkout. Run `claude plugin update issue@foundry` for Issue, substituting the plugin name you installed, then restart Claude Code.
+
 ## Install and use PRD
 
-Use a Codex CLI with `codex plugin` support. The commands below were tested with `codex-cli 0.179.0-alpha.5.1`. Choose one marketplace source per profile.
+Use a Codex CLI with `codex plugin` support. We tested local installation and skill loading with `codex-cli 0.179.0-alpha.5.1` and `0.180.0`. Choose one marketplace source per profile.
 
 ### From GitHub
 
@@ -178,7 +204,8 @@ Issue returns Markdown in the conversation by default. You can [combine triage, 
 ## Repository structure
 
 ```text
-.agents/plugins/marketplace.json    Marketplace manifest
+.agents/plugins/marketplace.json    Codex marketplace
+.claude-plugin/marketplace.json     Claude Code marketplace
 plugins/
 ├── foundry/
 ├── prd/
@@ -211,10 +238,16 @@ tests/marketplace/                  Catalog, package, and documentation checks
 tests/feature/                      Feature checkpoints and Review handoff
 tests/issue/                        Issue preparation scenarios for manual review
 tests/review/                       Local review protocol and regression tests
-tools/test_codex_install.py         Isolated installation and invocation checks
+tools/sync_claude_manifests.py      Generate or check Claude Code manifests
+tools/test_codex_install.py         Codex installation and invocation checks
+tools/test_claude_install.py        Claude Code installation and invocation checks
 ```
 
-Each plugin has its own version and a `plugin.json` manifest. Skills and their reference files ship with the plugin. The [workflow design](docs/workflow.md) explains how the plugins will work together.
+Each plugin ships its own skills, references and scripts. The [workflow design](docs/workflow.md) explains how the plugins work together.
+
+### Maintaining both marketplaces
+
+Edit the Codex catalog and each plugin's root `plugin.json` as the source of truth. For a release, increment the affected plugin's version and update its documentation. Run `make sync-claude` and commit the generated `.claude-plugin/marketplace.json` and `plugins/<name>/.claude-plugin/plugin.json` files with the changes. Only plugins with a `skills/<name>/SKILL.md` entry appear in the Claude Code catalog. Run `python3 tools/sync_claude_manifests.py --check` to check for drift without writing files.
 
 ## Validation
 
@@ -224,14 +257,19 @@ The [Issue scenarios](tests/issue/cases.md) cover all five skills and their comb
 
 The [Feature scenarios](tests/feature/cases.md) exercise product decisions and stage boundaries. Automated tests run the checkpoint and Review CLIs against disposable repositories.
 
-Run `make test-codex` to repeat those checks and install all six plugins in a temporary profile. A local loopback server checks the name, path and full skill text that `codex exec` loads for each default prompt. It makes no model calls and leaves your personal installation unchanged.
+Run `make test-codex` or `make test-claude` with the corresponding CLI on your path. Both targets run `make check` first. To test both clients with a single run of the shared checks, use `make test-codex test-claude`.
+
+Each installation test registers the local checkout in a temporary profile. The Codex test installs all six plugins and checks each default prompt. The Claude Code test validates the manifests and checks all slash commands with plugins installed separately and together. Claude Code can load local skills directly from the checkout, so the test also compares the cached files with the originals.
+
+Both tests inspect the loaded skill text through a local loopback server and run regression tests against installed files. They require no model credentials and do not evaluate model responses or reviewer independence.
 
 ### Continuous integration
 
-GitHub Actions runs two workflows in parallel on pull requests and pushes to `main`. You can also run either workflow manually from the Actions tab.
+GitHub Actions runs three workflows in parallel on pull requests and pushes to `main`. You can also run each workflow manually from the Actions tab.
 
 - [CI](.github/workflows/ci.yml) runs `make check` on Ubuntu with Python 3.12.
-- [Codex integration](.github/workflows/codex-integration.yml) installs a pinned Codex CLI and runs `python3 -Bu tools/test_codex_install.py` against the checkout. This runs only the installation portion of `make test-codex` and requires no API key.
+- [Codex integration](.github/workflows/codex-integration.yml) installs a pinned Codex CLI and runs `python3 -Bu tools/test_codex_install.py`.
+- [Claude Code integration](.github/workflows/claude-integration.yml) installs a pinned Claude Code CLI and runs `python3 -Bu tools/test_claude_install.py`.
 
 ## License
 

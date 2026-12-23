@@ -1,6 +1,6 @@
 # Hand a fix to Foundry Review
 
-Send the following request to `$review:review-workflow` with the actual materials. Use the same policy for direct fix reviews, initial delivery, repairs and evidence-only follow-ups.
+Send the following request and the actual materials to Foundry Review. In Codex use `$review:review-workflow`. In Claude Code pass `review:review-workflow` to the Skill tool. Use the same policy for direct fix reviews, initial delivery, repairs and evidence-only follow-ups.
 
 > Review the complete change for quality and acceptance. Check every original obligation yourself and assign a second independent reviewer to assess all of them separately. Include domain specialists for the risks in the failure and the fix. Return the assignments, evidence, decision and remaining checks for this candidate.
 

@@ -56,8 +56,9 @@ body:
     attributes:
       label: Environment
       description: |
-        Include the Codex and plugin versions, installation source (GitHub or local checkout), and operating system if known.
-        In the CLI, use `codex --version` and `codex plugin list -m foundry` to check versions.
+        Include the client and plugin versions, installation source (GitHub or local checkout), and operating system if known.
+        For Codex, check `codex --version` and `codex plugin list -m foundry`.
+        For Claude Code, check `claude --version` and `claude plugin list --json`. Share only the relevant names and versions.
       placeholder: |
         Codex CLI 0.179.0-alpha.5.1
         review@foundry 0.2.2

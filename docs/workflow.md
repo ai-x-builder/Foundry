@@ -4,6 +4,7 @@ The [PRD plugin](../plugins/prd/README.md) supports combined reviews, completene
 
 ## Responsibilities
 
+- **Clients** — The named skills below use the Codex `$` prefix. In Claude Code use `/` with the same name, such as `/review:review-workflow`. Both clients use the same instructions and evidence requirements.
 - **Marketplace** — Registers each plugin's name, source, and installation policy. Plugins can be installed, upgraded, and rolled back independently.
 - **Plugin** — Each plugin has a distinct role. In the proposed workflow, Foundry coordinates work across PRD, Review, Bugfix, Feature, and Issue.
 - **Skill** — A skill is an action you can invoke within a plugin. Skills and their reference files ship with the plugin.

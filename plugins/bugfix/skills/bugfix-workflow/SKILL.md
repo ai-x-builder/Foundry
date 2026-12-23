@@ -7,6 +7,8 @@ description: "Take a reported bug, regression, failing command or issue through 
 
 Coordinate the three linked skills from this installation of Bugfix. Invoke each by its full name or follow its linked instructions if direct invocation is unavailable. Give every participant their stage, the original request or accessible source, approved amendments, acceptance criteria, scope limits and relevant reports. Follow the user's language and access limits. Resolve discrepancies against the originals.
 
+Skill links below use the Codex `$` prefix. In Claude Code, pass the full name without the prefix to the Skill tool and use `/` in prompts, for example `/bugfix:bugfix-investigate`.
+
 ## Check capabilities and preserve the starting point
 
 Run the [preflight](references/preflight.md) at startup and on resumption. Tell the user early about missing Review, independent reviewers, required UX checks or execution resources. Continue safe, authorized work when only review is limited. Withhold a verified pass until the missing checks are complete. Investigation and implementation can each run without Review.

@@ -1,0 +1,10 @@
+{
+  "name": "feature",
+  "version": "0.2.0",
+  "description": "Specify product behavior, design and implement one feature, assess simplifications and verify the result. The full local workflow uses Foundry Review for independent quality and acceptance checks.",
+  "author": {
+    "name": "ai.x.builder"
+  },
+  "repository": "https://github.com/ai-x-builder/Foundry",
+  "license": "MIT"
+}
