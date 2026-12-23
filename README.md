@@ -226,6 +226,13 @@ The [Feature scenarios](tests/feature/cases.md) exercise product decisions and s
 
 Run `make test-codex` to repeat those checks and install all six plugins in a temporary profile. A local loopback server checks the name, path and full skill text that `codex exec` loads for each default prompt. It makes no model calls and leaves your personal installation unchanged.
 
+### Continuous integration
+
+GitHub Actions runs two workflows in parallel on pull requests and pushes to `main`. You can also run either workflow manually from the Actions tab.
+
+- [CI](.github/workflows/ci.yml) runs `make check` on Ubuntu with Python 3.12.
+- [Codex integration](.github/workflows/codex-integration.yml) installs a pinned Codex CLI and runs `python3 -Bu tools/test_codex_install.py` against the checkout. This runs only the installation portion of `make test-codex` and requires no API key.
+
 ## License
 
 Foundry is available under the [MIT License](LICENSE).
