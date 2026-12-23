@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from skill_references import skill_ids
+
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/feature"
 SKILLS = PACKAGE / "skills"
@@ -73,8 +75,8 @@ class FeaturePackage(unittest.TestCase):
             body = read(path)
             for forbidden in ("/Users/", ".agents/skills/", ".codex/plugins/", "feature-plan"):
                 self.assertNotIn(forbidden, body, path)
-            for call in re.findall(r"\$([\w-]+:[\w-]+)", body):
-                self.assertIn(call, {f"feature:{n}" for n in NAMES} | {"review:review-workflow"})
+            for call in skill_ids(body):
+                self.assertIn(call, {f"feature:{n}" for n in NAMES} | {"review:review-workflow"}, path)
             for href in re.findall(r"\]\(([^)]+)\)", body):
                 ref = urlsplit(href)
                 if ref.scheme or ref.netloc:
@@ -96,7 +98,11 @@ class FeaturePackage(unittest.TestCase):
                 continue
             self.assertEqual(scope & entries, entries)
             self.assertIn(PACKAGE / "scripts/checkpoint.py", scope)
-            self.assertIn("$review:review-workflow", read(entry))
+            workflow = read(entry)
+            routes = re.findall(r"\[`feature:([\w-]+)`\]\(([^)]+)\)", workflow)
+            stages = NAMES - {"feature-workflow"}
+            self.assertEqual(set(routes), {(name, f"../{name}/SKILL.md") for name in stages})
+            self.assertIn("`review:review-workflow`", workflow)
             self.assertTrue((ROOT / "plugins/review/skills/review-workflow/SKILL.md").is_file())
             self.assertTrue((docs - {PACKAGE / "README.md"}) <= scope)
 

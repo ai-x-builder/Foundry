@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from skill_references import skill_ids
+
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/issue"
 SKILLS = PACKAGE / "skills"
@@ -72,7 +74,9 @@ class IssueReferences(unittest.TestCase):
         self.assertIn(f"`issue@foundry` version `{manifest['version']}`", guide)
         self.assertIn(f"`issue@foundry` version `{manifest['version']}`", root)
         for page in (root, guide, read(ROOT / "docs/workflow.md")):
-            self.assertTrue(set(re.findall(r"\$issue:([\w-]+)", page)) <= NAMES)
+            for invocation in skill_ids(page):
+                if invocation.startswith("issue:"):
+                    self.assertIn(invocation.removeprefix("issue:"), NAMES)
 
     def test_type_index_covers_each_report_once(self):
         index = read(REFERENCES / "issue-types.md")
@@ -135,7 +139,7 @@ class IssueReferences(unittest.TestCase):
         for name, targets in expected.items():
             with self.subTest(skill=name):
                 entry = SKILLS / name / "SKILL.md"
-                links = re.findall(r"\[(issue-[\w-]+)\]\(([^)]+/SKILL\.md)\)", read(entry))
+                links = re.findall(r"\[`issue:([\w-]+)`\]\(([^)]+/SKILL\.md)\)", read(entry))
                 self.assertEqual(set(links), {(t, f"../{t}/SKILL.md") for t in targets})
                 reachable = {p.parent.name for p in self.reachable_from(entry)
                              if p.name == "SKILL.md" and p != entry}

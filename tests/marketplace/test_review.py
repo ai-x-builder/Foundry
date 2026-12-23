@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from skill_references import skill_ids
+
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/review"
 SKILLS = PACKAGE / "skills"
@@ -49,7 +51,7 @@ class ReviewPackage(unittest.TestCase):
 
     def test_routes_link_to_the_named_specialist(self):
         body = read(WORKFLOW / "SKILL.md")
-        routes = re.findall(r"\| `(\w+)` \| \[`\$review:([\w-]+)`\]\(([^)]+)\)", body)
+        routes = re.findall(r"\| `(\w+)` \| \[`review:([\w-]+)`\]\(([^)]+)\)", body)
         self.assertCountEqual(routes, [(lens, name, f"../{name}/SKILL.md")
                                        for lens, name in EXPERTS.items()])
         routing = read(WORKFLOW / "references/routing.md")
@@ -106,8 +108,9 @@ class ReviewPackage(unittest.TestCase):
         self.assertIn("codex plugin add review@foundry", guide)
         for path in (ROOT / "README.md", ROOT / "docs/workflow.md", PACKAGE / "README.md"):
             page = read(path)
-            for invocation in re.findall(r"\$review:([\w-]+)", page):
-                self.assertIn(invocation, NAMES, path)
+            for invocation in skill_ids(page):
+                if invocation.startswith("review:"):
+                    self.assertIn(invocation.removeprefix("review:"), NAMES, path)
             for link in re.findall(r"\]\(((?:\.\./)?plugins/review/[^)]+)\)", page):
                 self.assertTrue((path.parent / urlsplit(link).path).exists(), f"{path}: {link}")
 

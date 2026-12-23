@@ -245,6 +245,10 @@ tools/test_claude_install.py        Claude Code installation and invocation chec
 
 Each plugin ships its own skills, references and scripts. The [workflow design](docs/workflow.md) explains how the plugins work together.
 
+### Writing shared skills
+
+Use the unprefixed `plugin:skill` identifier in shared instructions, references and the workflow guide. For a sibling skill, use its full identifier as the label of a relative link to its `SKILL.md`. For another plugin, refer to its public identifier alone, such as `review:review-workflow`. Keep client-specific commands and tool names in the READMEs and client metadata such as `agents/openai.yaml`.
+
 ### Maintaining both marketplaces
 
 Edit the Codex catalog and each plugin's root `plugin.json` as the source of truth. For a release, increment the affected plugin's version and update its documentation. Run `make sync-claude` and commit the generated `.claude-plugin/marketplace.json` and `plugins/<name>/.claude-plugin/plugin.json` files with the changes. Only plugins with a `skills/<name>/SKILL.md` entry appear in the Claude Code catalog. Run `python3 tools/sync_claude_manifests.py --check` to check for drift without writing files.
@@ -252,6 +256,8 @@ Edit the Codex catalog and each plugin's root `plugin.json` as the source of tru
 ## Validation
 
 Run `make check` from the repository root with Python 3.9 or later and Git. These checks use the standard library to validate the catalog, plugin IDs, package structure, skill metadata, README prompts and skill reference links. The Review tests use temporary local repositories to exercise scope selection, evidence, voting, sealing and follow-ups.
+
+The [platform neutrality checks](tests/marketplace/test_skill_neutrality.py) scan shared Markdown for client-specific instructions and prefixes, unknown skill references and mismatched links. Run them alone with `python3 -B -m unittest discover -s tests/marketplace -p test_skill_neutrality.py`.
 
 The [Issue scenarios](tests/issue/cases.md) cover all five skills and their combinations. The automated checks cover the entry points, reference files, links and the structure of the [four templates and example drafts](plugins/issue/README.md#four-report-types).
 

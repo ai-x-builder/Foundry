@@ -43,6 +43,10 @@ class PrdPackage(unittest.TestCase):
         investment = set((SKILLS / "ceo-review").rglob("*.md"))
         self.assertEqual(self.reachable_from("ceo-review"), investment)
         self.assertEqual(self.reachable_from("reviewer"), set(SKILLS.rglob("*.md")) - investment)
+        reviewer = (SKILLS / "reviewer/SKILL.md").read_text(encoding="utf-8")
+        routes = re.findall(r"\[`prd:([\w-]+)`\]\(([^)]+)\)", reviewer)
+        stages = {"completeness-review", "clarity-review", "review-evidence"}
+        self.assertEqual(set(routes), {(name, f"../{name}/SKILL.md") for name in stages})
 
     def reachable_from(self, skill):
         pending = [SKILLS / skill / "SKILL.md"]

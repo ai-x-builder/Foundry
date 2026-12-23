@@ -7,8 +7,6 @@ description: "Deliver or resume one local feature from a request, PRD, issue or 
 
 Own one feature assignment and a single development record. Follow the [shared handoff](../../references/handoff.md). Invoke the linked skills from this installation or follow their instructions if direct invocation is unavailable. Keep the original sources and decisions accessible to each participant. Use the user's language.
 
-Skill links below use the Codex `$` prefix. In Claude Code, pass the full name without the prefix to the Skill tool and use `/` in prompts, for example `/feature:feature-product`.
-
 ## Establish the assignment
 
 - Confirm the requested outcome, project guidance, stopping point, authorization and any supplied limits. If only one stage is requested, perform that stage and stop. For both specifications, stop after TECH. Leave investigation, splitting, routing, cross-task scheduling and overall acceptance to Foundry or the user.
@@ -18,16 +16,16 @@ Skill links below use the Codex `$` prefix. In Claude Code, pass the full name w
 
 ## Pass the two specification gates
 
-1. Give [`$feature:feature-product`](../feature-product/SKILL.md) the original request, sources, decisions and applicable prior behavior. Check every assigned ID and exclusion against the originals. Keep the full list of blockers, relay just the active question when allowed and return each answer to the product stage for revision. Once ready, obtain any required approval for that exact PRODUCT revision before technical design.
-2. Give [`$feature:feature-tech`](../feature-tech/SKILL.md) the same sources and the current product version. Check that every obligation maps to a bounded change and an executable check. Respect the technical approval and stop point before any edits.
+1. Give [`feature:feature-product`](../feature-product/SKILL.md) the original request, sources, decisions and applicable prior behavior. Check every assigned ID and exclusion against the originals. Keep the full list of blockers, relay just the active question when allowed and return each answer to the product stage for revision. Once ready, obtain any required approval for that exact PRODUCT revision before technical design.
+2. Give [`feature:feature-tech`](../feature-tech/SKILL.md) the same sources and the current product version. Check that every obligation maps to a bounded change and an executable check. Respect the technical approval and stop point before any edits.
 
 Reuse valid specifications and decisions, including compact equivalents. Only the coordinator requests and records required approvals and advances the Feature checkpoint. Track readiness separately. Never infer approval from a clarification. Apply both gates for FastSpec-managed work and leave external state to its owner. Keep an explicit record of which TECH revision covers which PRODUCT.
 
 ## Develop and assess
 
-1. Assign [`$feature:feature-implement`](../feature-implement/SKILL.md) a verifiable step at a time with both specifications, current boundaries and unresolved IDs. Register each actual writer, including yourself if applicable. Review each self-check before moving on. Recover completed work instead of manufacturing edits to an existing candidate.
-2. Use [`$feature:feature-simplify`](../feature-simplify/SKILL.md) before freezing when requested, when previous concerns remain, or for new state, synchronization, duplicated logic, abstractions or dependencies. Otherwise record why it can be skipped. Obtain a separate read-only assessment. Record decisions and evidence. Only the implementer applies accepted changes. Retest and recheck affected suggestions. Send unresolved quality concerns to Review.
-3. Freeze the cumulative candidate and its verification inputs. Stop target edits. Give the assignment to [`$feature:feature-verify`](../feature-verify/SKILL.md) and request **quality and acceptance** from `$review:review-workflow` through the [public handoff](references/review.md). Keep roles independent. Run in parallel or batches, isolating side effects. Each returns its own evidence. Withhold a pass if either is unavailable.
+1. Assign [`feature:feature-implement`](../feature-implement/SKILL.md) a verifiable step at a time with both specifications, current boundaries and unresolved IDs. Register each actual writer, including yourself if applicable. Review each self-check before moving on. Recover completed work instead of manufacturing edits to an existing candidate.
+2. Use [`feature:feature-simplify`](../feature-simplify/SKILL.md) before freezing when requested, when previous concerns remain, or for new state, synchronization, duplicated logic, abstractions or dependencies. Otherwise record why it can be skipped. Obtain a separate read-only assessment. Record decisions and evidence. Only the implementer applies accepted changes. Retest and recheck affected suggestions. Send unresolved quality concerns to Review.
+3. Freeze the cumulative candidate and its verification inputs. Stop target edits. Give the assignment to [`feature:feature-verify`](../feature-verify/SKILL.md) and request **quality and acceptance** from `review:review-workflow` through the [public handoff](references/review.md). Keep roles independent. Run in parallel or batches, isolating side effects. Each returns its own evidence. Withhold a pass if either is unavailable.
 
 ## Decide and deliver
 

@@ -11,7 +11,7 @@ Read the [preparation contract](../../references/issue-contract.md) and [report 
 
 Identify the requested change and the exact draft by title, ID, revision or a clear reference such as “B above”. A pasted issue or a previous draft in this conversation is enough. If several drafts or versions could apply, ask which one to revise before editing. If the text is unavailable, request the original or the relevant passage for a limited edit. Never reconstruct missing text from a title, link or prior assessment. If the target or source is missing and questions are ruled out, state the gap and stop.
 
-Work only on the selected items. Keep each draft's sources, decisions and IDs separate. For a request to identify gaps alone, leave the text intact and use [issue-review](../issue-review/SKILL.md). If asked to check before revising, assess the original first. A request for a new issue belongs to issue creation.
+Work only on the selected items. Keep each draft's sources, decisions and IDs separate. For a request to identify gaps alone, leave the text intact and use [`issue:issue-review`](../issue-review/SKILL.md). If asked to check before revising, assess the original first. A request for a new issue belongs to issue creation.
 
 ## Reconcile the updates
 
@@ -26,6 +26,6 @@ Preserve the type unless the user changes the goal or corrects the classificatio
 
 Return a complete, copyable Markdown draft in the requested language or the language of the request. Keep the English type name. Outside the draft, identify the starting version and summarize material changes, their sources and unresolved decisions. If the user asks only for differences, show only the changes against the identified version, or report no change. Do not invent edits to produce a diff.
 
-Keep assessments tied to their versions. Only when the user asks to check the revision, apply [issue-review](../issue-review/SKILL.md) to the revised text with the original sources, confirmed updates and requested step. Report that assessment separately without carrying forward stale conclusions or iterating to get a pass.
+Keep assessments tied to their versions. Only when the user asks to check the revision, apply [`issue:issue-review`](../issue-review/SKILL.md) to the revised text with the original sources, confirmed updates and requested step. Report that assessment separately without carrying forward stale conclusions or iterating to get a pass.
 
 Deliver in chat by default. Save a separate draft only when requested. Do not publish, update a live issue, change unselected drafts or perform the underlying work.

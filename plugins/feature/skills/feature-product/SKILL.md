@@ -5,7 +5,7 @@ description: "Write, revise or check PRODUCT.md for one feature from a request, 
 
 # Define the behavior of one feature
 
-Produce the product specification in the user's language. Follow the [shared handoff](../../references/handoff.md). Keep the target code read-only. Work only on PRODUCT. `feature-workflow` owns approvals, checkpoints and progression to TECH.
+Produce the product specification in the user's language. Follow the [shared handoff](../../references/handoff.md). Keep the target code read-only. Work only on PRODUCT. `feature:feature-workflow` owns approvals, checkpoints and progression to TECH.
 
 ## Establish what the consumer can rely on
 

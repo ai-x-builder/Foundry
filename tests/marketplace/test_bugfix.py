@@ -5,12 +5,15 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from skill_references import skill_ids
+
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/bugfix"
 SKILLS = PACKAGE / "skills"
 STAGES = {"bugfix-investigate", "bugfix-implement", "bugfix-review"}
 NAMES = {"bugfix-workflow", *STAGES}
 REVIEW = "review:review-workflow"
+REVIEW_UX = "review:review-ux"
 ISSUE_CREATE = "issue:issue-create"
 
 
@@ -42,11 +45,11 @@ class BugfixPackage(unittest.TestCase):
 
     def test_workflow_routes_and_public_handoffs(self):
         workflow = read(SKILLS / "bugfix-workflow/SKILL.md")
-        routes = re.findall(r"\[`?\$bugfix:([\w-]+)`?\]\(([^)]+)\)", workflow)
+        routes = re.findall(r"\[`bugfix:([\w-]+)`\]\(([^)]+)\)", workflow)
         self.assertEqual(set(routes), {(name, f"../{name}/SKILL.md") for name in STAGES})
         for stage, target in (("bugfix-review", REVIEW), ("bugfix-investigate", ISSUE_CREATE)):
             with self.subTest(stage=stage):
-                self.assertIn(f"${target}", read(SKILLS / stage / "SKILL.md"))
+                self.assertIn(f"`{target}`", read(SKILLS / stage / "SKILL.md"))
                 plugin, skill = target.split(":")
                 self.assertTrue((ROOT / "plugins" / plugin / "skills" / skill / "SKILL.md").is_file())
 
@@ -64,19 +67,23 @@ class BugfixPackage(unittest.TestCase):
                 self.assertIn(f"]({link}", body)
                 self.assertTrue(read(entry / link).strip())
         preflight = read(workflow / "references/preflight.md")
-        self.assertIn(f"${REVIEW}", preflight)
-        self.assertIn("review:review-ux", preflight)
+        self.assertIn(f"`{REVIEW}`", preflight)
+        self.assertIn(f"`{REVIEW_UX}`", preflight)
 
     def test_links_and_invocations(self):
         public = {f"bugfix:{name}" for name in NAMES} | {REVIEW}
+        additional = {
+            SKILLS / "bugfix-investigate/SKILL.md": {ISSUE_CREATE},
+            SKILLS / "bugfix-workflow/references/preflight.md": {REVIEW_UX},
+        }
         for page in [ROOT / "README.md", ROOT / "docs/workflow.md", *PACKAGE.rglob("*.md")]:
             body = read(page)
             packaged = page.is_relative_to(PACKAGE)
             if packaged:
                 for path in (".agents/skills/", ".codex/plugins/", "/Users/", "review-workflow/"):
                     self.assertNotIn(path, body, page)
-            allowed = public | {ISSUE_CREATE} if page == SKILLS / "bugfix-investigate/SKILL.md" else public
-            for invocation in re.findall(r"\$([\w-]+:[\w-]+)", body):
+            allowed = public | additional.get(page, set())
+            for invocation in skill_ids(body):
                 if packaged or invocation.startswith("bugfix:"):
                     self.assertIn(invocation, allowed, page)
             for href in re.findall(r"\]\(([^)]+)\)", body):

@@ -29,16 +29,14 @@ For either acceptance mode, have a non-implementer own the workflow assessment. 
 
 For domain reviews, inspect the actual range and changed hunks before routing. Keep test execution out of selection. Name the invariant and assign one owner with `--risk RISK LENS` for each [engaged risk](../../references/strategy.md). Explain exclusions. Start with code on behavior changes and include seams unless the absence of a boundary is clear. Honor narrower requests. A prose-only change can use docs alone.
 
-Specialist links use the Codex `$` prefix. In Claude Code, pass the full name without the prefix to the Skill tool and use `/` in prompts, for example `/review:review-code`. Each assigned reviewer uses their own skill.
-
 | Protocol ID | Specialist | Inspect when |
 |---|---|---|
-| `code` | [`$review:review-code`](../review-code/SKILL.md) | Logic, control flow, defaults or observable behavior change. Required on domain continuations. |
-| `seams` | [`$review:review-seams`](../review-seams/SKILL.md) | Interfaces, persistence, configuration, versioning, concurrency or state ownership cross a boundary. |
-| `tests` | [`$review:review-tests`](../review-tests/SKILL.md) | Behavior needs protection, tests change, or regression coverage was requested. |
-| `errors` | [`$review:review-errors`](../review-errors/SKILL.md) | Failures, retries, cancellation, fallback, cleanup or recovery matter. |
-| `ux` | [`$review:review-ux`](../review-ux/SKILL.md) | UI changes affect layout, screen adaptation, interaction, feedback, recovery, focus, accessibility or motion. |
-| `docs` | [`$review:review-docs`](../review-docs/SKILL.md) | Instructions, public commands, configuration or documented promises may have changed. |
+| `code` | [`review:review-code`](../review-code/SKILL.md) | Logic, control flow, defaults or observable behavior change. Required on domain continuations. |
+| `seams` | [`review:review-seams`](../review-seams/SKILL.md) | Interfaces, persistence, configuration, versioning, concurrency or state ownership cross a boundary. |
+| `tests` | [`review:review-tests`](../review-tests/SKILL.md) | Behavior needs protection, tests change, or regression coverage was requested. |
+| `errors` | [`review:review-errors`](../review-errors/SKILL.md) | Failures, retries, cancellation, fallback, cleanup or recovery matter. |
+| `ux` | [`review:review-ux`](../review-ux/SKILL.md) | UI changes affect layout, screen adaptation, interaction, feedback, recovery, focus, accessibility or motion. |
+| `docs` | [`review:review-docs`](../review-docs/SKILL.md) | Instructions, public commands, configuration or documented promises may have changed. |
 
 For a locally owned round, use [scope.py](../../scripts/scope.py) from this installation once with the chosen selector, routing reason, known implementers and original sources. For an existing assignment skip creation. Read the resulting `scope.json` and `changeset.json`. Risk owners and prior obligations may add mandatory checks.
 

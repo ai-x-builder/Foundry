@@ -57,7 +57,7 @@ class ClaudeMarketplace(unittest.TestCase):
                 self.assertIn(f"`/{name}:", page)
             commands.update(f"{name}:{path.parent.name}" for path in package.glob("skills/*/SKILL.md"))
 
-        for page in [ROOT / "README.md", ROOT / "docs/workflow.md", *ROOT.glob("plugins/**/*.md")]:
+        for page in [ROOT / "README.md", *ROOT.glob("plugins/*/README.md")]:
             for command in re.findall(r"`/([\w-]+:[\w-]+)", page.read_text(encoding="utf-8")):
                 self.assertIn(command, commands, page)
 

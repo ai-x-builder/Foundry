@@ -7,8 +7,6 @@ description: "Take a reported bug, regression, failing command or issue through 
 
 Coordinate the three linked skills from this installation of Bugfix. Invoke each by its full name or follow its linked instructions if direct invocation is unavailable. Give every participant their stage, the original request or accessible source, approved amendments, acceptance criteria, scope limits and relevant reports. Follow the user's language and access limits. Resolve discrepancies against the originals.
 
-Skill links below use the Codex `$` prefix. In Claude Code, pass the full name without the prefix to the Skill tool and use `/` in prompts, for example `/bugfix:bugfix-investigate`.
-
 ## Check capabilities and preserve the starting point
 
 Run the [preflight](references/preflight.md) at startup and on resumption. Tell the user early about missing Review, independent reviewers, required UX checks or execution resources. Continue safe, authorized work when only review is limited. Withhold a verified pass until the missing checks are complete. Investigation and implementation can each run without Review.
@@ -19,7 +17,7 @@ Run the [preflight](references/preflight.md) at startup and on resumption. Tell 
 
 ## Establish the cause
 
-Ask [`$bugfix:bugfix-investigate`](../bugfix-investigate/SKILL.md) to investigate and return a report without editing. For an existing report, verify its sources, target version, acceptance coverage and supporting evidence. Act on the latest valid report.
+Ask [`bugfix:bugfix-investigate`](../bugfix-investigate/SKILL.md) to investigate and return a report without editing. For an existing report, verify its sources, target version, acceptance coverage and supporting evidence. Act on the latest valid report.
 
 | Verdict | Next step |
 | --- | --- |
@@ -35,9 +33,9 @@ Reinvestigate with the new evidence if the cause is in doubt. If only the approa
 
 ## Implement and review
 
-1. Give [`$bugfix:bugfix-implement`](../bugfix-implement/SKILL.md) the latest valid investigation and this round's instructions. Update the implementer list and obtain the report and actual changes. Revisit the diagnosis or scope as above if either fails.
-2. Recheck the preflight against the actual diff and failure path. Choose a reviewer who has never implemented any part of this fix. Give [`$bugfix:bugfix-review`](../bugfix-review/SKILL.md) the complete implementer list, investigation, implementation report, cumulative diff from the task baseline and exact versions. Include the previous review, evidence directory when available, correction diff and recheck list on follow-ups.
-3. Require the reviewer to replay the failure, then ask `$review:review-workflow` for **quality and acceptance with a second independent assessment** (`--independent-acceptance`) on the first review and every follow-up. The Bugfix reviewer may lead Review. The second assessor must be separate from the lead, Bugfix reviewer, implementers and domain reviewers. Require UX through Review when the fix affects a user interaction.
+1. Give [`bugfix:bugfix-implement`](../bugfix-implement/SKILL.md) the latest valid investigation and this round's instructions. Update the implementer list and obtain the report and actual changes. Revisit the diagnosis or scope as above if either fails.
+2. Recheck the preflight against the actual diff and failure path. Choose a reviewer who has never implemented any part of this fix. Give [`bugfix:bugfix-review`](../bugfix-review/SKILL.md) the complete implementer list, investigation, implementation report, cumulative diff from the task baseline and exact versions. Include the previous review, evidence directory when available, correction diff and recheck list on follow-ups.
+3. Require the reviewer to replay the failure, then ask `review:review-workflow` for **quality and acceptance with a second independent assessment** (`--independent-acceptance`) on the first review and every follow-up. The Bugfix reviewer may lead Review. The second assessor must be separate from the lead, Bugfix reviewer, implementers and domain reviewers. Require UX through Review when the fix affects a user interaction.
 4. Read the full decision and check it against the [review handoff](../bugfix-review/references/review-handoff.md). Withhold a pass if either assessment, independence, required domain evidence or candidate identity is uncertain. Any candidate change requires fresh validation and review.
 
 ## Decide what to do next
