@@ -135,6 +135,24 @@ def profile(tmp):
             "GIT_CONFIG_GLOBAL": os.devnull}
 
 
+def check_foundry_only(tmp, market):
+    """The router and its skill index must load without any destination plugins."""
+    env = profile(tmp)
+    plugin(env, tmp, "marketplace", "add", str(ROOT))
+    plugin_id = f"foundry@{market}"
+    package = Path(plugin(env, tmp, "add", plugin_id)["installedPath"]).resolve()
+    if not package.is_relative_to(Path(env["HOME"])):
+        raise RuntimeError(f"Foundry installation outside disposable profile: {package}")
+    loaded = verify_loaded(env, tmp, market, {
+        "foundry:foundry-route": (plugin_id, package / "skills/foundry-route/SKILL.md")
+    })
+    index = (package / "references/routes.md").resolve()
+    if not index.is_relative_to(package) or not index.read_text(encoding="utf-8").strip():
+        raise RuntimeError(f"Invalid installed Foundry index: {index}")
+    verify_package_files(ROOT / "plugins/foundry", package)
+    verify_invocations(env, tmp, loaded)
+
+
 def check_bugfix_only(tmp, market):
     """Investigation and implementation must load without a Review installation."""
     env = profile(tmp)
@@ -196,6 +214,7 @@ def check(tmp):
     home = Path(env["HOME"])
     catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_bytes())
     market = catalog["name"]
+    check_foundry_only(tmp / "foundry-only", market)
     check_bugfix_only(tmp / "bugfix-only", market)
     check_issue_only(tmp / "issue-only", market)
     check_feature_only(tmp / "feature-only", market)

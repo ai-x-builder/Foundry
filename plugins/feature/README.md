@@ -12,7 +12,7 @@ Start a new session and try `/feature:feature-product Draft a product specificat
 
 ### Codex
 
-Install Feature for standalone work. Add Review for the complete delivery workflow. Neither FastSpec nor the Foundry coordinator is required.
+Install Feature for standalone work. Add Review for the complete delivery workflow. The optional [Foundry router](../foundry/README.md) can select Feature for you. You can also use Feature directly without Foundry or FastSpec.
 
 ```sh
 codex plugin marketplace add ai-x-builder/Foundry
@@ -128,7 +128,7 @@ Require a verified Review decision covering both quality and acceptance. A previ
 | Proof is missing or a prior failure is disputed. | Use `reopen evidence` to recheck the same version, even at the repair limit. Keep edits frozen and carry open IDs into both independent checks. A correction remains due until evidence refutes it or the implementer begins the repair. |
 | The candidate, verification inputs or acceptance basis changed. | Reconcile ownership and repeat affected checks. Keep the old reports as history. |
 
-The default budget is **three repair rounds** after initial implementation and assessment. Honor a user or Foundry allocation, including zero. Count once when starting a correction round, even if several findings share a fix. Initial self-checks, simplification before review, evidence gathering, specification revisions and repeat reviews cost no attempts. Keep outstanding corrections and the count across replanning and interruptions. A pass on the last allowed round counts.
+The default budget is **three repair rounds** after initial implementation and assessment. Honor any limit supplied with the request, including zero. Count once when starting a correction round, even if several findings share a fix. Initial self-checks, simplification before review, evidence gathering, specification revisions and repeat reviews cost no attempts. Keep outstanding corrections and the count across replanning and interruptions. A pass on the last allowed round counts.
 
 For R1, suppose one tap shows the correct results but sends two requests. Verification records both calls. Review identifies two submission paths. The implementer fixes the shared cause and adds a regression test in one repair round. If the corrected version still needs a small-screen capture, collecting that evidence uses no additional round.
 

@@ -9,7 +9,7 @@ Own one feature assignment and a single development record. Follow the [shared h
 
 ## Establish the assignment
 
-- Confirm the requested outcome, project guidance, stopping point, authorization and any supplied limits. If only one stage is requested, perform that stage and stop. For both specifications, stop after TECH. Leave investigation, splitting, routing, cross-task scheduling and overall acceptance to Foundry or the user.
+- Confirm the requested outcome, project guidance, stopping point, authorization and any supplied limits. If only one stage is requested, perform that stage and stop. For both specifications, stop after TECH. Leave investigation, splitting, routing, cross-task scheduling and overall acceptance to the caller.
 - Recover the actual starting point and earlier decisions before continuing. Preserve recoverable copies of original staged, unstaged and untracked work and record absent paths before editing. Honor the active writer. If existing edits overlap and cannot be safely separated, leave them intact and name the conflict.
 - For full delivery use the [checkpoint procedure](references/checkpoint.md). Check [Review availability and the handoff](references/review.md), independent participants, project tools and required devices early and again on resumption. Report limitations. Complete safe authorized work even when a missing check prevents delivery.
 - Return `no_action` only with evidence that the starting state already met every obligation including requested proof, with no pending candidate. An existing implementation awaiting acceptance needs verification.

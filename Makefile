@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: check test test-codex test-claude sync-claude
+.PHONY: check test test-codex test-claude sync-claude sync-routes
 check:
 	$(PYTHON) -B -m unittest discover -s tests/marketplace -v
 	$(PYTHON) -B -m unittest discover -s tests/bugfix -v
@@ -17,3 +17,6 @@ test-claude: check
 
 sync-claude:
 	$(PYTHON) -B tools/sync_claude_manifests.py
+
+sync-routes:
+	$(PYTHON) -B tools/sync_foundry_routes.py

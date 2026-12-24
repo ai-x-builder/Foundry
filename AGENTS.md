@@ -48,6 +48,10 @@ On release, bump the plugin version and update its guide. Run `make sync-claude`
 
 On `Review obsolete manifest`, the generator leaves the named file in place and exits with an error even if other files changed. Check the package list and local edits before removing a confirmed obsolete file. Verify with `python3 tools/sync_claude_manifests.py --check`.
 
+The [Foundry skill index](plugins/foundry/references/routes.md) comes from the other available plugins in the Codex catalog. Keep each skill's `name` identical to its directory and write `description` as a double-quoted JSON string on one line. After changing availability, skill IDs or descriptions, run `make sync-routes` and include the generated index. Verify with `python3 tools/sync_foundry_routes.py --check`.
+
+The first closing `---` ends the skill header even with trailing spaces or tabs. If a plugin's `skills/` directory is missing or a skill directory cannot be read, both commands exit with code 2 and preserve the index. Restore the directory or its permissions before retrying. An empty `skills/` directory is valid.
+
 ## Verification
 
 Update the owning guide, examples and tests for behavior changes. Run applicable checks from the repository root with Python 3.9+ and Git.
@@ -60,6 +64,6 @@ Update the owning guide, examples and tests for behavior changes. Run applicable
 
 [Installation checks](tools/installed_checks.py) use disposable profiles, local loopback endpoints and packaged files. They cannot establish model judgment or reviewer independence.
 
-For intent or stopping points, replay relevant [Issue](tests/issue/cases.md) or [Feature](tests/feature/cases.md) scenarios in a disposable workspace. If none fits, give two fresh conversations the same synthetic input with different requests. Compare skill selection, sources read, files written, result and stopping point.
+For intent or stopping points, replay relevant [Foundry](tests/foundry/cases.md), [Issue](tests/issue/cases.md) or [Feature](tests/feature/cases.md) scenarios in a disposable workspace. If none fits, give two fresh conversations the same synthetic input with different requests. Compare skill selection, sources read, files written, result and stopping point.
 
 Review the final diff. Report changes, checks run and remaining gaps.

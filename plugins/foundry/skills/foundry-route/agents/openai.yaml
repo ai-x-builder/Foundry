@@ -1,0 +1,4 @@
+interface:
+  display_name: "Route a Foundry Task"
+  short_description: "Choose and run a Foundry skill or recommend one on request"
+  default_prompt: "Use $foundry:foundry-route to choose and run the skill that fits my request. Keep my scope and stopping point. If I only ask which skill to use, just recommend one."

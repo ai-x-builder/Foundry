@@ -5,7 +5,7 @@ Use only the assigned feature and the user's authorized materials, tools and env
 ## Work within the assignment
 
 - Identify the promised outcome, required behavior, existing behavior to preserve, explicit implementation constraints, required proof and exclusions. Preserve source locations, versions, IDs and previous dispositions. Include every inherited constraint for this assignment. Only explicitly authorized deferrals can move work later. Record their scope, source and future owner.
-- Return unresolved cross-task dependencies, new outcomes or independent failures with evidence to the caller. Foundry or the user owns investigation, task splitting, routing and overall acceptance. Technical steps inside one feature stay together.
+- Return unresolved cross-task dependencies, new outcomes or independent failures with evidence to the caller. If a router selected Feature, report these to the user without starting another workflow. Technical steps inside one feature stay together.
 - Each standalone stage returns only its result. In a full task, report the version, author, applicable IDs, evidence, open decisions and next safe action to the coordinator. Do not open a second workflow. Respect explicit stop points. A specification, review or test request alone grants no authority to implement, commit, publish or change an external system.
 
 ## Specifications and storage

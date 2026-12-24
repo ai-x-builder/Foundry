@@ -8,6 +8,11 @@
   },
   "plugins": [
     {
+      "name": "foundry",
+      "source": "./plugins/foundry",
+      "description": "Choose and run the Foundry skill that fits a request about issues, requirements, bugs, features or reviews. Ask which skill to use for a recommendation alone."
+    },
+    {
       "name": "prd",
       "source": "./plugins/prd",
       "description": "Review PRDs for completeness and clarity, verify existing behavior, or assess whether a proposal merits investment from a business leader's perspective."
