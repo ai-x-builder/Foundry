@@ -1,5 +1,5 @@
 ---
-name: ceo-review
+name: prd-ceo-review
 description: "Assess a PRD or proposal from a CEO or business leader's perspective. Use for investment decisions about project value, strategic priority, timing, growth, initial scope, and when to expand or stop. Skip requests limited to routine PRD review, completeness, rule clarification, code verification, or engineering scheduling."
 ---
 

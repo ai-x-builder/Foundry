@@ -23,7 +23,7 @@ Keep each rule in one place and link to it elsewhere. Before editing, check the 
 
 - Define each skill's inputs, output and stopping point. Align the description, picker label, default prompt and example. Distinguish similar requests before acting.
 - Reuse prior decisions. Ask only when the answer changes behavior, scope, permission or acceptance. Explain the consequence. If questions are ruled out, identify the gap.
-- Lead with the answer. Keep drafts separate from assessments. Localize prose, preserve filenames and status codes, and respect fixed formats such as the [CEO report](plugins/prd/skills/ceo-review/references/report-format.md).
+- Lead with the answer. Keep drafts separate from assessments. Localize prose, preserve filenames and status codes, and respect fixed formats such as the [CEO report](plugins/prd/skills/prd-ceo-review/references/report-format.md).
 - Distinguish [observations, previews and decisions](docs/workflow.md#review-ownership). Name the version checked, missing evidence and next owner.
 
 ## Package structure

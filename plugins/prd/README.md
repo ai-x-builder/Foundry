@@ -6,7 +6,7 @@ Use PRD to identify missing materials, clarify product rules, and verify existin
 
 ### Claude Code
 
-Register Foundry with `claude plugin marketplace add ai-x-builder/Foundry` or run `claude plugin marketplace add "$PWD"` from a local Foundry checkout. Run `claude plugin install prd@foundry`, then start a new session and try `/prd:reviewer Review docs/prd.md.` Use `/` in place of the leading `$` in the skill names below.
+Register Foundry with `claude plugin marketplace add ai-x-builder/Foundry` or run `claude plugin marketplace add "$PWD"` from a local Foundry checkout. Run `claude plugin install prd@foundry`, then start a new session and try `/prd:prd-reviewer Review docs/prd.md.` Use `/` in place of the leading `$` in the skill names below.
 
 ### Codex
 
@@ -17,7 +17,7 @@ codex plugin add prd@foundry
 codex plugin list -m foundry
 ```
 
-Look for `prd@foundry` version `0.2.1` with status `installed, enabled`. Start a new Codex conversation after installing or updating.
+Look for `prd@foundry` version `0.3.0` with status `installed, enabled`. Start a new Codex conversation after installing or updating.
 
 ## Quick Start
 
@@ -35,15 +35,17 @@ For an investment decision, ask a separate question.
 
 ## Choose a Review
 
+**Upgrading from 0.2.x?** Add `prd-` after the colon in saved skill commands. For example, the combined review now uses `$prd:prd-reviewer` in Codex and `/prd:prd-reviewer` in Claude Code.
+
 With `@PRD`, Codex chooses a skill based on your request. To choose one yourself, start with the skill in the first column and add your request. These examples assume a PRD about subscription cancellations.
 
 | Skill | Example request | Result |
 | --- | --- | --- |
-| [`$prd:reviewer`](skills/reviewer/SKILL.md) | Review `docs/prd.md`. What can proceed and which decisions remain open? | A combined review in `review-report.md` with links to the supporting reports. |
-| [`$prd:completeness-review`](skills/completeness-review/SKILL.md) | What material is missing for the new cancellation flow? | Missing material, supporting passages and where to add each item. |
-| [`$prd:clarity-review`](skills/clarity-review/SKILL.md) | Does the PRD say what happens to queued notifications after cancellation? | Ambiguous rules and the outcomes that depend on each decision. |
-| [`$prd:review-evidence`](skills/review-evidence/SKILL.md) | Check only `src/` at version 2.3. Does cancellation stop a queued notification? | Code references and any limits on what they establish. |
-| [`$prd:ceo-review`](skills/ceo-review/SKILL.md) | Should we fund the proposed changes this quarter? | A recommendation in Chinese covering the initial commitment and what could change the decision. |
+| [`$prd:prd-reviewer`](skills/prd-reviewer/SKILL.md) | Review `docs/prd.md`. What can proceed and which decisions remain open? | A combined review in `review-report.md` with links to the supporting reports. |
+| [`$prd:prd-completeness-review`](skills/prd-completeness-review/SKILL.md) | What material is missing for the new cancellation flow? | Missing material, supporting passages and where to add each item. |
+| [`$prd:prd-clarity-review`](skills/prd-clarity-review/SKILL.md) | Does the PRD say what happens to queued notifications after cancellation? | Ambiguous rules and the outcomes that depend on each decision. |
+| [`$prd:prd-review-evidence`](skills/prd-review-evidence/SKILL.md) | Check only `src/` at version 2.3. Does cancellation stop a queued notification? | Code references and any limits on what they establish. |
+| [`$prd:prd-ceo-review`](skills/prd-ceo-review/SKILL.md) | Should we fund the proposed changes this quarter? | A recommendation in Chinese covering the initial commitment and what could change the decision. |
 
 ## How the Skills Work Together
 
@@ -74,12 +76,12 @@ When an unresolved question about existing behavior could change a finding, the 
 Ask for a CEO review separately. The combined review never starts one or counts its recommendation as an issue. Specify the decision you face, such as reserving capacity, starting development, or expanding a rollout. A proposal or PRD excerpt is enough to start. Include goals, costs, research, or competing priorities if available.
 
 ```text
-$prd:ceo-review Assess docs/prd.md for this quarter's budget meeting. Should we reserve team capacity now? Explain what would change the recommendation. Implementation will be decided separately.
+$prd:prd-ceo-review Assess docs/prd.md for this quarter's budget meeting. Should we reserve team capacity now? Explain what would change the recommendation. Implementation will be decided separately.
 ```
 
 The skill uses only explicitly supplied materials, including links you provide. It does not call other skills, search the codebase, or query internal platforms on its own. The report recommends one course of action (Proceed, Validate first, Defer, or Do not proceed), defines the initial commitment, and opens with any conditions that could change the decision. Approval remains with the decision-maker.
 
-The CEO review writes `ceo-review.md` in Chinese in a new directory outside the repository by default. Specify a different output location or ask for a chat-only response. The [report format](skills/ceo-review/references/report-format.md) lists the four English and Chinese labels.
+The CEO review writes `ceo-review.md` in Chinese in a new directory outside the repository by default. Specify a different output location or ask for a chat-only response. The [report format](skills/prd-ceo-review/references/report-format.md) lists the four English and Chinese labels.
 
 ## Review Reports
 
@@ -101,7 +103,7 @@ An inaccessible attachment limits verification only when it contains essential i
 **Choose the sources before starting.** A local Markdown review can use a file or pasted text. For a sensitive document, remove names, credentials, and unnecessary details before sharing it. Use a workspace and connected tools approved for that material.
 
 ```text
-$prd:reviewer Review only the text in docs/prd.md. Do not open links, inspect repositories, query knowledge bases, or read runtime records. Save the reports in a new private directory outside this repository.
+$prd:prd-reviewer Review only the text in docs/prd.md. Do not open links, inspect repositories, query knowledge bases, or read runtime records. Save the reports in a new private directory outside this repository.
 ```
 
 | Source | Access and limits |
@@ -120,6 +122,6 @@ Keep private inputs and outputs outside the plugin directory.
 ## Troubleshooting
 
 - **No skills appear.** Check `codex plugin list -m foundry` and the installed version. Refresh a GitHub source with `codex plugin marketplace upgrade foundry` or update your local checkout, reinstall with `codex plugin add prd@foundry`, and start a new conversation.
-- **Codex chose a different review.** Name the decision or check you need, or use the [explicit skill](#choose-a-review). For example, start with `$prd:ceo-review` for a funding decision.
+- **Codex chose a different review.** Name the decision or check you need, or use the [explicit skill](#choose-a-review). For example, start with `$prd:prd-ceo-review` for a funding decision.
 - **A source cannot be verified.** Check the version and access permissions, or supply a permitted copy of the relevant section. The review can still cover independent rules.
 - **There is no evidence file.** Check the source notes. The PRD may already answer the question, the reviewer may have reused an existing report, or the allowed sources may have been insufficient.

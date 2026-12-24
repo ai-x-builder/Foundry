@@ -20,9 +20,9 @@ See the [README](../README.md) for installation and examples, and the [developme
 
 ## How PRD works today
 
-The [PRD guide](../plugins/prd/README.md#choose-a-review) lists the available reviews. `prd:reviewer` sends the same document version and scope to `prd:completeness-review` and `prd:clarity-review`. When a fact about prior behavior could change a finding, the reviewer can request `prd:review-evidence`. Only the clarity review uses that evidence. The combined report counts each independent issue once.
+The [PRD guide](../plugins/prd/README.md#choose-a-review) lists the available reviews. `prd:prd-reviewer` sends the same document version and scope to `prd:prd-completeness-review` and `prd:prd-clarity-review`. When a fact about prior behavior could change a finding, the reviewer can request `prd:prd-review-evidence`. Only the clarity review uses that evidence. The combined report counts each independent issue once.
 
-A standalone clarity review can use supplied evidence without starting an investigation. `prd:ceo-review` separately assesses whether to invest and how much to commit. Its recommendation stays outside the combined issue count and leaves approval with the decision-maker.
+A standalone clarity review can use supplied evidence without starting an investigation. `prd:prd-ceo-review` separately assesses whether to invest and how much to commit. Its recommendation stays outside the combined issue count and leaves approval with the decision-maker.
 
 ## How Review works today
 

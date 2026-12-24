@@ -1,5 +1,5 @@
 ---
-name: completeness-review
+name: prd-completeness-review
 description: "Check a single PRD for required and applicable materials, including designs, event tracking, and experiment groups. Use for questions about what is present, missing, or inaccessible and how each gap affects the next step."
 ---
 

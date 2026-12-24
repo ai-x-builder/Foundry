@@ -1,5 +1,5 @@
 ---
-name: review-evidence
+name: prd-review-evidence
 description: "Verify existing behavior, reuse boundaries, and differences across systems, entry points, or versions for a PRD. Trace code first and separate implementation evidence from authorized runtime observations. Use for factual questions about prior behavior, excluding general PRD review, code review, or development."
 ---
 
@@ -17,7 +17,7 @@ Determine which conditions produce each outcome in the existing flow, which beha
 
 ## Verify facts requested in a combined review
 
-When `prd:reviewer` invokes this skill, check the questions together using the supplied source text, subject and version used for comparison, trigger conditions, requested outcomes, and source restrictions. Reuse matching evidence and investigate only the remaining outcomes. Check a shared entry point once and keep separate IDs for independent outcomes. If there are no verifiable facts about prior behavior, inform the coordinator without generating an empty report.
+When `prd:prd-reviewer` invokes this skill, check the questions together using the supplied source text, subject and version used for comparison, trigger conditions, requested outcomes, and source restrictions. Reuse matching evidence and investigate only the remaining outcomes. Check a shared entry point once and keep separate IDs for independent outcomes. If there are no verifiable facts about prior behavior, inform the coordinator without generating an empty report.
 
 Identify the original version whose behavior is being retained separately from the implementation under development for this release. Pay particular attention to uncommitted changes. If only the current implementation is available, describe only its behavior. It cannot establish how an earlier version behaved or what happens in production. Deliver the report to the location the coordinator specifies and return a usable path, the outcomes covered, and any limitations. Do not automatically query runtime records or experiment platforms. Do not call the reviewer from this skill.
 

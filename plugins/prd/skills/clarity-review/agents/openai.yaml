@@ -1,4 +1,0 @@
-interface:
-  display_name: "PRD Clarity Review"
-  short_description: "Check PRD rules and edge cases against business outcomes"
-  default_prompt: "Use $prd:clarity-review to review this PRD for clarity. If an evidence report is specified, check which outcomes its findings support and keep runtime observations separate from code evidence."

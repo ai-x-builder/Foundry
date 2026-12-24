@@ -1,4 +1,0 @@
-interface:
-  display_name: "PRD Reviewer"
-  short_description: "Review PRD gaps and verify behavior to flag open decisions"
-  default_prompt: "Use $prd:reviewer to review this PRD. Verify existing behavior where it could change the findings. Explain what can proceed and which decisions remain open, and include the review results and available evidence."

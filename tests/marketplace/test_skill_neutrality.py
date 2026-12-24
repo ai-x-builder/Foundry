@@ -22,7 +22,7 @@ def problems(page, line):
         if name in SKILL_NAMES or (prefix == "@" and name.lower() in PLUGIN_NAMES):
             yield f"Use a full skill ID instead of {prefix}{name}"
 
-    # Single words like 'reviewer' are also ordinary prose. Keep filenames,
+    # Single-word names can also appear in ordinary prose. Keep filenames,
     # relative paths and the skill's own front matter name intact.
     bare = set(re.findall(r"\b(?:invoke|call|use|run|delegate to|hand off to|route to) `(\w+)`", line, re.I))
     if not line.startswith("name: "):
@@ -59,11 +59,11 @@ class SkillNeutrality(unittest.TestCase):
         page = ENTRIES["review:review-workflow"]
         for text in (
             "Use `$review:review-code`", "/review:review-code", "@Review", "In Codex",
-            "In Claude Code", "Use the Skill tool", "Use `reviewer`", "Use review-code.",
-            "Hand off to `reviewer`", "review:unknown", "wrong:review-code", "`unknown:missing`",
+            "In Claude Code", "Use the Skill tool", "Use `prd-reviewer`", "Use review-code.",
+            "Hand off to `prd-reviewer`", "review:unknown", "wrong:review-code", "`unknown:missing`",
             "[code](../review-code/SKILL.md)",
             "[`review:review-code`](../review-tests/SKILL.md)",
-            "[`prd:reviewer`](../../../prd/skills/reviewer/SKILL.md)",
+            "[`prd:prd-reviewer`](../../../prd/skills/prd-reviewer/SKILL.md)",
         ):
             with self.subTest(text=text):
                 self.assertTrue(list(problems(page, text)))

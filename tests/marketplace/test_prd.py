@@ -7,11 +7,11 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "plugins/prd/skills"
 DISPLAY_NAMES = {
-    "reviewer": "PRD Reviewer",
-    "clarity-review": "PRD Clarity Review",
-    "completeness-review": "PRD Completeness Review",
-    "review-evidence": "PRD: Review Evidence",
-    "ceo-review": "PRD CEO Review",
+    "prd-reviewer": "PRD Reviewer",
+    "prd-clarity-review": "PRD Clarity Review",
+    "prd-completeness-review": "PRD Completeness Review",
+    "prd-review-evidence": "PRD: Review Evidence",
+    "prd-ceo-review": "PRD CEO Review",
 }
 
 
@@ -34,12 +34,12 @@ class PrdPackage(unittest.TestCase):
 
     def test_local_links(self):
         # Investment review is independent of the combined review workflow.
-        investment = set((SKILLS / "ceo-review").rglob("*.md"))
-        self.assertEqual(self.reachable_from("ceo-review"), investment)
-        self.assertEqual(self.reachable_from("reviewer"), set(SKILLS.rglob("*.md")) - investment)
-        reviewer = (SKILLS / "reviewer/SKILL.md").read_text(encoding="utf-8")
+        investment = set((SKILLS / "prd-ceo-review").rglob("*.md"))
+        self.assertEqual(self.reachable_from("prd-ceo-review"), investment)
+        self.assertEqual(self.reachable_from("prd-reviewer"), set(SKILLS.rglob("*.md")) - investment)
+        reviewer = (SKILLS / "prd-reviewer/SKILL.md").read_text(encoding="utf-8")
         routes = re.findall(r"\[`prd:([\w-]+)`\]\(([^)]+)\)", reviewer)
-        stages = {"completeness-review", "clarity-review", "review-evidence"}
+        stages = {"prd-completeness-review", "prd-clarity-review", "prd-review-evidence"}
         self.assertEqual(set(routes), {(name, f"../{name}/SKILL.md") for name in stages})
 
     def reachable_from(self, skill):

@@ -1,0 +1,4 @@
+interface:
+  display_name: "PRD: Review Evidence"
+  short_description: "Check each outcome, separating code from runtime observations"
+  default_prompt: "Use $prd:prd-review-evidence to check each existing behavior and the limits of reuse. Start with source code, then consult the knowledge base and relevant documents to resolve gaps. Match the detail of the report to the complexity of the question."

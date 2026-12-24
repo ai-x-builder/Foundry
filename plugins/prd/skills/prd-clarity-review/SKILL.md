@@ -1,5 +1,5 @@
 ---
-name: clarity-review
+name: prd-clarity-review
 description: "Review a PRD, design requirement, or specification for unclear behavior, conflicting rules, and missing decisions. Use for a standalone clarity review or the clarity portion of a combined PRD review. Assess product outcomes without inspecting source code or evaluating implementation feasibility."
 ---
 

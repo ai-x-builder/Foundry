@@ -47,7 +47,7 @@ Try the example for your plugin. Select the plugin name for the full guide.
 | Plugin guide | Example prompt | What to expect |
 | --- | --- | --- |
 | [Issue](plugins/issue/README.md) | `$issue:issue-create Draft a bug report. One retry after a timeout creates two posts. Expect one on retry and two for deliberate submissions.` | A Markdown draft in chat with both checks. The tracker stays unchanged. |
-| [PRD](plugins/prd/README.md) | `$prd:reviewer Review only the text in docs/prd.md. What is missing or ambiguous?` | A local summary in `review-report.md` with links to the supporting reports. |
+| [PRD](plugins/prd/README.md) | `$prd:prd-reviewer Review only the text in docs/prd.md. What is missing or ambiguous?` | A local summary in `review-report.md` with links to the supporting reports. |
 | [Review](plugins/review/README.md) | `$review:review-workflow Check my uncommitted changes for regressions.` | Findings and supporting evidence. Your files stay untouched. |
 | [Bugfix](plugins/bugfix/README.md) | `$bugfix:bugfix-investigate Why does the CSV importer reject a blank quantity? Stop after diagnosis.` | A cause with evidence or the missing check needed to confirm it. |
 | [Feature](plugins/feature/README.md) | `$feature:feature-product Specify how tapping a recent search should submit exactly one request. Flag open decisions.` | A behavior specification you can review before implementation. |
