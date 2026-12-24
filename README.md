@@ -23,7 +23,7 @@ Register one source per profile. Skip this step if Foundry is already registered
 
 | Task | Codex | Claude Code |
 | --- | --- | --- |
-| Draft a ticket | `codex plugin add issue@foundry` | `claude plugin install issue@foundry` |
+| Draft or revise a ticket | `codex plugin add issue@foundry` | `claude plugin install issue@foundry` |
 | Review product requirements | `codex plugin add prd@foundry` | `claude plugin install prd@foundry` |
 | Check local changes | `codex plugin add review@foundry` | `claude plugin install review@foundry` |
 | Diagnose or fix a bug | `codex plugin add bugfix@foundry` | `claude plugin install bugfix@foundry` |

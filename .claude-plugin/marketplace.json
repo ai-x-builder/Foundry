@@ -30,7 +30,7 @@
     {
       "name": "issue",
       "source": "./plugins/issue",
-      "description": "Triage engineering feedback, draft and refine issues, split independent outcomes into child drafts and check readiness for a specific step. Keep live tickets unchanged."
+      "description": "Triage engineering feedback, draft or revise issues and check readiness for a specific next step. Keep live tickets unchanged."
     }
   ]
 }

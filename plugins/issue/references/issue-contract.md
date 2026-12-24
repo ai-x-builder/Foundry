@@ -13,7 +13,7 @@ Start with the deliverable the user wants now. A request to draft an investigati
 
 Deliver Markdown in the conversation by default. Use the requested language or the language of the request for headings and prose. Keep the four English type names, status values, technical identifiers and original requirement IDs stable. For example, a Chinese draft can use `**类型** Investigation Request`. Save files only when requested.
 
-For each new draft, revision or child issue, start from the [template for its type](issue-types.md). Replace the prompts in braces. Use a short title, one type, descriptive section headings and unchecked boxes for future work. Choose sections by the outcome the assignee should deliver.
+For each full draft, use the [template for its type](issue-types.md) unless the user requests an existing format. Replace the prompts in braces. Use a short title, one type, descriptive section headings and unchecked boxes for future work. Choose sections by the outcome the assignee should deliver.
 
 | Type | What the draft should make clear |
 | --- | --- |
@@ -26,7 +26,7 @@ Use the sections that apply to the issue. For example, omit hypotheses when none
 
 If a missing decision changes the outcome, scope or test for success, retain the supported parts and ask the smallest question that resolves it. If the user wants no follow-up, mark the decision as open. Keep proposed criteria separate from confirmed obligations.
 
-Keep each draft independently copyable. Put duplicate comparisons, revision summaries, parent-to-child coverage and readiness assessments outside the text intended for filing. For analysis alone, return only the requested findings.
+Keep each draft independently copyable. Put duplicate comparisons, revision summaries, coverage across drafts and readiness assessments outside the text intended for filing. For analysis alone, return only the requested findings.
 
 ### Template headings in Chinese
 
@@ -59,8 +59,9 @@ Keep each draft independently copyable. Put duplicate comparisons, revision summ
 Use only the actions needed for the request. Carry forward the original sources, current draft and revision, confirmed constraints, open decisions and relevant relationships. Reuse completed work and state what could not proceed if a later action lacks input. If the original is unavailable, request the missing text before revising it.
 
 - **Comparing reports.** Include duplicate analysis only when requested. In that case, state which candidates were available and which were compared. With no candidates, say duplicates were not checked. Group confirmed forwards while retaining each source and any new detail. Similar independent accounts remain separate observations even if they suggest one problem. Preserve differences in trigger, version, behavior and outcome. Distinguish observed impact from possible reach.
-- **Revising a draft.** Identify the version being changed. Retain existing criteria and IDs unless an approved change supersedes them. Account for removals and additions in the change summary. Reapplying the same clarification should leave the criteria unchanged.
-- **Splitting work.** Map original requirements to child drafts and checks. Carry shared constraints into every affected child. Name the result each dependency supplies. If two children require each other, adjust the boundary or keep them together. Retain joint checks at the parent level and flag uncovered requirements. Use local labels until real issue IDs exist.
+- **Revising a draft.** Keep assessments tied to their versions. A check of the original stays with the original. Recheck the revision only on request.
+- **Drafting a batch.** Use the issues the user or supplied plan identifies. Write each requested draft once, carrying applicable constraints, exclusions and stated prerequisites into it. Preserve source references and use local labels such as `A / AC1` to distinguish repeated IDs. Keep joint checks with the parent request and flag any uncovered requirements separately. If asked for a coverage map, show where each requirement is checked.
+- **Missing boundaries.** Issue does not decide how to divide work or plan dependencies. If the request leaves the set of tickets undecided, identify the missing choice and ask which drafts to prepare when permitted. With no follow-up allowed, leave the affected work open. Do not infer a plan from duplicate groups or invent tracker IDs.
 
 ## Readiness for a specific step
 

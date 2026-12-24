@@ -51,9 +51,9 @@ The [preflight](../plugins/bugfix/skills/bugfix-workflow/references/preflight.md
 
 [`issue:issue-triage`](../plugins/issue/skills/issue-triage/SKILL.md) explains feedback and impact. When comparing reports, it groups confirmed forwards and preserves independent observations. Similar symptoms alone cannot establish a shared cause or an affected user count.
 
-[`issue:issue-create`](../plugins/issue/skills/issue-create/SKILL.md) uses the assignee's intended outcome to choose a [report type](../plugins/issue/README.md#four-report-types). [`issue:issue-refine`](../plugins/issue/skills/issue-refine/SKILL.md) applies updates to a selected revision. [`issue:issue-split`](../plugins/issue/skills/issue-split/SKILL.md) maps parent requirements to child checks and carries shared constraints into each affected child.
+[`issue:issue-create`](../plugins/issue/skills/issue-create/SKILL.md) drafts new issues and [revises selected drafts](../plugins/issue/README.md#revise-the-draft). The assignee's intended outcome determines the [report type](../plugins/issue/README.md#four-report-types). For a batch, the caller supplies each ticket's scope. Issue preserves shared constraints in every affected draft and keeps joint checks with the parent request.
 
-[`issue:issue-review`](../plugins/issue/skills/issue-review/SKILL.md) assesses [readiness](../plugins/issue/README.md#readiness-for-the-next-step) for a particular revision and step. In a [combined request](../plugins/issue/README.md#triage-and-split-feedback), retain the sources, duplicate relationships and approved decisions from triage. Assess the requested drafts individually. A check before revision describes the original. Recheck a revised draft only when requested.
+[`issue:issue-review`](../plugins/issue/skills/issue-review/SKILL.md) assesses [readiness](../plugins/issue/README.md#readiness-for-the-next-step) for a particular revision and step. In a [combined request](../plugins/issue/README.md#triage-and-draft-several-issues), retain the sources, duplicate relationships and approved decisions from triage. Assess the requested drafts individually. A check before revision describes the original. Recheck a revised draft only when requested.
 
 ## How Feature works today
 

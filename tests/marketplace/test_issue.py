@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/issue"
 SKILLS = PACKAGE / "skills"
-NAMES = {"issue-create", "issue-triage", "issue-refine", "issue-split", "issue-review"}
+NAMES = {"issue-create", "issue-triage", "issue-review"}
 REFERENCES = PACKAGE / "references"
 REPORTS = {
     "Bug Report": "bug-report.md",
@@ -59,6 +59,19 @@ class IssueReferences(unittest.TestCase):
                 self.assertTrue(25 <= len(fields["short_description"]) <= 64)
                 self.assertEqual(re.findall(r"\$([\w-]+:[\w-]+)", fields["default_prompt"]),
                                  [f"issue:{name}"])
+                if name == "issue-create":
+                    # The entry point kept its name when it took on revisions.
+                    for text in (header[1], display, fields["short_description"],
+                                 fields["default_prompt"]):
+                        self.assertRegex(text, r"(?i)\b(revis|refin|updat|amend|edit)\w*")
+
+    def test_guide_and_cases_link_the_current_skills(self):
+        for page in (PACKAGE / "README.md", ROOT / "tests/issue/cases.md"):
+            with self.subTest(page=page):
+                links = re.findall(r"\[`[$/]?issue:([\w-]+)`\]\(([^)]+)\)", read(page))
+                self.assertEqual({name for name, _ in links}, NAMES)
+                for name, href in links:
+                    self.assertEqual((page.parent / href).resolve(), SKILLS / name / "SKILL.md")
 
     def test_type_index_covers_each_report_once(self):
         index = read(REFERENCES / "issue-types.md")
@@ -108,12 +121,10 @@ class IssueReferences(unittest.TestCase):
                 self.assertFalse(shared - self.reachable_from(entry))
 
     def test_issue_handoffs(self):
-        # Splitting can deliver drafts directly. Readiness checks finish the chain.
+        # Triage can request drafts or a review of existing text. Review ends the chain.
         expected = {
-            "issue-triage": {"issue-create", "issue-split", "issue-review"},
-            "issue-create": {"issue-split", "issue-review"},
-            "issue-refine": {"issue-review"},
-            "issue-split": {"issue-review"},
+            "issue-triage": {"issue-create", "issue-review"},
+            "issue-create": {"issue-review"},
             "issue-review": set(),
         }
         self.assertEqual(set(expected), NAMES)

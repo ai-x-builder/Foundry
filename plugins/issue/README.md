@@ -1,6 +1,6 @@
 # Issue Plugin — Engineering Issue Preparation
 
-Use Issue to make sense of feedback, prepare drafts and check whether work can begin. Each skill works independently. The report type describes what the assignee should deliver.
+Use Issue to make sense of feedback, draft or revise tickets and check whether work can begin. Each skill works independently. The report type describes what the assignee should deliver.
 
 ## Install
 
@@ -19,7 +19,14 @@ codex plugin add issue@foundry
 codex plugin list -m foundry
 ```
 
-Check for `issue@foundry` version `0.2.1`, installed and enabled. Start a new conversation to use all five skills. If any are missing, verify the source with `codex plugin marketplace list`.
+Check for `issue@foundry` version `0.3.0`, installed and enabled. Start a new conversation to use all three skills. If any are missing, verify the source with `codex plugin marketplace list`.
+
+### Upgrading from 0.2.x
+
+After [updating Issue](../../README.md#updates-and-troubleshooting), change any saved prompts that use the two retired skills.
+
+- **`issue-refine`** — Use `$issue:issue-create` in Codex or `/issue:issue-create` in Claude Code. Identify the draft and describe the [changes you want](#revise-the-draft).
+- **`issue-split`** — For [several drafts](#triage-and-draft-several-issues), give `issue-create` the scope of each ticket. Deciding how to divide the work or schedule dependencies is outside Issue's scope. There is no replacement command for that planning step in this release.
 
 ## Choose a skill
 
@@ -29,10 +36,8 @@ When drafting a ticket, describe what the assignee should deliver. If you reques
 
 | Skill | Example request | Result |
 | --- | --- | --- |
-| [`$issue:issue-create`](skills/issue-create/SKILL.md) | “Turn these support notes into a bug report. Preserve the existing CSV format.” | A draft in the selected format with observable checks and open decisions. |
+| [`$issue:issue-create`](skills/issue-create/SKILL.md) | “Draft a bug report from these notes.” Or “Revise draft B with the approved time limit.” | A new or revised draft. Revisions include a separate change summary unless you ask for differences only. |
 | [`$issue:issue-triage`](skills/issue-triage/SKILL.md) | “What happened, which reports overlap and who is affected?” | A summary with suggested types, evidence for each relationship, observed impact and uncertainties. |
-| [`$issue:issue-refine`](skills/issue-refine/SKILL.md) | “Add the approved time limit to draft B only. Keep the criterion IDs.” | A revised draft with a separate summary of changes, sources and open decisions. Ask for differences only to skip the full text. |
-| [`$issue:issue-split`](skills/issue-split/SKILL.md) | “Split this request into independently testable issues. Show dependencies.” | Copyable child drafts and a coverage table, or a reason to keep one issue. |
 | [`$issue:issue-review`](skills/issue-review/SKILL.md) | “Is this draft ready for diagnosis? Are the final acceptance criteria clear?” | A separate assessment for each step, with evidence and the smallest missing decision or prerequisite. The original stays intact. |
 
 To draft and check an issue together, try the following prompt.
@@ -46,27 +51,28 @@ Restore the previous speed and preserve the CSV format.
 
 The response keeps the draft and readiness assessment separate. The inputs support starting diagnosis. The team can still decide how much timing variation to allow before accepting a fix.
 
-### Refine the draft
+### Revise the draft
 
 Once the team agrees on a limit, follow up in the same conversation.
 
 ```text
-@Issue Revise the CSV draft above. The product owner confirmed that each of
+$issue:issue-create Revise the CSV draft above. The product owner confirmed that each of
 three consecutive exports on the same setup must finish within 8 seconds.
 Keep the format requirement. Then check whether the timing criterion is clear.
 ```
 
 The revision keeps the observed 5 and 30 seconds as evidence and adds the approved limit to acceptance. The change summary explains the decision. The requested check applies to the revised text. Applying the same update again keeps the criteria and IDs stable.
 
-For a standalone revision, provide the original issue text and the change you want. If more than one version is available, identify the target. Unconfirmed suggestions remain separate from agreed requirements.
+For a standalone revision, provide the original issue text and the change you want. If more than one version is available, identify the target. Ask for “differences only” to see just the edits against that version and the source of each change. A readiness check before revision describes the original. Request a new check to assess the revised text.
 
-### Triage and split feedback
+### Triage and draft several issues
 
-Use triage alone to understand a report or compare suspected duplicates. Use splitting directly when you know the scope and want to decide which outcomes can be verified independently. To combine them, try this request.
+For drafts alone, name the tickets you want in one request to `$issue:issue-create`. To compare reports first and check each draft afterward, try this request.
 
 ```text
-@Issue Compare these reports for duplicates, split the approved work into
-issues, and check whether each can start its next step.
+@Issue Compare these reports for duplicates. Draft a Bug Report for the retry
+failure and a Feature Request for editing recovery. Show which requirements
+each covers and check whether each can start its next step.
 
 S1. On iOS 6.2, retrying a timed-out text post shows two copies even after
 refresh. In 6.1 it showed one. Both builds and a test account are available.
@@ -80,7 +86,7 @@ separately. Exclude images and cross-device sync.
 
 S2 adds evidence to S1. S3 has a different trigger and falls outside the approved scope. The retry fix becomes a Bug Report and editing recovery becomes a Feature Request. Both drafts inherit the iOS text-only scope and exclusions. The coverage table maps the original requirements to their checks. The separate assessments address diagnosis and planning respectively.
 
-You can ask for just the proposed titles and dependencies. Issue leaves live tickets and their relationships unchanged.
+If the parent request also says “Retrying a restored draft must publish exactly once,” Issue keeps that joint check outside both drafts. Issue leaves live tickets and their relationships unchanged.
 
 ## Four report types
 
@@ -96,10 +102,6 @@ Suppose a support ticket says that exporting 10,000 orders to CSV took about 5 s
 | [Review Request](references/templates/review-request.md) | Check whether a proposed optimization preserves the CSV format and improves export time. | [Target revision, criteria and expected findings](references/reports/review-request.md) |
 
 Every draft starts with a title and report type. Bug reports and feature requests describe a problem and what would count as a successful change. Investigations ask for evidence that answers specific questions. Reviews identify the work to inspect and how to judge it. Keep confirmed requirements separate from open decisions.
-
-### When to split
-
-Restoring export speed and adding background export can ship separately. Those goals could become a Bug Report and a Feature Request. If both must preserve CSV column order, both drafts should carry that constraint. Keep checks that require both outcomes on the parent. A dependency should identify a specific result another issue needs.
 
 Locating the slowdown, fixing it and adding a regression test can stay in a single Bug Report when the team wants one verified fix. If the team only wants to understand the slowdown, an Investigation Request captures that narrower goal.
 

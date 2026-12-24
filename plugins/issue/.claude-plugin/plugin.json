@@ -1,7 +1,7 @@
 {
   "name": "issue",
-  "version": "0.2.1",
-  "description": "Triage engineering feedback, draft and refine issues, split independent outcomes into child drafts and check readiness for a specific step. Keep live tickets unchanged.",
+  "version": "0.3.0",
+  "description": "Triage engineering feedback, draft or revise issues and check readiness for a specific next step. Keep live tickets unchanged.",
   "author": {
     "name": "ai.x.builder"
   },

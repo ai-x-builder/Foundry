@@ -6,7 +6,7 @@ Use the [Feature Request template](../templates/feature-request.md) for a new ca
 
 - **User and scenario.** Identify who encounters the limitation, when it occurs and the consequence. Separate the current behavior from the proposed experience.
 - **Outcome.** Describe what the user can do or observe when the change ships. Keep suggested designs, storage choices and implementation techniques optional unless explicitly required.
-- **Scope.** Identify included flows, exclusions, constraints and behavior to preserve. Raise questions about permissions, failures or edge cases only where the answer changes the requested result.
+- **Scope.** Identify included flows, exclusions, constraints and behavior to preserve. Raise questions about permissions, failures or edge cases only where the answer changes the requested result. For recovery features, flag unresolved rules about how long saved work survives and what clears it.
 - **Acceptance.** Turn each confirmed outcome into an observable check with a condition, action and expected result. Flag undecided product rules separately.
 
 ## Readiness

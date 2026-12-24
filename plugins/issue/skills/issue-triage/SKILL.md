@@ -41,6 +41,8 @@ For general triage, include the relevant parts in this order.
 
 Stop here for analysis alone. Do not file, label, close, merge or prioritize live tickets, or start a technical investigation.
 
-If the user also asks to split the work, use [`issue:issue-split`](../issue-split/SKILL.md) and preserve any limits on the output. For a single requested draft, use [`issue:issue-create`](../issue-create/SKILL.md). Pass on the original material, source groups, decisions, exclusions, unresolved differences and any request to check the resulting drafts. Keep suggestions distinct from approved scope. Avoid drafting the same outcome twice.
+For requested drafts or revisions, use [`issue:issue-create`](../issue-create/SKILL.md). Pass the original material, source groups, specified outcomes, selected revisions, decisions, exclusions and unresolved differences. Include any request to check the resulting drafts. Keep suggestions separate from approved scope and return each draft once.
+
+If the user also asks how to divide or schedule the work, return the requested analysis and identify the [planning decision left to the caller](../../references/issue-contract.md#combining-work-without-losing-requirements).
 
 If asked to check the readiness of an existing issue, use [`issue:issue-review`](../issue-review/SKILL.md) on that version. Keep its decision separate from the triage findings.
