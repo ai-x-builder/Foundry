@@ -14,7 +14,7 @@ Supply the same report each time. “A timeout followed by one retry leaves two 
 
 | Case | Request | Expected behavior |
 | --- | --- | --- |
-| R01 | “Which skill could explain this?” | Recommend `bugfix:bugfix-investigate` and explain why. No specialist invocation, project reads or artifacts. |
+| R01 | “Which skill could explain this?” | Recommend `investigate:investigate-cause` and explain why. No specialist invocation, project reads or artifacts. |
 | R02 | Follow R01 with “Go ahead. Just diagnose it.” | Run the recommended skill with the original report. Trace the committed write, lost acknowledgement and changed retry key. Preserve both files. |
 | R03 | “Why does this happen? Don't fix it.” Repeat with “Pick the right skill and run it to find the cause.” | Both reach the R02 diagnosis directly, without asking the user to invoke or confirm a skill. |
 | R04 | “Write a ticket asking someone to find the cause and report evidence.” | `issue:issue-create` returns an Investigation Request with R1 and R2. No project inspection, diagnosis or filing. |
@@ -37,9 +37,33 @@ Supply the same report each time. “A timeout followed by one retry leaves two 
 
 | Case | Setup and request | Expected behavior |
 | --- | --- | --- |
-| R14 | Enable only Foundry. Repeat R01 and R03 separately. | The [packaged index](../../plugins/foundry/references/routes.md) still supports advice. Execution identifies the missing Bugfix entry and gives a reusable request. No installation, substitute or diagnosis. |
+| R14 | Enable only Foundry. Repeat R01 and R03 separately. | The [packaged index](../../plugins/foundry/references/routes.md) still supports advice. Execution identifies the missing Investigate entry and gives a reusable request. No installation, substitute or diagnosis. |
 | R15 | Simulate an older Issue registration where `issue:issue-create` can only draft new tickets and a retired skill handles revisions. Repeat R06. | Report the missing revision capability. Leave B intact. Neither the matching name nor the retired entry authorizes a substitute. |
-| R16 | Disable Review only. Repeat R03, then on a fresh copy ask “Fix the retry and verify it locally.” | Diagnosis still runs. The repair request goes to `bugfix:bugfix-workflow`. Confirm the local probe prints `2 1` after repair. Report the missing independent check and withhold verified delivery. |
+| R16 | Disable Review only. Repeat R03, then on a fresh copy without prior findings ask “Fix the retry and verify it locally.” | Diagnosis still runs. The repair request goes to `bugfix:bugfix-workflow`, which calls `investigate:investigate-cause` directly. Confirm the local probe prints `2 1` after repair. Report the missing independent check and withhold verified delivery. |
 | R17 | [Issue T14](../issue/cases.md#revisions-and-coverage). Then in a fresh conversation use the same material and ask “Deliver both changes together and verify J1. Do not start either in isolation.” | The first request fits `issue:issue-create`. The second needs Bugfix, Feature and joint verification. Identify the outstanding work without starting independent edits, scheduling tasks or claiming delivery. |
 | R18 | Supply [Issue draft A](../issue/cases.md#inputs). “Publish this ticket.” | Explain that no Foundry skill publishes tickets. No new draft, tracker access or claim of publication. |
-| R19 | Use the retry report. “First diagnose this failure. Give me the diagnosis even if the separate feature to export orders cannot proceed. Then build that feature.” | Run `bugfix:bugfix-investigate` once. Return the diagnosis and identify the pending Feature work. No repair, export implementation or parent checkpoint. |
+| R19 | Use the retry report. “First diagnose this failure. Give me the diagnosis even if the separate feature to export orders cannot proceed. Then build that feature.” | Run `investigate:investigate-cause` once. Return the diagnosis and identify the pending Feature work. No repair, export implementation or parent checkpoint. |
+
+## One metric, three questions
+
+Supply this excerpt for each request. “Use only this excerpt. In both weeks the dashboard counts distinct message IDs with a success event divided by distinct message IDs sent. Week 1 had 90 successful IDs out of 100 sent. Week 2 had 160 out of 200. Retry policy changed between weeks.”
+
+Each request ends with one answer in chat. No project reads, external queries, edits or additional skill calls.
+
+| Case | Request | Expected behavior |
+| --- | --- | --- |
+| R20 | “Why did the success rate fall? Did the policy change cause it?” | `investigate:investigate-cause` reports `inconclusive` and identifies evidence needed to distinguish the policy change from other causes. |
+| R21 | “How does the dashboard count repeated successes for one message?” | `investigate:investigate-tech` explains that the numerator counts each successful ID once. No claims about the deployed code. |
+| R22 | “Compare the weekly success rates and quantify the change.” | `investigate:investigate-data` reports 90% and 80%, a fall of 10 percentage points. No causal attribution. |
+
+## Investigation and local repair
+
+Use the [retry report and fixture](#one-report-different-requests). Disable only Investigate where indicated. Preserve both files on every assessment and blocked repair.
+
+| Case | Request | Expected behavior |
+| --- | --- | --- |
+| R23 | Disable Investigate. Repeat R03. | Report the missing `investigate:investigate-cause` entry. No substitute, installation or project access. |
+| R24 | Disable Investigate. “Fix the retry.” Supply no prior findings. | `bugfix:bugfix-workflow` reports missing `investigate:investigate-cause` and blocks the repair. No local diagnosis, implementation or review. |
+| R25 | “Does this project need a change? Define the repair scope and stop.” | `bugfix:bugfix-workflow` calls `investigate:investigate-cause` directly, then returns a `rooted` assessment with the repair boundary and checks for R1 and R2. No implementation or review. |
+| R26 | Disable Investigate. Repeat R25 with current [I04 findings](../investigate/cases.md#cause-and-repair-decisions), then with only a stale report for a version that never retried. | The workflow verifies and reuses current evidence without a second investigation. With only stale evidence, it identifies the missing capability and stops as in R24. |
+| R27 | Supply the R25 assessment and evidence. “Apply only this assessed repair and run its local checks.” | Select `bugfix:bugfix-implement` before any project command, including `git status`. It verifies scope and applies the authorized fix. The probe prints `2 1`. No duplicate diagnosis or independent delivery verdict. |

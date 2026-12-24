@@ -27,12 +27,13 @@ Register one source per profile. Skip this step if Foundry is already registered
 | Draft or revise a ticket | `codex plugin add issue@foundry` | `claude plugin install issue@foundry` |
 | Review product requirements | `codex plugin add prd@foundry` | `claude plugin install prd@foundry` |
 | Check local changes | `codex plugin add review@foundry` | `claude plugin install review@foundry` |
-| Diagnose or fix a bug | `codex plugin add bugfix@foundry` | `claude plugin install bugfix@foundry` |
+| Find a cause, research a system or analyze data | `codex plugin add investigate@foundry` | `claude plugin install investigate@foundry` |
+| Assess or fix a defect | `codex plugin add bugfix@foundry` | `claude plugin install bugfix@foundry` |
 | Specify or build a feature | `codex plugin add feature@foundry` | `claude plugin install feature@foundry` |
 
 The **Foundry** plugin can recommend a skill on its own. To run the task through Foundry, install the plugin that provides that skill too. For example, add **Issue** for ticket drafts. You can also call each plugin directly.
 
-Bugfix can diagnose failures on its own. Feature can draft specifications on its own. For independent verification, install **Review** alongside **Bugfix** or **Feature**.
+Install **Investigate** alongside **Bugfix** when starting from symptoms. Bugfix can reuse a current diagnosis with supporting evidence. Feature can draft specifications on its own. For independent verification, install **Review** alongside **Bugfix** or **Feature**.
 
 Feature checkpoints and repository reviews require Python 3.9 or later. Repository reviews also require Git.
 
@@ -49,11 +50,12 @@ Try the example for your plugin. Select the plugin name for the full guide.
 
 | Plugin guide | Example prompt | What to expect |
 | --- | --- | --- |
-| [Foundry](plugins/foundry/README.md) | `$foundry:foundry-route Which skill can explain why one retry creates two posts?` | Foundry recommends `bugfix:bugfix-investigate` and leaves your project untouched. |
+| [Foundry](plugins/foundry/README.md) | `$foundry:foundry-route Which skill can explain why one retry creates two posts?` | Foundry recommends `investigate:investigate-cause` and leaves your project untouched. |
 | [Issue](plugins/issue/README.md) | `$issue:issue-create Draft a bug report. One retry after a timeout creates two posts. Expect one on retry and two for deliberate submissions.` | A Markdown draft in chat with both checks. The tracker stays unchanged. |
 | [PRD](plugins/prd/README.md) | `$prd:prd-reviewer Review only the text in docs/prd.md. What is missing or ambiguous?` | A local summary in `review-report.md` with links to the supporting reports. |
 | [Review](plugins/review/README.md) | `$review:review-workflow Check my uncommitted changes for regressions.` | Findings and supporting evidence. Your files stay untouched. |
-| [Bugfix](plugins/bugfix/README.md) | `$bugfix:bugfix-investigate Why does the CSV importer reject a blank quantity? Stop after diagnosis.` | A cause with evidence or the missing check needed to confirm it. |
+| [Investigate](plugins/investigate/README.md) | `$investigate:investigate-cause Why does the CSV importer reject a blank quantity?` | A diagnosis with evidence or the missing check needed to confirm it. |
+| [Bugfix](plugins/bugfix/README.md) | `$bugfix:bugfix-workflow The importer rejects blank quantities. They should default to 1. Keep explicit zeros unchanged. Does this project need a fix? Stop before editing.` | A repair decision, scope and checks, or the evidence still needed. |
 | [Feature](plugins/feature/README.md) | `$feature:feature-product Specify how tapping a recent search should submit exactly one request. Flag open decisions.` | A behavior specification you can review before implementation. |
 
 The Foundry and Issue examples work with the sample text alone. For the other examples, adapt paths and behavior to your project. For sensitive material, specify the permitted sources and a private output directory outside the repository. See [privacy and access](plugins/prd/README.md#privacy-and-access).

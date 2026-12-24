@@ -6,7 +6,7 @@ Send the following request and the actual materials to `review:review-workflow`.
 
 ## Before Review freezes the scope
 
-Give Review the original request and amendments, criterion IDs and sources, preserved starting state, current candidate, cumulative diff, investigation, implementation report, all implementers and any previous round and correction. Identify which results require observation. Preserve the original source and unresolved IDs across rounds. Distinguish the repair from earlier user edits even when both touch one file.
+Give Review the original request and amendments, criterion IDs and sources, preserved starting state, current candidate, cumulative diff, Bugfix assessment and causal evidence, implementation report, all implementers and any previous round and correction. Identify which results require observation. Preserve the original source and unresolved IDs across rounds. Distinguish the repair from earlier user edits even when both touch one file.
 
 For a local round, Review manages the target, routing, evidence and publication. Its scope options for the request include this argument pattern. Substitute the actual lists, repeat `--source` and `--by` as needed, and include the previous sealed round with `--prior` on follow-up.
 

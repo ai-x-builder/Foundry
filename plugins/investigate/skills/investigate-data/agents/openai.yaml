@@ -1,0 +1,4 @@
+interface:
+  display_name: "Investigate Data"
+  short_description: "Measure trends, compare groups and check data quality"
+  default_prompt: "Use $investigate:investigate-data to quantify the comparison. Show the metric definition, counts, calculation and any limits on interpretation."

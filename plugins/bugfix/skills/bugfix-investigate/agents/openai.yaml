@@ -1,4 +1,0 @@
-interface:
-  display_name: "Bugfix Investigate"
-  short_description: "Reproduce a failure and establish its cause and scope"
-  default_prompt: "Use $bugfix:bugfix-investigate to trace this failure. Report the evidence, likely scope of a fix and how to verify it. Stop before editing."

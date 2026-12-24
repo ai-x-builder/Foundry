@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "investigate",
+  "version": "0.1.0",
+  "description": "Find out why something happened, trace how a system works or measure what changed. Report the evidence and what remains uncertain.",
+  "author": {
+    "name": "ai.x.builder"
+  },
+  "repository": "https://github.com/ai-x-builder/Foundry",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Investigate",
+        "shortDescription": "Trace causes, explain systems and analyze data",
+        "developerName": "ai.x.builder",
+        "category": "Developer Tools"
+      }
+    }
+  }
+}

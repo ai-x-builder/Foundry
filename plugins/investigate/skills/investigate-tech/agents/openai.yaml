@@ -1,0 +1,4 @@
+interface:
+  display_name: "Investigate Technology"
+  short_description: "Trace how a system works or assess technical options"
+  default_prompt: "Use $investigate:investigate-tech to explain how this works and what the technical constraints are. Distinguish verified behavior from assumptions. Stop before implementation."

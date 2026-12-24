@@ -1,7 +1,7 @@
 {
   "name": "bugfix",
-  "version": "0.2.1",
-  "description": "Investigate failures and fix confirmed causes. Verify repairs with Foundry Review, risk-based specialist checks and a second independent assessment.",
+  "version": "0.3.0",
+  "description": "Assess repair scope or fix a confirmed defect. Use Investigate for missing causal evidence and Review for independent verification with a second assessment.",
   "author": {
     "name": "ai.x.builder"
   },

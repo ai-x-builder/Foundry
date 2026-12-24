@@ -10,7 +10,7 @@
     {
       "name": "foundry",
       "source": "./plugins/foundry",
-      "description": "Choose and run the Foundry skill that fits a request about issues, requirements, bugs, features or reviews. Ask which skill to use for a recommendation alone."
+      "description": "Choose and run the Foundry skill that fits an investigation, ticket, requirements review, fix, feature or change review. Ask which skill to use for a recommendation alone."
     },
     {
       "name": "prd",
@@ -23,9 +23,14 @@
       "description": "Review local changes, check delivery against original requirements, verify fixes, or focus on code, interfaces, tests, error handling, user experience (UX) or documentation."
     },
     {
+      "name": "investigate",
+      "source": "./plugins/investigate",
+      "description": "Find out why something happened, trace how a system works or measure what changed. Report the evidence and what remains uncertain."
+    },
+    {
       "name": "bugfix",
       "source": "./plugins/bugfix",
-      "description": "Investigate failures and fix confirmed causes. Verify repairs with Foundry Review, risk-based specialist checks and a second independent assessment."
+      "description": "Assess repair scope or fix a confirmed defect. Use Investigate for missing causal evidence and Review for independent verification with a second assessment."
     },
     {
       "name": "feature",

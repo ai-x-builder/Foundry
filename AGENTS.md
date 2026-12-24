@@ -64,6 +64,6 @@ Update the owning guide, examples and tests for behavior changes. Run applicable
 
 [Installation checks](tools/installed_checks.py) use disposable profiles, local loopback endpoints and packaged files. They cannot establish model judgment or reviewer independence.
 
-For intent or stopping points, replay relevant [Foundry](tests/foundry/cases.md), [Issue](tests/issue/cases.md) or [Feature](tests/feature/cases.md) scenarios in a disposable workspace. If none fits, give two fresh conversations the same synthetic input with different requests. Compare skill selection, sources read, files written, result and stopping point.
+For intent or stopping points, replay relevant [Foundry](tests/foundry/cases.md), [Investigate](tests/investigate/cases.md), [Issue](tests/issue/cases.md) or [Feature](tests/feature/cases.md) scenarios in a disposable workspace. If none fits, give two fresh conversations the same synthetic input with different requests. Compare skill selection, sources read, files written, result and stopping point.
 
 Review the final diff. Report changes, checks run and remaining gaps.

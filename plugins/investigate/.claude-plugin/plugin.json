@@ -1,0 +1,10 @@
+{
+  "name": "investigate",
+  "version": "0.1.0",
+  "description": "Find out why something happened, trace how a system works or measure what changed. Report the evidence and what remains uncertain.",
+  "author": {
+    "name": "ai.x.builder"
+  },
+  "repository": "https://github.com/ai-x-builder/Foundry",
+  "license": "MIT"
+}

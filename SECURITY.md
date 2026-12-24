@@ -27,6 +27,7 @@ Source limits, approvals, destinations and stopping points apply across handoffs
 
 - [Foundry](plugins/foundry/skills/foundry-route/SKILL.md) uses its packaged index to select a skill. A recommendation alone grants no project access. Execution requires a compatible entry registered by the host and stays within the original task.
 - [Issue](plugins/issue/references/issue-contract.md) leaves live tickets unchanged. A readiness decision cannot authorize execution.
+- [Investigate](plugins/investigate/references/evidence.md) limits live access to authorized reads and isolates probes that may write. Its findings can inform a repair decision without granting permission to edit.
 - [PRD](plugins/prd/README.md#privacy-and-access) respects document-only limits. CEO review uses only supplied materials. Checking an actual event requires a specific request and either supplied records or authorization for a scoped read.
 - [Review](plugins/review/references/scope.md#read-only-inspection) keeps the target and Git state read-only. It uses the guarded Git helper from the loaded installation. Project commands run only in an authorized, verified disposable copy.
 - Implementation requires authorization. [Bugfix](plugins/bugfix/skills/bugfix-workflow/SKILL.md) also requires a confirmed cause. [Feature](plugins/feature/references/handoff.md) requires current specifications and applicable approvals. Committing, pushing, opening a pull request, merging and publishing each require authorization.

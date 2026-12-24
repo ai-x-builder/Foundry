@@ -5,7 +5,7 @@ description: "Independently review a bug fix or follow-up repair against the ori
 
 # Independently verify a fix
 
-Read the original request, approvals, latest valid investigation, implementation report, cumulative diff from the task baseline and exact candidate. On follow-up, also read the prior findings, dispositions and actual corrections. Verify the full implementer list across all rounds. If you participated in a fix, return the assignment for independent review. If independence cannot be established, disclose the gap and withhold a pass.
+Read the original request, approvals, latest valid Bugfix assessment and causal evidence, implementation report, cumulative diff from the task baseline and exact candidate. On follow-up, also read the prior findings, dispositions and actual corrections. Verify the full implementer list across all rounds. If you participated in a fix, return the assignment for independent review. If independence cannot be established, disclose the gap and withhold a pass.
 
 Keep the target read-only and preserve user edits. Use isolated copies or disposable test resources for probes with side effects. Respect the user's access limits and requested language. Run the [review preflight](../bugfix-workflow/references/preflight.md#check-the-review-path) even when invoked directly. Recheck it before dispatch against the actual target.
 
@@ -19,7 +19,7 @@ Keep the target read-only and preserve user edits. Use isolated copies or dispos
 
 Use the [review handoff](references/review-handoff.md) on every round. Invoke the public `review:review-workflow` skill for **quality and acceptance with a second independent assessment** (`--independent-acceptance`). If the host lists skills without a direct invocation tool, follow that registered entry. If unavailable, report the checks you completed, identify the missing capability of `review@foundry` and withhold a pass. Never substitute a similarly named personal skill or assume an installation path.
 
-1. Supply the exact target, baseline, cumulative changes, candidate, all implementers, original sources and approvals, stable acceptance IDs, investigation, implementation report and independent observations. Separate earlier user edits from the repair. A diff against HEAD alone can misrepresent a dirty starting point. Disclose any missing comparison.
+1. Send the [review inputs](references/review-handoff.md#before-review-freezes-the-scope) with the exact target, approvals and your independent observations. Separate earlier user edits from the repair. A diff against HEAD alone can misrepresent a dirty starting point. Disclose any missing comparison.
 2. Ask Review to route by risk, including the failure path, regression coverage and UX for affected user interactions. Keep ordinary findings separate from acceptance. Ask for `unmet` coverage on confirmed failures of the cause, reproduction or other requirements and `unverified` on missing proof. Neither can be voted away.
 3. The Bugfix reviewer may lead Review. The lead checks every criterion. A separate assessor checks them all independently of the lead, Bugfix reviewer, implementers and domain specialists. Give the assessor the originals and candidate without sharing other reviewers' preliminary conclusions. Require fresh assessments on every follow-up.
 4. Have Review seal and verify its local round. Preserve any upstream frozen assignment and return missing roles or mismatches to its owner. For follow-ups pass the prior evidence directory, full review, unresolved IDs and correction diff. Recheck every old blocker and dispute with fresh evidence.
@@ -38,4 +38,6 @@ Apply the [pass criteria](references/review-handoff.md#verify-the-decision) to t
 | `needs_evidence` | Identify each missing observation and the smallest way to obtain it. |
 | `blocked` | Name the blocking decision, permission or prerequisite and what would unblock the review. |
 
-For every verdict, report actionable corrections alongside evidence gaps and pending decisions. Return the report and available evidence only. [`bugfix:bugfix-workflow`](../bugfix-workflow/SKILL.md) owns reinvestigation, repairs, the budget and delivery. When invoked directly, include the original basis and investigation and implementation reports or their locations for follow-up.
+For every verdict, report actionable corrections alongside evidence gaps and pending decisions. Return the report and available evidence only. [`bugfix:bugfix-workflow`](../bugfix-workflow/SKILL.md) owns reinvestigation, repairs, the budget and delivery.
+
+When invoked directly, include the original request, amendments and approvals, the Bugfix assessment, the causal evidence and the implementation report, or give a location for each. Identify any missing material so the next reviewer can recover the repair boundary and checks for the same candidate.

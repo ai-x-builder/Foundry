@@ -1,7 +1,7 @@
 {
   "name": "foundry",
-  "version": "0.2.0",
-  "description": "Choose and run the Foundry skill that fits a request about issues, requirements, bugs, features or reviews. Ask which skill to use for a recommendation alone.",
+  "version": "0.3.0",
+  "description": "Choose and run the Foundry skill that fits an investigation, ticket, requirements review, fix, feature or change review. Ask which skill to use for a recommendation alone.",
   "author": {
     "name": "ai.x.builder"
   },

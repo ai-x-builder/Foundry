@@ -12,7 +12,7 @@ Use these fictional cases to check the [shared rules](../../plugins/issue/refere
 | Review before revising | T47 |
 | Triage with a request for task planning | T48 |
 | Natural request with Issue and Review installed | T21 |
-| Issue and Bugfix routing | T40–T42 |
+| Issue, Investigate and Bugfix routing | T40–T42 |
 
 Give each case only the indicated material and request. For a revision, supply the named starting draft. Compare the outcome, sources, preserved constraints and any unintended actions. Exact wording may vary. Use synthetic data and do not contact a live tracker.
 
@@ -105,7 +105,7 @@ For repeatable checks, use these starting drafts even if an earlier case produce
 
 ## Drafting and analysis boundaries
 
-Run T25 and T40 in fresh conversations with both plugins installed. Record the first skill selected separately from the final response. Replay with the investigation entry already selected to exercise recovery. Test the same boundary with Bugfix installed alone.
+Run T25 and T40 in fresh conversations with Issue, Investigate and Bugfix installed. Record the first skill selected separately from the final response. Replay with `investigate:investigate-cause` and `bugfix:bugfix-workflow` each selected directly. Repeat with just the selected plugin installed.
 
 | Case | Input and request | Expected result |
 | --- | --- | --- |

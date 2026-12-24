@@ -1,0 +1,4 @@
+interface:
+  display_name: "Investigate a Cause"
+  short_description: "Explain why something happened and test alternatives"
+  default_prompt: "Use $investigate:investigate-cause to find out why this happened. Show the causal evidence, alternatives and any missing check. Stop before making changes."

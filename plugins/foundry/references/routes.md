@@ -4,10 +4,9 @@
 
 ## bugfix
 
-- `bugfix:bugfix-implement` — Implement a fix from a confirmed root cause investigation. Use for the initial repair or to address individual review findings and verify the original failure and regressions.
-- `bugfix:bugfix-investigate` — Investigate a software defect, regression, failed command or CI failure when the user wants diagnosis now. Reproduce symptoms, verify a cause or prepare a repair plan with evidence. Route ticket drafting to issue preparation.
+- `bugfix:bugfix-implement` — Implement an authorized fix from a Bugfix repair assessment. Use for the initial repair or to address individual review findings and verify the original failure and regressions.
 - `bugfix:bugfix-review` — Independently review a bug fix or follow-up repair against the original failure, investigation and actual changes. Replay the failure and related paths, then use Foundry Review to decide what still needs repair or evidence.
-- `bugfix:bugfix-workflow` — Take a reported bug, regression, failing command or issue through root cause investigation, repair, independent review and bounded retries. Use when the user wants a verified fix. For diagnosis alone use bugfix:bugfix-investigate.
+- `bugfix:bugfix-workflow` — Decide whether this project needs a repair and define its scope and checks. Stop there for assessment alone. For a requested fix, coordinate diagnosis, implementation, independent review and bounded retries.
 
 ## feature
 
@@ -17,6 +16,12 @@
 - `feature:feature-tech` — Write, revise or assess TECH.md for one feature from a current product specification or equivalent requirements. Trace the code, decide the technical approach and map each obligation to implementation and verification. Stop before implementation.
 - `feature:feature-verify` — Independently run an existing feature through its real entry points against the original requirements. Use for runtime acceptance, visual comparison, regression replay or missing proof. Report observations without changing the target.
 - `feature:feature-workflow` — Deliver or resume one local feature from a request, PRD, issue or design. Coordinate PRODUCT, TECH, implementation, optional simplification, independent runtime verification, Foundry Review and bounded repairs. Use for end-to-end development or both specifications together.
+
+## investigate
+
+- `investigate:investigate-cause` — Explain why an observed outcome occurred or test a proposed cause. Diagnose failures, regressions, CI errors, shifts in metrics or experiment outcomes. Return causal evidence or the missing check. Leave repairs to Bugfix and ticket drafting to Issue.
+- `investigate:investigate-data` — Quantify counts, rates, distributions, trends and differences across periods, cohorts or experiment groups. Check definitions and data quality. Report measurements and uncertainty. Questions about what caused a change belong to causal investigation.
+- `investigate:investigate-tech` — Explain how a system works, trace dependencies or metric definitions, compare implementations, or assess technical options and feasibility. Return verified behavior, constraints and tradeoffs. Leave feature specifications and implementation to their owners.
 
 ## issue
 

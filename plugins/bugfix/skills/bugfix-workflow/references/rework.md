@@ -16,3 +16,9 @@ Check the limit immediately before starting a new correction, even after replann
 For example, with one repair allowed, two findings fixed together use the one attempt. If a device check is then outstanding, obtain it on that candidate and review again. A pass still counts. Another necessary correction would exceed the limit.
 
 On every follow-up, provide the actual correction since the last review and the cumulative diff from the original starting point. Recheck the whole agreement and every open ID, including disputed items. Preserve earlier authors, findings, proof gaps and assessments across a new investigation or session. Never silently restart a broken history.
+
+## Trial changes
+
+Pause editing and preserve the trial diff. If the cause is in doubt, repeat the evidence handoff in [`bugfix:bugfix-workflow`](../SKILL.md#establish-the-cause) with the new findings. Supply an isolated copy of the actual starting state including user edits for comparison with the current candidate. A symptom disappearing on the candidate alone cannot establish the original cause. If only the approach failed, revisit the repair boundary.
+
+Preserve approvals, original criteria, open findings and the repair count. Identify superseded conclusions and account for every trial change before proceeding or stopping. Undo only your own safely separable changes that have lost their justification. If missing baseline evidence affects attribution or edits cannot be separated safely, leave the work intact and report **blocked** with the specific differences. Include all retained fixes in the cumulative diff and review.

@@ -2,22 +2,26 @@
 
 ## Responsibilities
 
-Call any plugin directly or ask Foundry to choose one skill. The diagram shows the available destinations and the calls those plugins can make. The dotted path applies to ticket drafting when Issue is available.
+Call any plugin directly or ask Foundry to choose one skill. Dotted paths show optional handoffs when the destination is available.
 
 ```mermaid
 flowchart LR
     PRD["PRD · requirements and investment reviews"]
     Issue["Issue · drafts and readiness"]
-    Bugfix["Bugfix · diagnosis and repair"]
+    Investigate["Investigate · causes, systems and data"]
+    Bugfix["Bugfix · repair assessment and fixes"]
     Feature["Feature · one local outcome"]
     Review["Review · quality and acceptance"]
     Foundry["Foundry · choose one destination"]
     Foundry --> PRD
     Foundry --> Issue
+    Foundry --> Investigate
     Foundry --> Bugfix
     Foundry --> Feature
     Foundry --> Review
-    Bugfix -.->|Draft request when available| Issue
+    Investigate -.->|Ticket draft| Issue
+    Bugfix -.->|Ticket draft| Issue
+    Bugfix -->|When the cause needs investigation| Investigate
     Bugfix -->|Independent fix review| Review
     Feature -->|Independent change review| Review
 ```
@@ -72,11 +76,21 @@ The lead consolidates findings by cause. Three independent reviewers challenge e
 | [Review round already frozen by a caller](../plugins/review/skills/review-workflow/references/re-review.md#caller-owned-rounds) | The caller supplies the scope, assignments and IDs and issues the final receipt. | Review returns evidence and a preview. Missing assignments go back to the caller. |
 | [Inline review](../plugins/review/README.md#quick-start) for chat-only requests, excerpts or unavailable scripts | The reviewer describes the scope and limitations in the reply. | Findings and gaps in the conversation, without a seal or specialist receipt. |
 
+## How Investigate answers a question
+
+Foundry selects one investigation by the requested conclusion. For a dashboard that shows fewer successful retries, [`investigate:investigate-data`](../plugins/investigate/skills/investigate-data/SKILL.md) measures the change, [`investigate:investigate-tech`](../plugins/investigate/skills/investigate-tech/SKILL.md) traces the counting rule and [`investigate:investigate-cause`](../plugins/investigate/skills/investigate-cause/SKILL.md) tests why performance changed. Each can use the relevant code, logs and measurements within the [source limits](../plugins/investigate/references/evidence.md). A request to draft a ticket for someone else ends with Issue preparation.
+
+Each skill returns [findings and evidence](../plugins/investigate/references/report.md) in chat unless asked to save them. Only the causal investigation gives a verdict on a causal claim. For example, a provider outage can be `confirmed`. A `refuted` hypothesis about the retry policy can still leave the cause `inconclusive`. The caller retains any decision about changing the project.
+
 ## How Bugfix works today
 
-[`bugfix:bugfix-workflow`](../plugins/bugfix/skills/bugfix-workflow/SKILL.md) gives diagnosis to [`bugfix:bugfix-investigate`](../plugins/bugfix/skills/bugfix-investigate/SKILL.md). The investigator recognizes drafting requests before inspecting a project. For diagnosis, a `rooted` result defines the repair boundary for `bugfix:bugfix-implement`. A refuted premise ends the investigation. An inconclusive result identifies the missing check or decision.
+[`bugfix:bugfix-workflow`](../plugins/bugfix/skills/bugfix-workflow/SKILL.md) owns the local repair decision. It checks existing evidence against the original requirements and target version. When a causal question remains, the workflow calls `investigate:investigate-cause` directly with the unresolved question, baseline, prior evidence and access limits. If the required investigation cannot run, Bugfix reports the missing capability and evidence and stops before repair.
 
-The [preflight](../plugins/bugfix/skills/bugfix-workflow/references/preflight.md) checks the baseline and available capabilities before editing and again before review. The fix reviewer uses `bugfix:bugfix-review` to replay the failure and check related paths before the [Review handoff](../plugins/bugfix/skills/bugfix-review/references/review-handoff.md). The fix reviewer can lead Review.
+Bugfix compares the findings with the project's obligations. For example, if the client handled a confirmed outage exactly as required, Bugfix can return `refuted` for the local defect. Insufficient evidence or an unresolved scope decision gives `inconclusive`. A `rooted` assessment identifies the necessary local change, its boundary and checks. A request for assessment alone ends here, before implementation or review.
+
+For a requested fix, the [preflight](../plugins/bugfix/skills/bugfix-workflow/references/preflight.md) checks the baseline and available capabilities before editing and again before review. With a `rooted` assessment and authorization, `bugfix:bugfix-implement` chooses the approach within that boundary, makes the change and runs local checks. The independent fix reviewer uses `bugfix:bugfix-review` to replay the failure and check related paths before the [Review handoff](../plugins/bugfix/skills/bugfix-review/references/review-handoff.md). The fix reviewer can lead Review.
+
+When called directly, [`bugfix:bugfix-review`](../plugins/bugfix/skills/bugfix-review/SKILL.md#return-the-decision) returns the materials or their locations so the next reviewer can check the repair against the same evidence and scope.
 
 ## Engineering issue preparation
 

@@ -135,61 +135,34 @@ def profile(tmp):
             "GIT_CONFIG_GLOBAL": os.devnull}
 
 
-def check_foundry_only(tmp, market):
-    """The router and its skill index must load without any destination plugins."""
+def check_standalone(tmp, market, name, roles, references=()):
+    """Load the prompts and their packaged references with no other plugins installed."""
+    tmp = tmp / f"{name}-only"
     env = profile(tmp)
     plugin(env, tmp, "marketplace", "add", str(ROOT))
-    plugin_id = f"foundry@{market}"
+    plugin_id = f"{name}@{market}"
     package = Path(plugin(env, tmp, "add", plugin_id)["installedPath"]).resolve()
     if not package.is_relative_to(Path(env["HOME"])):
-        raise RuntimeError(f"Foundry installation outside disposable profile: {package}")
+        raise RuntimeError(f"{name} installation outside disposable profile: {package}")
     loaded = verify_loaded(env, tmp, market, {
-        "foundry:foundry-route": (plugin_id, package / "skills/foundry-route/SKILL.md")
+        f"{name}:{name}-{role}": (plugin_id, package / f"skills/{name}-{role}/SKILL.md")
+        for role in roles
     })
-    index = (package / "references/routes.md").resolve()
-    if not index.is_relative_to(package) or not index.read_text(encoding="utf-8").strip():
-        raise RuntimeError(f"Invalid installed Foundry index: {index}")
-    verify_package_files(ROOT / "plugins/foundry", package)
+    for reference in references:
+        path = (package / "references" / reference).resolve()
+        if not path.is_relative_to(package) or not path.read_text(encoding="utf-8").strip():
+            raise RuntimeError(f"Invalid installed {name} reference: {path}")
+    verify_package_files(ROOT / "plugins" / name, package)
     verify_invocations(env, tmp, loaded)
-
-
-def check_bugfix_only(tmp, market):
-    """Investigation and implementation must load without a Review installation."""
-    env = profile(tmp)
-    plugin(env, tmp, "marketplace", "add", str(ROOT))
-    plugin_id = f"bugfix@{market}"
-    package = Path(plugin(env, tmp, "add", plugin_id)["installedPath"]).resolve()
-    if not package.is_relative_to(Path(env["HOME"])):
-        raise RuntimeError(f"Bugfix installation outside disposable profile: {package}")
-    loaded = verify_loaded(env, tmp, market, {
-        f"bugfix:bugfix-{role}": (plugin_id, package / f"skills/bugfix-{role}/SKILL.md")
-        for role in ("workflow", "investigate", "implement", "review")
-    })
-    verify_invocations(env, tmp, [s for s in loaded if s["name"] in
-                                  ("bugfix:bugfix-investigate", "bugfix:bugfix-implement")])
 
 
 def check_issue_only(tmp, market):
     """Verify the Issue prompts and their references with only Issue installed."""
-    env = profile(tmp)
-    plugin(env, tmp, "marketplace", "add", str(ROOT))
-    plugin_id = f"issue@{market}"
-    package = Path(plugin(env, tmp, "add", plugin_id)["installedPath"]).resolve()
-    if not package.is_relative_to(Path(env["HOME"])):
-        raise RuntimeError(f"Issue installation outside disposable profile: {package}")
-    loaded = verify_loaded(env, tmp, market, {
-        f"issue:{name}": (plugin_id, package / f"skills/{name}/SKILL.md")
-        for name in ("issue-create", "issue-triage", "issue-review")
-    })
     reports = ("bug-report", "feature-request", "investigation-request", "review-request")
     references = ["issue-contract.md", "issue-types.md"]
     for folder in ("reports", "templates"):
         references.extend(f"{folder}/{name}.md" for name in reports)
-    for reference in references:
-        path = (package / "references" / reference).resolve()
-        if not path.is_relative_to(package) or not path.read_text(encoding="utf-8").strip():
-            raise RuntimeError(f"Invalid installed Issue reference: {path}")
-    verify_invocations(env, tmp, loaded)
+    check_standalone(tmp, market, "issue", ("create", "triage", "review"), references)
 
 
 def check_feature_only(tmp, market):
@@ -214,9 +187,11 @@ def check(tmp):
     home = Path(env["HOME"])
     catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_bytes())
     market = catalog["name"]
-    check_foundry_only(tmp / "foundry-only", market)
-    check_bugfix_only(tmp / "bugfix-only", market)
-    check_issue_only(tmp / "issue-only", market)
+    check_standalone(tmp, market, "foundry", ("route",), ("routes.md",))
+    check_standalone(tmp, market, "investigate", ("cause", "tech", "data"),
+                     ("evidence.md", "report.md"))
+    check_standalone(tmp, market, "bugfix", ("workflow", "implement", "review"))
+    check_issue_only(tmp, market)
     check_feature_only(tmp / "feature-only", market)
     registered = plugin(env, tmp, "marketplace", "add", str(ROOT))
     if registered["marketplaceName"] != market:
