@@ -6,7 +6,8 @@ from pathlib import Path
 from skill_references import ENTRIES, PLUGINS, PLUGIN_NAMES, ROOT, SKILL_NAMES, skill_ids
 
 WORKFLOW = ROOT / "docs/workflow.md"
-CLIENT = re.compile(r"\b(?:codex|claude|openai|anthropic|skill tool)\b|\.agents/(?:plugins|skills)/", re.I)
+CLIENT = re.compile(r"\b(?:codex|claude|openai|anthropic|antigravity|agy|skill tool)\b"
+                    r"|\.agents/(?:plugins|skills)(?:/|\.json)", re.I)
 
 
 def problems(page, line):
@@ -59,7 +60,8 @@ class SkillNeutrality(unittest.TestCase):
         page = ENTRIES["review:review-workflow"]
         for text in (
             "Use `$review:review-code`", "/review:review-code", "@Review", "In Codex",
-            "In Claude Code", "Use the Skill tool", "Use `prd-reviewer`", "Use review-code.",
+            "In Claude Code", "In Antigravity", "agy plugin list", ".agents/plugins.json", "/issue-create",
+            "Use the Skill tool", "Use `prd-reviewer`", "Use review-code.",
             "Hand off to `prd-reviewer`", "review:unknown", "wrong:review-code", "`unknown:missing`",
             "[code](../review-code/SKILL.md)",
             "[`review:review-code`](../review-tests/SKILL.md)",

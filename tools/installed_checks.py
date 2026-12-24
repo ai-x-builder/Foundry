@@ -1,4 +1,4 @@
-"""Checks shared by the Codex and Claude Code installation tests."""
+"""Checks shared by the client installation tests."""
 import subprocess
 import sys
 from pathlib import Path

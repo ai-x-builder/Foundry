@@ -4,14 +4,15 @@ Use Investigate to explain an outcome, understand a system or measure a change. 
 
 ## Install
 
-[Register the Foundry marketplace](../../README.md#1-register-the-marketplace) once, then install Investigate on its own.
+Investigate works on its own. In Codex and Claude Code, [register the Foundry marketplace](../../README.md#1-register-the-marketplace) once. For [Antigravity](../../README.md#antigravity), run the install command from the Foundry repository root.
 
 | Client | Install | Check |
 | --- | --- | --- |
 | Codex | `codex plugin add investigate@foundry` | `codex plugin list -m foundry` |
 | Claude Code | `claude plugin install investigate@foundry` | `claude plugin list --json` |
+| Antigravity | `agy plugin install ./plugins/investigate` | `agy plugin list --json` |
 
-Check that `investigate@foundry` is enabled at version `0.1.0`. Start a new session after [installation or updates](../../README.md#updates-and-troubleshooting). For Claude Code replace the leading `$` with `/` in the examples.
+Check that `investigate@foundry` is enabled at version `0.1.0` (`investigate` in Antigravity). Start a new session after [installation or updates](../../README.md#updates-and-troubleshooting). In Claude Code, replace the leading `$` with `/` in the examples. In Antigravity, use the skill name alone, such as `/investigate-data`.
 
 ## Choose a question
 

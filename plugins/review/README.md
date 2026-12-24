@@ -26,6 +26,10 @@ codex plugin list -m foundry
 
 Check that `review@foundry` is installed and enabled at version `0.2.2`. Start a new conversation in the project you want to review.
 
+### Antigravity
+
+From the Foundry repository root, run `agy plugin install ./plugins/review`. Start a new [Antigravity](../../README.md#antigravity) session in your project and try `/review-workflow Check my uncommitted changes.` Repository reviews need Python 3.9 or later and Git.
+
 ## Upgrading
 
 In Claude Code, refresh the marketplace with `claude plugin marketplace update foundry` or update your local checkout. Run `claude plugin update review@foundry` and restart Claude Code. The numbered steps below apply to Codex.

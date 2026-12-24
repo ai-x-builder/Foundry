@@ -1,0 +1,45 @@
+name: Antigravity integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  install:
+    name: Antigravity plugin installation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install Antigravity CLI
+        env:
+          AGY_URL: https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/linux-x64/cli_linux_x64.tar.gz
+          AGY_SHA512: ec5844c3130cd78b9ccdb10ec9bf6f6ec960933b4cc3efe7c23c6a80b4635591d2a4b3cc9d8e25c5afe0b60adddca3452cbea67112bade42f09240ad5e1d3272
+        run: |
+          bin_dir=$(mktemp -d "$RUNNER_TEMP/agy.XXXXXXXX")
+          cd "$bin_dir"
+          curl --fail --silent --show-error --retry 2 --max-time 120 --output cli.tar.gz "$AGY_URL"
+          echo "$AGY_SHA512  cli.tar.gz" | sha512sum --check
+          tar -xzf cli.tar.gz antigravity
+          mv antigravity agy
+          ./agy --version
+          echo "$PWD" >> "$GITHUB_PATH"
+
+      - name: Verify plugin installation and skill loading
+        run: python3 -Bu tools/test_antigravity_install.py

@@ -23,6 +23,10 @@ codex plugin list -m foundry
 
 If you already registered Foundry, skip the first command. For unpublished changes, register the repository root with `codex plugin marketplace add "$PWD"` instead of the GitHub source. Check for `feature@foundry` version `0.2.0` and start a new conversation. The [checkpoint CLI](skills/feature-workflow/references/checkpoint.md) needs Python 3.9 or later. Repository reviews also need Git.
 
+### Antigravity
+
+From the Foundry repository root, run `agy plugin install ./plugins/feature`. For full delivery, also run `agy plugin install ./plugins/review`. Start a new [Antigravity](../../README.md#antigravity) session in your project and try `/feature-product Draft a product specification for tap-to-search.`
+
 ## Choose a skill
 
 Select **Feature** with `@` and describe your goal or choose an explicit stage. Use the workflow for an end-to-end change, to resume existing work or to request both specifications together.

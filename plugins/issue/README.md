@@ -21,6 +21,10 @@ codex plugin list -m foundry
 
 Check for `issue@foundry` version `0.3.0`, installed and enabled. Start a new conversation to use all three skills. If any are missing, verify the source with `codex plugin marketplace list`.
 
+### Antigravity
+
+From the Foundry repository root, run `agy plugin install ./plugins/issue`. Start a new [Antigravity](../../README.md#antigravity) session in your project and try `/issue-create Draft a bug report about duplicate posts after a retry.`
+
 ### Upgrading from 0.2.x
 
 After [updating Issue](../../README.md#updates-and-troubleshooting), change any saved prompts that use the two retired skills.

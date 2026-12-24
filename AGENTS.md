@@ -10,7 +10,7 @@ Keep each rule in one place and link to it elsewhere. Before editing, check the 
 | Skill behavior, usage or troubleshooting | The plugin's README, its `SKILL.md` entries and linked references. The guide covers every skill, its example and its result. |
 | Handoffs, saved records or decision ownership | [Workflow guide](docs/workflow.md) and the participating skills. Keep [planned coordination](docs/workflow.md#planned-workflow) separate from current behavior. |
 | Permissions, user files, private data or delivery evidence | [Security policy](SECURITY.md#security-invariants) |
-| Packages, catalogs or releases | [Marketplace maintenance](#maintaining-both-marketplaces) below |
+| Packages, catalogs or releases | [Marketplace maintenance](#maintaining-the-marketplaces) below |
 
 ## Product principles
 
@@ -30,11 +30,11 @@ Keep each rule in one place and link to it elsewhere. Before editing, check the 
 
 Use a plugin for an independently installable capability, a skill for one result and a workflow to coordinate stages. Share guidance in package-local `references/`. Put repeatable checks in tested `scripts/` and leave interpretation to reviewers. Resolve all runtime resources from the installed package.
 
-Both clients load `plugins/<name>/skills/<skill>/SKILL.md`. Keep shared instructions, references and the workflow guide client-neutral. Use unprefixed `plugin:skill` IDs. Link a sibling by its full ID and relative `SKILL.md` path. Across packages, use public IDs and documented outputs. Keep client syntax in READMEs and metadata such as `agents/openai.yaml`.
+All three clients load `plugins/<name>/skills/<skill>/SKILL.md`. Keep shared instructions, references and the workflow guide client-neutral. Use unprefixed `plugin:skill` IDs. Link a sibling by its full ID and relative `SKILL.md` path. Across packages, use public IDs and documented outputs. Keep client syntax in READMEs and metadata such as `agents/openai.yaml`.
 
-## Maintaining both marketplaces
+## Maintaining the marketplaces
 
-The [generator](tools/sync_claude_manifests.py) writes the [Claude Code catalog](.claude-plugin/marketplace.json) and `plugins/<name>/.claude-plugin/plugin.json` for packages with at least one `skills/*/SKILL.md`. Edit the sources below.
+The [Claude Code generator](tools/sync_claude_manifests.py) writes the [Claude Code catalog](.claude-plugin/marketplace.json) and `plugins/<name>/.claude-plugin/plugin.json` for packages with at least one `skills/*/SKILL.md`. The [Antigravity generator](tools/sync_antigravity.py) lists available skill packages in the [workspace discovery manifest](.agents/plugins.json). Edit the sources below.
 
 | Field | Where to edit |
 | --- | --- |
@@ -42,7 +42,7 @@ The [generator](tools/sync_claude_manifests.py) writes the [Claude Code catalog]
 | Plugin identity | Align catalog name and `source.path`, package directory and `plugin.json` name. |
 | Codex category | Update both the catalog entry and `extensions.com.openai.interface.category` in the plugin manifest. |
 | Plugin version, description, author, repository and license | `plugins/<name>/plugin.json` |
-| Claude Code marketplace `owner.name` and `metadata.description` | The generator itself |
+| Claude Code marketplace `owner.name` and `metadata.description` | The Claude Code generator |
 
 On release, bump the plugin version and update its guide. Run `make sync-claude` after metadata changes or when adding the first or removing the last skill. Inspect and include the generated changes.
 
@@ -52,6 +52,20 @@ The [Foundry skill index](plugins/foundry/references/routes.md) comes from the o
 
 The first closing `---` ends the skill header even with trailing spaces or tabs. If a plugin's `skills/` directory is missing or a skill directory cannot be read, both commands exit with code 2 and preserve the index. Restore the directory or its permissions before retrying. An empty `skills/` directory is valid.
 
+### Antigravity discovery and distribution
+
+After changing availability, package membership or the first or last skill in a package, run `make sync-antigravity`. Include the generated file and verify it with `python3 -B tools/sync_antigravity.py --check`. For everyday use, follow the [local install instructions](README.md#antigravity).
+
+To prepare a hosted catalog, use a clean checkout with all release files tracked by Git. Replace the example URL with the HTTPS directory where the ZIPs will be hosted.
+
+```sh
+make package-antigravity ANTIGRAVITY_BASE_URL=https://downloads.example.org/foundry/v1
+```
+
+The build writes `dist/antigravity/marketplace.json` and one ZIP per plugin using working tree contents at tracked paths. Each entry includes the plugin version, download URL and SHA-256 of the exact ZIP. If the build reports obsolete archives, check those files before moving them out of the output directory. The command does not upload anything or list Foundry in Google's marketplace.
+
+After an authorized release, verify the hosted ZIPs with `agy plugin validate --strict dist/antigravity/marketplace.json`. For local verification before publication, `make test-antigravity` serves the same package format over loopback HTTPS with a temporary certificate.
+
 ## Verification
 
 Update the owning guide, examples and tests for behavior changes. Run applicable checks from the repository root with Python 3.9+ and Git.
@@ -60,7 +74,7 @@ Update the owning guide, examples and tests for behavior changes. Run applicable
 | --- | --- |
 | Documentation | Resolve links and anchors and check examples. For README changes run `python3 -B -m unittest discover -s tests/marketplace`. |
 | Package, script or workflow behavior | Add regression coverage and run `make check`. |
-| Shared skills or installation | Run `make test-codex test-claude` with both clients on PATH. This includes `make check`. |
+| Shared skills or installation | Run `make test-codex test-claude test-antigravity` with all three clients and OpenSSL on PATH. This includes `make check`. |
 
 [Installation checks](tools/installed_checks.py) use disposable profiles, local loopback endpoints and packaged files. They cannot establish model judgment or reviewer independence.
 

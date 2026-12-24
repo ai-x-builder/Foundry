@@ -4,17 +4,17 @@ Start with a failing command, an issue or a diagnosis. Bugfix checks whether thi
 
 ## Install
 
-[Register Foundry](../../README.md#1-register-the-marketplace) once. For a verified repair starting from symptoms, install all three plugins.
+In Codex and Claude Code, [register Foundry](../../README.md#1-register-the-marketplace) once. Run the [Antigravity](../../README.md#antigravity) commands from the Foundry repository root. For a verified repair starting from symptoms, install all three plugins.
 
-| Capability | Codex | Claude Code |
-| --- | --- | --- |
-| Assess and implement repairs | `codex plugin add bugfix@foundry` | `claude plugin install bugfix@foundry` |
-| Diagnose the cause | `codex plugin add investigate@foundry` | `claude plugin install investigate@foundry` |
-| Verify the repair independently | `codex plugin add review@foundry` | `claude plugin install review@foundry` |
+| Capability | Codex | Claude Code | Antigravity |
+| --- | --- | --- | --- |
+| Assess and implement repairs | `codex plugin add bugfix@foundry` | `claude plugin install bugfix@foundry` | `agy plugin install ./plugins/bugfix` |
+| Diagnose the cause | `codex plugin add investigate@foundry` | `claude plugin install investigate@foundry` | `agy plugin install ./plugins/investigate` |
+| Verify the repair independently | `codex plugin add review@foundry` | `claude plugin install review@foundry` | `agy plugin install ./plugins/review` |
 
-[Check your installation](../../README.md#3-check-your-installation) for `bugfix@foundry` version `0.3.0`. For independent verification, check that `review@foundry` exposes `$review:review-workflow` with independent acceptance. Review 0.2.2 includes the UX specialist for interface fixes. Repository reviews need Python 3.9 or later and Git.
+[Check your installation](../../README.md#3-check-your-installation) for `bugfix@foundry` version `0.3.0` (`bugfix` in Antigravity). For independent verification, check that Review exposes `review:review-workflow` with independent acceptance. Review 0.2.2 includes the UX specialist for interface fixes. Repository reviews need Python 3.9 or later and Git.
 
-Start a new session after [installation or updates](../../README.md#updates-and-troubleshooting). In Claude Code, replace the leading `$` with `/` in the examples below.
+Start a new session after [installation or updates](../../README.md#updates-and-troubleshooting). In Claude Code, replace the leading `$` with `/` in the examples below. In Antigravity, use the skill name alone, such as `/bugfix-workflow`.
 
 ## Choose where to start
 
@@ -34,7 +34,7 @@ For a repair, select **Bugfix** with `@` in Codex or use the workflow directly. 
 @Bugfix Importing a CSV with a blank quantity now raises an error. Blank quantities should use the default of 1. Keep explicit zeros unchanged. Reproduce this, fix it, add a regression test and get an independent review. Allow one repair round.
 ```
 
-To select a stage explicitly, begin with its full skill name. The shorter, unqualified names may refer to personal skills.
+In Codex and Claude Code, select a stage by its full skill name. The shorter, unqualified names may refer to personal skills.
 
 | Explicit skill | Example request | Result |
 | --- | --- | --- |

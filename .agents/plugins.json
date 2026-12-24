@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "path": "plugins",
+      "include_only": [
+        "foundry",
+        "prd",
+        "review",
+        "investigate",
+        "bugfix",
+        "feature",
+        "issue"
+      ]
+    }
+  ]
+}

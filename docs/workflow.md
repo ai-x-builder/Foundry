@@ -47,7 +47,7 @@ flowchart TD
     I --> J[Return its result or question]
 ```
 
-The [skill index](../plugins/foundry/references/routes.md) supports selection even when a plugin is absent. Execution depends on the host's registered entry and its current capabilities. See [index maintenance](../AGENTS.md#maintaining-both-marketplaces) and [routing cases](../tests/foundry/cases.md).
+The [skill index](../plugins/foundry/references/routes.md) supports selection even when a plugin is absent. Execution depends on the host's registered entry and its current capabilities. See [index maintenance](../AGENTS.md#maintaining-the-marketplaces) and [routing cases](../tests/foundry/cases.md).
 
 The selected plugin receives the original request, applicable sources and revisions, IDs, amendments, exclusions, prior decisions, output format and stopping point. [Authority and source limits](../SECURITY.md#authority-follows-the-task) apply throughout. The plugin owns its questions, approvals, evidence, follow-ups and any further handoffs. Foundry returns the result without adding an approval, checkpoint or delivery verdict.
 

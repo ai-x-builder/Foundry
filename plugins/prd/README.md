@@ -19,6 +19,10 @@ codex plugin list -m foundry
 
 Look for `prd@foundry` version `0.3.0` with status `installed, enabled`. Start a new Codex conversation after installing or updating.
 
+### Antigravity
+
+From the Foundry repository root, run `agy plugin install ./plugins/prd`. Start a new [Antigravity](../../README.md#antigravity) session in your project and try `/prd-reviewer Review docs/prd.md.`
+
 ## Quick Start
 
 In Codex, type `@` and select **PRD** from the plugin picker. Describe what you want to know and provide a file path, a link you can share, or the relevant text. Replace `docs/prd.md` with your own file.

@@ -4,18 +4,19 @@ Describe the result you want once. [`$foundry:foundry-route`](skills/foundry-rou
 
 ## Install
 
-[Register the marketplace](../../README.md#1-register-the-marketplace) once. The marketplace and this optional plugin are both named Foundry. Installing `foundry@foundry` gives you the router and its [skill index](references/routes.md). Install the plugins you want it to run separately.
+In Codex and Claude Code, [register the marketplace](../../README.md#1-register-the-marketplace) once. For [Antigravity](../../README.md#antigravity), run the commands from the Foundry repository root. The optional Foundry plugin gives you the router and its [skill index](references/routes.md). Install the plugins you want it to run separately.
 
 | Client | Install the router | Add Issue for the example below |
 | --- | --- | --- |
 | Codex | `codex plugin add foundry@foundry` | `codex plugin add issue@foundry` |
 | Claude Code | `claude plugin install foundry@foundry` | `claude plugin install issue@foundry` |
+| Antigravity | `agy plugin install ./plugins/foundry` | `agy plugin install ./plugins/issue` |
 
-Check for `foundry@foundry` version `0.3.0` using `codex plugin list -m foundry` or `claude plugin list --json`. Starting with 0.3, install Investigate for diagnosis, technical research and data analysis, even if you already have Bugfix. After [installing or updating](../../README.md#updates-and-troubleshooting), start a new session.
+[Check your installation](../../README.md#3-check-your-installation) for `foundry@foundry` version `0.3.0` (`foundry` in Antigravity). Starting with 0.3, install Investigate for diagnosis, technical research and data analysis, even if you already have Bugfix. After [installing or updating](../../README.md#updates-and-troubleshooting), start a new session.
 
 ## Try a task
 
-In Codex, select **Foundry** with `@` or use the full command. In Claude Code, use `/foundry:foundry-route` in place of `$foundry:foundry-route`.
+In Codex, select **Foundry** with `@` or use the full command. Replace `$foundry:foundry-route` with `/foundry:foundry-route` in Claude Code or `/foundry-route` in Antigravity.
 
 ```text
 $foundry:foundry-route Draft a ticket asking someone to find out why

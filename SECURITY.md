@@ -1,6 +1,6 @@
 # Foundry security policy
 
-This policy covers the [marketplaces and packages](AGENTS.md#maintaining-both-marketplaces), local tools and [CI workflows](.github/workflows/). It defines what to protect and how to evaluate a finding. It grants no permission to access data, run code or disclose findings.
+This policy covers the [marketplaces and packages](AGENTS.md#maintaining-the-marketplaces), local tools and [CI workflows](.github/workflows/). It defines what to protect and how to evaluate a finding. It grants no permission to access data, run code or disclose findings.
 
 ## Reporting a security concern
 

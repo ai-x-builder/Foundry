@@ -2,34 +2,55 @@
 
 Where ideas become software.
 
-Foundry is a plugin marketplace for **Codex** and **Claude Code**. Pick a task below and install just the plugins you need.
+Foundry packages software development skills for **Codex**, **Claude Code** and **Antigravity**. Pick a task below and install just the plugins you need.
 
-[Install](#install) · [Try a plugin](#try-a-plugin) · [Update](#updates-and-troubleshooting)
+[Install](#install) · [Antigravity](#antigravity) · [Try a plugin](#try-a-plugin) · [Update](#updates-and-troubleshooting)
 
 ## Install
 
-Use a terminal and a client with plugin support. Follow the column for your client.
-
 ### 1. Register the marketplace
 
-Register one source per profile. Skip this step if Foundry is already registered.
+For Codex and Claude Code, register one source per profile. Skip this step if Foundry is already registered. [Antigravity](#antigravity) installs from the checkout directly.
 
 | Source | Codex | Claude Code |
 | --- | --- | --- |
 | GitHub | `codex plugin marketplace add ai-x-builder/Foundry` | `claude plugin marketplace add ai-x-builder/Foundry` |
 | Local copy, from the Foundry repository root | `codex plugin marketplace add "$PWD"` | `claude plugin marketplace add "$PWD"` |
 
+#### Antigravity
+
+Foundry uses [Agent Plugins 1.0.0](https://antigravity.google/docs/build-plugins/), supported in Antigravity App 2.29.0+ and CLI 1.5.9+. We test with [Antigravity CLI](https://antigravity.google/docs/install/?tab=cli) 1.6.4.
+
+**For all projects**, clone Foundry once. From the checkout root, run the `agy` commands in the [installation table](#2-install-the-plugins-you-need). The CLI copies each selected plugin into your user profile, shared with the App. For example, the following commands install Issue and list its three skills.
+
+```sh
+git clone https://github.com/ai-x-builder/Foundry.git
+cd Foundry
+agy plugin install ./plugins/issue
+agy plugin list --json
+```
+
+**For one workspace**, opening Foundry in Antigravity loads its plugins through [`.agents/plugins.json`](.agents/plugins.json). To use selected plugins in another project, [inherit this manifest](https://antigravity.google/docs/customization-discovery/#discovery-manifests) in that project's `.agents/plugins.json`. Replace the path below with your checkout path. Merge the entry into any existing `inherits` list.
+
+```json
+{
+  "inherits": [
+    { "path": "/path/to/Foundry/.agents/plugins.json", "include_only": ["foundry", "issue"] }
+  ]
+}
+```
+
 ### 2. Install the plugins you need
 
-| Task | Codex | Claude Code |
-| --- | --- | --- |
-| Let Foundry choose a skill | `codex plugin add foundry@foundry` | `claude plugin install foundry@foundry` |
-| Draft or revise a ticket | `codex plugin add issue@foundry` | `claude plugin install issue@foundry` |
-| Review product requirements | `codex plugin add prd@foundry` | `claude plugin install prd@foundry` |
-| Check local changes | `codex plugin add review@foundry` | `claude plugin install review@foundry` |
-| Find a cause, research a system or analyze data | `codex plugin add investigate@foundry` | `claude plugin install investigate@foundry` |
-| Assess or fix a defect | `codex plugin add bugfix@foundry` | `claude plugin install bugfix@foundry` |
-| Specify or build a feature | `codex plugin add feature@foundry` | `claude plugin install feature@foundry` |
+| Task | Codex | Claude Code | Antigravity (from the checkout root) |
+| --- | --- | --- | --- |
+| Let Foundry choose a skill | `codex plugin add foundry@foundry` | `claude plugin install foundry@foundry` | `agy plugin install ./plugins/foundry` |
+| Draft or revise a ticket | `codex plugin add issue@foundry` | `claude plugin install issue@foundry` | `agy plugin install ./plugins/issue` |
+| Review product requirements | `codex plugin add prd@foundry` | `claude plugin install prd@foundry` | `agy plugin install ./plugins/prd` |
+| Check local changes | `codex plugin add review@foundry` | `claude plugin install review@foundry` | `agy plugin install ./plugins/review` |
+| Find a cause, research a system or analyze data | `codex plugin add investigate@foundry` | `claude plugin install investigate@foundry` | `agy plugin install ./plugins/investigate` |
+| Assess or fix a defect | `codex plugin add bugfix@foundry` | `claude plugin install bugfix@foundry` | `agy plugin install ./plugins/bugfix` |
+| Specify or build a feature | `codex plugin add feature@foundry` | `claude plugin install feature@foundry` | `agy plugin install ./plugins/feature` |
 
 The **Foundry** plugin can recommend a skill on its own. To run the task through Foundry, install the plugin that provides that skill too. For example, add **Issue** for ticket drafts. You can also call each plugin directly.
 
@@ -39,7 +60,7 @@ Feature checkpoints and repository reviews require Python 3.9 or later. Reposito
 
 ### 3. Check your installation
 
-Run `codex plugin list -m foundry` or `claude plugin list --json`. Confirm the plugins you chose are enabled, then start a new session in your project.
+Run `codex plugin list -m foundry`, `claude plugin list --json` or `agy plugin list --json`. Confirm the plugins you chose are enabled, then start a new session in your project. For Antigravity workspace discovery, type `/` in the project to check the available skills. The CLI list shows user installations.
 
 ## Try a plugin
 
@@ -47,6 +68,7 @@ Try the example for your plugin. Select the plugin name for the full guide.
 
 - **Codex** — Paste the prompt as shown, or type `@` and select the plugin to let Codex choose a skill.
 - **Claude Code** — Replace the leading `$` with `/` and keep the rest of the prompt unchanged.
+- **Antigravity** — Use [`/skill-name`](https://antigravity.google/docs/slash-commands/#custom-and-plugin-skill-commands). For example, replace `$issue:issue-create` with `/issue-create` and keep the rest of the prompt.
 
 | Plugin guide | Example prompt | What to expect |
 | --- | --- | --- |
@@ -64,13 +86,14 @@ The Foundry and Issue examples work with the sample text alone. For the other ex
 
 For GitHub installations, refresh the marketplace first. For local installations, update your checkout instead.
 
-| Client | Refresh GitHub source | Update a plugin |
+| Client | Refresh the source | Update a plugin |
 | --- | --- | --- |
 | Codex | `codex plugin marketplace upgrade foundry` | Repeat the [install command](#2-install-the-plugins-you-need) for that plugin. |
 | Claude Code | `claude plugin marketplace update foundry` | Replace `NAME` with the plugin name in `claude plugin update NAME@foundry`. |
+| Antigravity | Update the Foundry checkout. | Repeat the local install command for each user installation. Workspace discovery reads the checkout directly. |
 
 Start a new session after updating. If a skill is missing, [check your installation](#3-check-your-installation) and compare the installed version with the one in the plugin guide.
 
 ## More information
 
-[Plugin workflows](docs/workflow.md) · [Security and reporting](SECURITY.md) · [Contributing](AGENTS.md) · [MIT License](LICENSE)
+[Plugin workflows](docs/workflow.md) · [Security and reporting](SECURITY.md) · [Contributing](AGENTS.md) · [Antigravity marketplace builds](AGENTS.md#antigravity-discovery-and-distribution) · [MIT License](LICENSE)

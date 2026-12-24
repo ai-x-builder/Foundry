@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: check test test-codex test-claude sync-claude sync-routes
+.PHONY: check test test-codex test-claude test-antigravity sync-claude sync-routes sync-antigravity package-antigravity
 check:
 	$(PYTHON) -B -m unittest discover -s tests/marketplace -v
 	$(PYTHON) -B -m unittest discover -s tests/bugfix -v
@@ -14,6 +14,15 @@ test-codex: check
 
 test-claude: check
 	$(PYTHON) -B tools/test_claude_install.py
+
+test-antigravity: check
+	$(PYTHON) -B tools/test_antigravity_install.py
+
+sync-antigravity:
+	$(PYTHON) -B tools/sync_antigravity.py
+
+package-antigravity:
+	$(PYTHON) -B tools/sync_antigravity.py --package
 
 sync-claude:
 	$(PYTHON) -B tools/sync_claude_manifests.py

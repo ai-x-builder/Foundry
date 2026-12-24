@@ -55,8 +55,24 @@ class ReadmeConsistency(unittest.TestCase):
             for cmd in skill_ids(body) | set(commands):
                 self.assertIn(cmd, ENTRIES, page)
 
+    def test_antigravity_examples_match_discovery_and_skill_names(self):
+        manifest = json.loads((ROOT / ".agents/plugins.json").read_bytes())
+        packages = set(manifest["entries"][0]["include_only"])
+        skills = [key.split(":")[1] for key in ENTRIES if key.split(":")[0] in packages]
+        self.assertEqual(len(skills), len(set(skills)), "Slash commands must be unambiguous")
+        for page in READMES:
+            body = page.read_text(encoding="utf-8")
+            installs = set(re.findall(r"agy plugin install ([^\s`]+)", body))
+            self.assertLessEqual(installs, {f"./plugins/{name}" for name in packages}, page)
+            expected = packages if page == ROOT / "README.md" else {page.parent.name} & packages
+            for name in expected:
+                self.assertIn(f"./plugins/{name}", installs, page)
+            for skill in re.findall(r"`/([\w-]+)(?=[\s`])", body):
+                if skill != "skill-name":
+                    self.assertIn(skill, skills, page)
+
     def test_local_links(self):
-        for page in [*READMES, ROOT / "docs/workflow.md"]:
+        for page in [*READMES, ROOT / "docs/workflow.md", ROOT / "AGENTS.md", ROOT / "SECURITY.md"]:
             for label, href in re.findall(r'\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)', prose(page)):
                 link = urlsplit(href)
                 if link.scheme or link.netloc:
