@@ -5,8 +5,6 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from skill_references import skill_ids
-
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/review"
 SKILLS = PACKAGE / "skills"
@@ -91,29 +89,6 @@ class ReviewPackage(unittest.TestCase):
         self.assertIn("ask which changes", read(WORKFLOW / "agents/openai.yaml"))
         self.assertNotIn("Default to current staged", read(WORKFLOW / "references/scope.md"))
 
-    def test_readme_prompts_and_version(self):
-        root_examples = re.findall(r"\]\(plugins/review/skills/([\w-]+)/SKILL\.md\).*?\$review:([\w-]+)",
-                                   read(ROOT / "README.md"))
-        guide = read(PACKAGE / "README.md")
-        plugin_examples = re.findall(r"\[`\$review:([\w-]+)`\]\(skills/([\w-]+)/SKILL\.md\)", guide)
-        for examples in (root_examples, plugin_examples):
-            self.assertCountEqual(examples, [(name, name) for name in NAMES])
-        manifest = json.loads(read(PACKAGE / "plugin.json"))
-        self.assertNotIn("scaffold", str(manifest).lower())
-        # Match the installation check, excluding unrelated plugin versions
-        # and historical versions in the upgrade instructions.
-        for page in (ROOT / "README.md", PACKAGE / "README.md"):
-            versions = re.findall(r"`review@foundry`[^\n]*?\bversion `([^`]+)`", read(page))
-            self.assertEqual(versions, [manifest["version"]], page)
-        self.assertIn("codex plugin add review@foundry", guide)
-        for path in (ROOT / "README.md", ROOT / "docs/workflow.md", PACKAGE / "README.md"):
-            page = read(path)
-            for invocation in skill_ids(page):
-                if invocation.startswith("review:"):
-                    self.assertIn(invocation.removeprefix("review:"), NAMES, path)
-            for link in re.findall(r"\]\(((?:\.\./)?plugins/review/[^)]+)\)", page):
-                self.assertTrue((path.parent / urlsplit(link).path).exists(), f"{path}: {link}")
-
     def reachable(self, start):
         pending = [start]
         visited = set()
@@ -123,9 +98,6 @@ class ReviewPackage(unittest.TestCase):
                 continue
             visited.add(page)
             text = read(page)
-            self.assertTrue(text.strip(), f"Empty review guidance: {page}")
-            self.assertNotIn(".agents/skills/", text)
-            self.assertNotIn("/Users/", text)
             for skill in re.findall(r"\breview:([\w-]+)", text):
                 self.assertIn(skill, NAMES, page)
             for href in re.findall(r"\]\(([^)]+)\)", text):
@@ -140,9 +112,13 @@ class ReviewPackage(unittest.TestCase):
         return visited
 
     def test_workflow_reaches_all_guidance_and_specialists_stand_alone(self):
-        self.reachable(PACKAGE / "README.md")
-        self.assertEqual(self.reachable(WORKFLOW / "SKILL.md"),
-                         set(PACKAGE.rglob("*.md")) - {PACKAGE / "README.md"})
+        docs = set(PACKAGE.rglob("*.md"))
+        for page in docs:
+            text = read(page)
+            self.assertTrue(text.strip(), f"Empty review guidance: {page}")
+            self.assertNotIn(".agents/skills/", text)
+            self.assertNotIn("/Users/", text)
+        self.assertEqual(self.reachable(WORKFLOW / "SKILL.md"), docs - {PACKAGE / "README.md"})
         shared = {PACKAGE / "references" / name for name in ("scope.md", "specialist.md", "strategy.md")}
         for name in EXPERTS.values():
             with self.subTest(skill=name):
@@ -160,18 +136,15 @@ class ReviewPackage(unittest.TestCase):
         instructions = "\n".join(read(p) for p in WORKFLOW.rglob("*.md"))
         for option in ("--acceptance-only", "--independent-acceptance"):
             self.assertIn(option, instructions)
-            self.assertIn(option, read(PACKAGE / "README.md"))
 
-    def test_published_guides_are_directly_available_to_their_skill(self):
-        guide_links = re.findall(r"\]\((skills/[^/]+/references/[^)]+\.md)\)", read(PACKAGE / "README.md"))
-        guides = {PACKAGE / href for href in guide_links}
+    def test_skills_link_to_their_own_guides(self):
         for name in NAMES:
             with self.subTest(skill=name):
                 directory = SKILLS / name
-                published = {page for page in guides if page.is_relative_to(directory)}
-                self.assertTrue(published)
-                links = re.findall(r"\]\((references/[^)]+\.md)\)", read(directory / "SKILL.md"))
-                self.assertEqual({directory / href for href in links}, published)
+                guides = set((directory / "references").glob("*.md"))
+                self.assertTrue(guides)
+                links = re.findall(r"\]\((references/[^)]+)\)", read(directory / "SKILL.md"))
+                self.assertFalse(guides - {directory / urlsplit(href).path for href in links})
 
     def test_evidence_engine_is_shared(self):
         for script in ("evidence.py", "scope.py", "settle.py", "review_policy.py", "review_findings.py"):

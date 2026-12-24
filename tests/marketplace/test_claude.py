@@ -1,6 +1,5 @@
 """Check the Claude Code catalog and its synchronization with Codex."""
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -43,23 +42,6 @@ class ClaudeMarketplace(unittest.TestCase):
                 fields = ("name", "version", "description", "author", "repository", "license")
                 self.assertEqual(claude, {key: codex[key] for key in fields})
                 self.assertEqual(entry["description"], claude["description"])
-
-    def test_documented_installs_and_slash_commands_match_the_catalog(self):
-        market = json.loads((ROOT / MARKET).read_bytes())
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        commands = set()
-        for entry in market["plugins"]:
-            name = entry["name"]
-            package = ROOT / entry["source"]
-            guide = (package / "README.md").read_text(encoding="utf-8")
-            for page in (readme, guide):
-                self.assertIn(f"claude plugin install {name}@{market['name']}", page)
-                self.assertIn(f"`/{name}:", page)
-            commands.update(f"{name}:{path.parent.name}" for path in package.glob("skills/*/SKILL.md"))
-
-        for page in [ROOT / "README.md", *ROOT.glob("plugins/*/README.md")]:
-            for command in re.findall(r"`/([\w-]+:[\w-]+)", page.read_text(encoding="utf-8")):
-                self.assertIn(command, commands, page)
 
     def test_check_reports_drift_without_changing_files(self):
         with tempfile.TemporaryDirectory() as tmp:

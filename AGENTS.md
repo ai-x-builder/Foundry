@@ -1,0 +1,65 @@
+# Working on Foundry
+
+## Where guidance belongs
+
+Keep each rule in one place and link to it elsewhere. Before editing, check the working tree and read the material relevant to your change.
+
+| Change | Source |
+| --- | --- |
+| Plugin selection and first use | [Root README](README.md) for users. Keep one example per active plugin and link to its guide. |
+| Skill behavior, usage or troubleshooting | The plugin's README, its `SKILL.md` entries and linked references. The guide covers every skill, its example and its result. |
+| Handoffs, saved records or decision ownership | [Workflow guide](docs/workflow.md) and the participating skills. Keep [planned coordination](docs/workflow.md#planned-workflow) separate from current behavior. |
+| Permissions, user files, private data or delivery evidence | [Security policy](SECURITY.md#security-invariants) |
+| Packages, catalogs or releases | [Marketplace maintenance](#maintaining-both-marketplaces) below |
+
+## Product principles
+
+- Deliver the result the user requested. Drafting a ticket for someone to investigate ends with a draft. Investigating now ends with a diagnosis or the evidence still needed.
+- Preserve requirement IDs, intent, sources and exclusions. Apply amendments only to the affected clauses. The [retry cases](tests/issue/cases.md#inputs) show how a fix can suppress legitimate repeat submissions.
+- Split work by independently useful outcomes. Keep diagnosis, correction and regression coverage for one fix together. Keep joint checks with the parent request.
+- Automate repeated work while leaving consequential choices with the user. Keep individual stages available in a larger workflow.
+
+## Skill design
+
+- Define each skill's inputs, output and stopping point. Align the description, picker label, default prompt and example. Distinguish similar requests before acting.
+- Reuse prior decisions. Ask only when the answer changes behavior, scope, permission or acceptance. Explain the consequence. If questions are ruled out, identify the gap.
+- Lead with the answer. Keep drafts separate from assessments. Localize prose, preserve filenames and status codes, and respect fixed formats such as the [CEO report](plugins/prd/skills/ceo-review/references/report-format.md).
+- Distinguish [observations, previews and decisions](docs/workflow.md#review-ownership). Name the version checked, missing evidence and next owner.
+
+## Package structure
+
+Use a plugin for an independently installable capability, a skill for one result and a workflow to coordinate stages. Share guidance in package-local `references/`. Put repeatable checks in tested `scripts/` and leave interpretation to reviewers. Resolve all runtime resources from the installed package.
+
+Both clients load `plugins/<name>/skills/<skill>/SKILL.md`. Keep shared instructions, references and the workflow guide client-neutral. Use unprefixed `plugin:skill` IDs. Link a sibling by its full ID and relative `SKILL.md` path. Across packages, use public IDs and documented outputs. Keep client syntax in READMEs and metadata such as `agents/openai.yaml`.
+
+## Maintaining both marketplaces
+
+The [generator](tools/sync_claude_manifests.py) writes the [Claude Code catalog](.claude-plugin/marketplace.json) and `plugins/<name>/.claude-plugin/plugin.json` for packages with at least one `skills/*/SKILL.md`. Edit the sources below.
+
+| Field | Where to edit |
+| --- | --- |
+| Marketplace name, membership, policy and paths | [Codex catalog](.agents/plugins/marketplace.json) |
+| Plugin identity | Align catalog name and `source.path`, package directory and `plugin.json` name. |
+| Codex category | Update both the catalog entry and `extensions.com.openai.interface.category` in the plugin manifest. |
+| Plugin version, description, author, repository and license | `plugins/<name>/plugin.json` |
+| Claude Code marketplace `owner.name` and `metadata.description` | The generator itself |
+
+On release, bump the plugin version and update its guide. Run `make sync-claude` after metadata changes or when adding the first or removing the last skill. Inspect and include the generated changes.
+
+On `Review obsolete manifest`, the generator leaves the named file in place and exits with an error even if other files changed. Check the package list and local edits before removing a confirmed obsolete file. Verify with `python3 tools/sync_claude_manifests.py --check`.
+
+## Verification
+
+Update the owning guide, examples and tests for behavior changes. Run applicable checks from the repository root with Python 3.9+ and Git.
+
+| Change | Check |
+| --- | --- |
+| Documentation | Resolve links and anchors and check examples. For README changes run `python3 -B -m unittest discover -s tests/marketplace`. |
+| Package, script or workflow behavior | Add regression coverage and run `make check`. |
+| Shared skills or installation | Run `make test-codex test-claude` with both clients on PATH. This includes `make check`. |
+
+[Installation checks](tools/installed_checks.py) use disposable profiles, local loopback endpoints and packaged files. They cannot establish model judgment or reviewer independence.
+
+For intent or stopping points, replay relevant [Issue](tests/issue/cases.md) or [Feature](tests/feature/cases.md) scenarios in a disposable workspace. If none fits, give two fresh conversations the same synthetic input with different requests. Compare skill selection, sources read, files written, result and stopping point.
+
+Review the final diff. Report changes, checks run and remaining gaps.

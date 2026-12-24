@@ -17,7 +17,7 @@ codex plugin add prd@foundry
 codex plugin list -m foundry
 ```
 
-Look for `prd@foundry` with status `installed, enabled`. Version `0.2.1` includes all five skills. Start a new Codex conversation after installing or updating.
+Look for `prd@foundry` version `0.2.1` with status `installed, enabled`. Start a new Codex conversation after installing or updating.
 
 ## Quick Start
 
@@ -35,17 +35,15 @@ For an investment decision, ask a separate question.
 
 ## Choose a Review
 
-With `@PRD`, Codex chooses a skill based on your request and the conversation. The examples below assume you have supplied the relevant materials. To choose a skill yourself, start your request with its name in the last column.
+With `@PRD`, Codex chooses a skill based on your request. To choose one yourself, start with the skill in the first column and add your request. These examples assume a PRD about subscription cancellations.
 
-| Task | Example prompt | Explicit skill |
+| Skill | Example request | Result |
 | --- | --- | --- |
-| Combined review | `@PRD Review this PRD.` | [`$prd:reviewer`](skills/reviewer/SKILL.md) |
-| Completeness | `@PRD Check whether this PRD is complete.` | [`$prd:completeness-review`](skills/completeness-review/SKILL.md) |
-| Clarity | `@PRD Identify ambiguous requirements.` | [`$prd:clarity-review`](skills/clarity-review/SKILL.md) |
-| Evidence | `@PRD Verify the current implementation behavior.` | [`$prd:review-evidence`](skills/review-evidence/SKILL.md) |
-| CEO investment review | `@PRD Assess whether this proposal is worth pursuing from a CEO's perspective.` | [`$prd:ceo-review`](skills/ceo-review/SKILL.md) |
-
-For an evidence check, name the behavior, version, and sources the reviewer may inspect. For example, ask whether canceling a subscription prevents a queued notification from being sent. The review identifies the sources it checked and what they establish for each question.
+| [`$prd:reviewer`](skills/reviewer/SKILL.md) | Review `docs/prd.md`. What can proceed and which decisions remain open? | A combined review in `review-report.md` with links to the supporting reports. |
+| [`$prd:completeness-review`](skills/completeness-review/SKILL.md) | What material is missing for the new cancellation flow? | Missing material, supporting passages and where to add each item. |
+| [`$prd:clarity-review`](skills/clarity-review/SKILL.md) | Does the PRD say what happens to queued notifications after cancellation? | Ambiguous rules and the outcomes that depend on each decision. |
+| [`$prd:review-evidence`](skills/review-evidence/SKILL.md) | Check only `src/` at version 2.3. Does cancellation stop a queued notification? | Code references and any limits on what they establish. |
+| [`$prd:ceo-review`](skills/ceo-review/SKILL.md) | Should we fund the proposed changes this quarter? | A recommendation in Chinese covering the initial commitment and what could change the decision. |
 
 ## How the Skills Work Together
 

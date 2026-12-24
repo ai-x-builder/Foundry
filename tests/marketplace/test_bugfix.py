@@ -76,39 +76,21 @@ class BugfixPackage(unittest.TestCase):
             SKILLS / "bugfix-investigate/SKILL.md": {ISSUE_CREATE},
             SKILLS / "bugfix-workflow/references/preflight.md": {REVIEW_UX},
         }
-        for page in [ROOT / "README.md", ROOT / "docs/workflow.md", *PACKAGE.rglob("*.md")]:
+        for page in PACKAGE.rglob("*.md"):
             body = read(page)
-            packaged = page.is_relative_to(PACKAGE)
-            if packaged:
-                for path in (".agents/skills/", ".codex/plugins/", "/Users/", "review-workflow/"):
-                    self.assertNotIn(path, body, page)
+            for path in (".agents/skills/", ".codex/plugins/", "/Users/", "review-workflow/"):
+                self.assertNotIn(path, body, page)
+            if page == PACKAGE / "README.md":
+                continue  # Public examples and links are checked by test_readme.
             allowed = public | additional.get(page, set())
             for invocation in skill_ids(body):
-                if packaged or invocation.startswith("bugfix:"):
-                    self.assertIn(invocation, allowed, page)
+                self.assertIn(invocation, allowed, page)
             for href in re.findall(r"\]\(([^)]+)\)", body):
                 link = urlsplit(href)
                 if link.scheme or link.netloc or not link.path:
-                    continue
-                if not packaged and "plugins/bugfix/" not in link.path:
                     continue
                 target = (page.parent / link.path).resolve()
                 self.assertTrue(target.is_relative_to(PACKAGE) and target.exists(), f"{page}: {href}")
                 if link.fragment:
                     headings = re.findall(r"^#+ (.+)$", read(target), re.M)
                     self.assertIn(link.fragment, [h.lower().replace(" ", "-") for h in headings], href)
-
-    def test_readme_examples_and_version(self):
-        root = read(ROOT / "README.md")
-        guide = read(PACKAGE / "README.md")
-        examples = re.findall(r"\]\(plugins/bugfix/skills/([\w-]+)/SKILL\.md\).*?\$bugfix:([\w-]+)",
-                              root)
-        prompts = re.findall(r"\[`\$bugfix:([\w-]+)`\]\(skills/([\w-]+)/SKILL\.md\)", guide)
-        for pairs in (examples, prompts):
-            self.assertCountEqual(pairs, [(name, name) for name in NAMES])
-        manifest = json.loads(read(PACKAGE / "plugin.json"))
-        self.assertNotIn("scaffold", str(manifest).lower())
-        for page in (root, guide):
-            versions = re.findall(r"`bugfix@foundry`[^\n]*?\bversion `([^`]+)`", page)
-            self.assertEqual(versions, [manifest["version"]])
-        self.assertIn("codex plugin add bugfix@foundry", guide)

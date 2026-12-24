@@ -5,8 +5,6 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from skill_references import skill_ids
-
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/issue"
 SKILLS = PACKAGE / "skills"
@@ -62,22 +60,6 @@ class IssueReferences(unittest.TestCase):
                 self.assertEqual(re.findall(r"\$([\w-]+:[\w-]+)", fields["default_prompt"]),
                                  [f"issue:{name}"])
 
-    def test_documented_entry_points(self):
-        manifest = json.loads(read(PACKAGE / "plugin.json"))
-        expected = [(name, name) for name in NAMES]
-        root = read(ROOT / "README.md")
-        guide = read(PACKAGE / "README.md")
-        self.assertCountEqual(re.findall(
-            r"\]\(plugins/issue/skills/([\w-]+)/SKILL\.md\).*?\$issue:([\w-]+)", root), expected)
-        self.assertCountEqual(re.findall(
-            r"\[`\$issue:([\w-]+)`\]\(skills/([\w-]+)/SKILL\.md\)", guide), expected)
-        self.assertIn(f"`issue@foundry` version `{manifest['version']}`", guide)
-        self.assertIn(f"`issue@foundry` version `{manifest['version']}`", root)
-        for page in (root, guide, read(ROOT / "docs/workflow.md")):
-            for invocation in skill_ids(page):
-                if invocation.startswith("issue:"):
-                    self.assertIn(invocation.removeprefix("issue:"), NAMES)
-
     def test_type_index_covers_each_report_once(self):
         index = read(REFERENCES / "issue-types.md")
         links = []
@@ -118,7 +100,6 @@ class IssueReferences(unittest.TestCase):
 
     def test_standalone_skills_reach_the_shared_guidance(self):
         shared = set(REFERENCES.rglob("*.md"))
-        self.assertFalse(shared - self.reachable_from(PACKAGE / "README.md"))
         for name in NAMES:
             with self.subTest(skill=name):
                 entry = SKILLS / name / "SKILL.md"

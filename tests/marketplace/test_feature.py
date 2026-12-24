@@ -40,28 +40,6 @@ class FeaturePackage(unittest.TestCase):
                 self.assertEqual(re.findall(r"\$([\w-]+:[\w-]+)", fields["default_prompt"]),
                                  [f"feature:{name}"])
 
-    def test_documented_skills_match_installation(self):
-        guide = read(PACKAGE / "README.md")
-        root = read(ROOT / "README.md")
-        manifest = json.loads(read(PACKAGE / "plugin.json"))
-        self.assertNotIn("scaffold", str(manifest).lower())
-        for page in (root, guide):
-            self.assertIn(f"`feature@foundry` version `{manifest['version']}`", page)
-            self.assertIn("codex plugin add feature@foundry", page)
-        pairs = [(name, name) for name in NAMES]
-        self.assertCountEqual(re.findall(
-            r"\]\(plugins/feature/skills/([\w-]+)/SKILL\.md\).*?\$feature:([\w-]+)", root), pairs)
-        self.assertCountEqual(re.findall(
-            r"\[`\$feature:([\w-]+)`\]\(skills/([\w-]+)/SKILL\.md\)", guide), pairs)
-        for page in (ROOT / "README.md", ROOT / "docs/workflow.md"):
-            for href in re.findall(r"\]\(((?:\.\./)?plugins/feature/[^)]+)\)", read(page)):
-                link = urlsplit(href)
-                dest = (page.parent / link.path).resolve()
-                self.assertTrue(dest.is_relative_to(PACKAGE) and dest.is_file(), href)
-                if link.fragment:
-                    self.assertIn(link.fragment, [h.lower().replace(" ", "-")
-                                                  for h in re.findall(r"^#+ (.+)$", read(dest), re.M)])
-
     def reachable(self, entry):
         seen = set()
         todo = [entry]
@@ -73,8 +51,6 @@ class FeaturePackage(unittest.TestCase):
             if path.suffix != ".md":
                 continue
             body = read(path)
-            for forbidden in ("/Users/", ".agents/skills/", ".codex/plugins/", "feature-plan"):
-                self.assertNotIn(forbidden, body, path)
             for call in skill_ids(body):
                 self.assertIn(call, {f"feature:{n}" for n in NAMES} | {"review:review-workflow"}, path)
             for href in re.findall(r"\]\(([^)]+)\)", body):
@@ -89,7 +65,10 @@ class FeaturePackage(unittest.TestCase):
     def test_stages_do_not_chain_or_require_other_installations(self):
         entries = {SKILLS / name / "SKILL.md" for name in NAMES}
         docs = set(PACKAGE.rglob("*.md"))
-        self.assertTrue(docs <= self.reachable(PACKAGE / "README.md"))
+        for page in docs:
+            body = read(page)
+            for forbidden in ("/Users/", ".agents/skills/", ".codex/plugins/", "feature-plan"):
+                self.assertNotIn(forbidden, body, page)
         for entry in entries:
             scope = self.reachable(entry)
             self.assertIn(PACKAGE / "references/handoff.md", scope)

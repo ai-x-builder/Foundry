@@ -32,12 +32,6 @@ class PrdPackage(unittest.TestCase):
                 self.assertIn(f'  display_name: "{display_name}"', ui.splitlines())
                 self.assertRegex(ui, rf"(?m)^  default_prompt: .*\$prd:{name}(?![\w-])")
 
-    def test_readme_examples(self):
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        examples = re.findall(
-            r"\]\(plugins/prd/skills/([\w-]+)/SKILL\.md\).*?\$prd:([\w-]+)", readme)
-        self.assertCountEqual(examples, [(name, name) for name in DISPLAY_NAMES])
-
     def test_local_links(self):
         # Investment review is independent of the combined review workflow.
         investment = set((SKILLS / "ceo-review").rglob("*.md"))
