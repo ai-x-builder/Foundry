@@ -44,7 +44,7 @@ agy plugin list --json
 
 | Task | Codex | Claude Code | Antigravity (from the checkout root) |
 | --- | --- | --- | --- |
-| Let Foundry choose a skill | `codex plugin add foundry@foundry` | `claude plugin install foundry@foundry` | `agy plugin install ./plugins/foundry` |
+| Plan, run or resume several tasks | `codex plugin add foundry@foundry` | `claude plugin install foundry@foundry` | `agy plugin install ./plugins/foundry` |
 | Draft or revise a ticket | `codex plugin add issue@foundry` | `claude plugin install issue@foundry` | `agy plugin install ./plugins/issue` |
 | Review product requirements | `codex plugin add prd@foundry` | `claude plugin install prd@foundry` | `agy plugin install ./plugins/prd` |
 | Check local changes | `codex plugin add review@foundry` | `claude plugin install review@foundry` | `agy plugin install ./plugins/review` |
@@ -52,11 +52,11 @@ agy plugin list --json
 | Assess or fix a defect | `codex plugin add bugfix@foundry` | `claude plugin install bugfix@foundry` | `agy plugin install ./plugins/bugfix` |
 | Specify or build a feature | `codex plugin add feature@foundry` | `claude plugin install feature@foundry` | `agy plugin install ./plugins/feature` |
 
-The **Foundry** plugin can recommend a skill on its own. To run the task through Foundry, install the plugin that provides that skill too. For example, add **Issue** for ticket drafts. You can also call each plugin directly.
+For one task, install its plugin directly. **Foundry** can plan several outcomes in chat on its own. To execute the plan, enable the plugins responsible for the work. For example, a repair and a new feature need **Bugfix** and **Feature**.
 
 Install **Investigate** alongside **Bugfix** when starting from symptoms. Bugfix can reuse a current diagnosis with supporting evidence. Feature can draft specifications on its own. For independent verification, install **Review** alongside **Bugfix** or **Feature**.
 
-Feature checkpoints and repository reviews require Python 3.9 or later. Repository reviews also require Git.
+Checkpoints in **Foundry** and **Feature** require Python 3.9 or later. Repository reviews require Python 3.9 or later and Git.
 
 ### 3. Check your installation
 
@@ -72,7 +72,7 @@ Try the example for your plugin. Select the plugin name for the full guide.
 
 | Plugin guide | Example prompt | What to expect |
 | --- | --- | --- |
-| [Foundry](plugins/foundry/README.md) | `$foundry:foundry-route Which skill can explain why one retry creates two posts?` | Foundry recommends `investigate:investigate-cause` and leaves your project untouched. |
+| [Foundry](plugins/foundry/README.md) | `$foundry:foundry-workflow Plan only. Fix duplicate posts on retry and let authors recover failed drafts. Retrying a recovered draft must also create just one post.` | A plan in chat with two tasks, their dependencies and a joint check. No implementation starts. |
 | [Issue](plugins/issue/README.md) | `$issue:issue-create Draft a bug report. One retry after a timeout creates two posts. Expect one on retry and two for deliberate submissions.` | A Markdown draft in chat with both checks. The tracker stays unchanged. |
 | [PRD](plugins/prd/README.md) | `$prd:prd-reviewer Review only the text in docs/prd.md. What is missing or ambiguous?` | A local summary in `review-report.md` with links to the supporting reports. |
 | [Review](plugins/review/README.md) | `$review:review-workflow Check my uncommitted changes for regressions.` | Findings and supporting evidence. Your files stay untouched. |
@@ -99,7 +99,8 @@ In Codex, run `codex plugin marketplace list` to check the source. GitHub instal
 <details>
 <summary>Update saved prompts that use retired skill names</summary>
 
-- **Issue** — Replace `issue-refine` with `issue-create` and identify the draft to revise. For `issue-split`, decide the scope of each ticket first, then ask `issue-create` to draft them together.
+- **Foundry** — For prompts that used `foundry-route`, call the [plugin for your task](#try-a-plugin) directly. Use `foundry:foundry-workflow` to coordinate several outcomes.
+- **Issue** — Replace `issue-refine` with `issue-create` and identify the draft to revise. For `issue-split`, decide the scope of each ticket yourself or ask Foundry for a plan, then ask `issue-create` to draft them together.
 - **PRD** — Use the `prd-` prefix on each skill name, as in `prd:prd-reviewer` for a combined review.
 - **Review** — Replace `review-combined` with `review-workflow`. For `review-contract`, use the same workflow and request acceptance only.
 

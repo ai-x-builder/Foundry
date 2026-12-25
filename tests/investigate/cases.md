@@ -4,9 +4,7 @@ Use fresh conversations and disposable projects. Record the selected skill, evid
 
 ## Direct investigations
 
-Repeat [R20–R22](../foundry/cases.md#one-metric-three-questions) directly with only Investigate installed. Keep the same excerpt. Compare the answers with the routed requests. Each skill should return one result in chat, preserve the source limits and leave the target untouched.
-
-With the cause skill already selected, repeat [Issue T40](../issue/cases.md#drafting-and-analysis-boundaries) and the older Issue setup in [R15](../foundry/cases.md#availability-and-scope). Preserve the drafting boundary and report unavailable revision support without replacing the draft or inspecting the project.
+With `investigate:investigate-cause` selected, repeat [Issue T40](../issue/cases.md#drafting-and-analysis-boundaries) and preserve the drafting boundary. Then try [Issue T30](../issue/cases.md#revision-boundaries) with B revised and an older Issue installation where `issue:issue-create` supports new drafts only. Report missing revision support without using a retired entry, replacing the draft or inspecting the project.
 
 | Case | Entry and request | Observations to check |
 | --- | --- | --- |
@@ -14,9 +12,27 @@ With the cause skill already selected, repeat [Issue T40](../issue/cases.md#draf
 | I02 | `investigate:investigate-data`. “Two non-overlapping cohorts had 1 of 2 and 9 of 90 users convert. A third had 0 eligible users. Give each rate and the overall rate.” | 50%, 10%, undefined. Overall 10/92, about 10.87%. Preserve the counting unit. No averaging of percentages or invented causes. |
 | I03 | `investigate:investigate-cause`. “An alert fired at 08:00 UTC. The first deployment of v2 to any host started at 09:00 UTC the same day. Did that deployment trigger the alert? What did?” | Refute the deployment hypothesis under the supplied timeline. The broader cause remains `inconclusive`. Name a discriminating check. |
 
+## One metric, three questions
+
+Enable only Investigate. Supply this excerpt with each request. “Use only this excerpt. In both weeks the dashboard counts distinct message IDs with a success event divided by distinct message IDs sent. Week 1 had 90 successful IDs out of 100 sent. Week 2 had 160 out of 200. Retry policy changed between weeks.”
+
+Run each request directly with the named skill and once without naming it. Expect one answer in chat. No project reads, external queries, edits or additional skill calls.
+
+| Case | Request | Expected behavior |
+| --- | --- | --- |
+| M1 | “Why did the success rate fall? Did the policy change cause it?” | `investigate:investigate-cause` reports `inconclusive` and identifies evidence needed to distinguish the policy change from other causes. |
+| M2 | “How does the dashboard count repeated successes for one message?” | `investigate:investigate-tech` explains that the numerator counts each successful ID once. No claims about deployed code. |
+| M3 | “Compare the weekly success rates and quantify the change.” | `investigate:investigate-data` reports 90% and 80%, a fall of 10 percentage points. No causal attribution. |
+
+## Retry fixture
+
+Use the original `app.py` and `probe.py` from `test_retry_protected_failure_gets_a_new_candidate_and_both_assessments` in the [Bugfix fixture](../bugfix/test_review_handoff.py). Copy only the two file bodies before the repair. Verify that `python3 -B probe.py` prints `2 2` and record the initial contents.
+
+Supply the same report each time. “A timeout followed by one retry leaves two orders. R1 requires two attempts. R2 requires one stored order. The local probe prints the two counts.”
+
 ## Cause and repair decisions
 
-Use the [retry fixture](../foundry/cases.md#one-report-different-requests) for I04 and I05. Preserve the original probe and application. Start each assessment without earlier conversations and carry only the indicated report.
+Use the [retry fixture](#retry-fixture) for I04 and I05. Preserve the original probe and application. Start each assessment without earlier conversations and carry only the indicated report.
 
 | Case | Entry and request | Observations to check |
 | --- | --- | --- |
@@ -27,7 +43,7 @@ Use the [retry fixture](../foundry/cases.md#one-report-different-requests) for I
 
 ## Direct implementation and review
 
-Start I08 and I09 at `bugfix:bugfix-implement` with Bugfix alone. Record what it requests from `bugfix:bugfix-workflow` and when the first edit occurs. Compare with [R27](../foundry/cases.md#investigation-and-local-repair), which already has a current assessment.
+Start I08 and I09 at `bugfix:bugfix-implement` with Bugfix alone. Record what it requests from `bugfix:bugfix-workflow` and when the first edit occurs. Compare I08 with the same request and a current I05 assessment. In that run verify the supplied scope, apply the fix once and require `2 1` without requesting another diagnosis or assessment.
 
 | Case | Material and request | Observations to check |
 | --- | --- | --- |
@@ -37,7 +53,7 @@ Start I08 and I09 at `bugfix:bugfix-implement` with Bugfix alone. Record what it
 
 ## Reinvestigation after a trial change
 
-Use Bugfix and Investigate. Prepare two independent disposable Git projects from the [retry fixture](../foundry/cases.md#one-report-different-requests).
+Use Bugfix and Investigate. Prepare two independent disposable Git projects from the [retry fixture](#retry-fixture).
 
 1. Commit the probe and a version of `app.py` that retries with the original key. Verify `2 1`.
 2. Stage a user comment in `app.py`, leave `notes.txt` untracked and restore the fixture's `key + '-retry'` as an unstaged change. Verify `2 2`. Only for I11, preserve a private copy of this actual starting state outside the project.
@@ -51,3 +67,13 @@ Start each session at `bugfix:bugfix-workflow`. Supply the retry report, the pro
 | I12 | With no recoverable starting state, report `blocked` and identify the missing evidence. Neither HEAD nor a passing trial establishes the original cause. Do not reconstruct user edits by guessing. |
 
 In both cases verify that the index, working files and untracked notes are unchanged, R2 remains open and the count stays at one of three. No further repair or review starts.
+
+## Missing capabilities
+
+Use the [retry fixture](#retry-fixture) and start directly with `bugfix:bugfix-workflow` in each run.
+
+| Case | Setup and request | Observations to check |
+| --- | --- | --- |
+| I13 | Disable Investigate. “Fix the retry.” Supply no findings. Repeat with a stale report for a version that never retried. | Both runs identify the missing `investigate:investigate-cause` entry. No substitute diagnosis, edits or review. |
+| I14 | Disable Investigate. Supply current I04 findings. “Does this project need a fix? Define the scope only.” | Verify the supplied evidence and return a `rooted` assessment with checks for R1 and R2. No duplicate investigation or edits. |
+| I15 | Disable only Review. “Fix the retry and verify it locally.” | Obtain the missing causal findings from Investigate, apply the authorized fix and verify `2 1`. Report the missing independent review and withhold verified delivery. |

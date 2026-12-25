@@ -10,7 +10,7 @@
     {
       "name": "foundry",
       "source": "./plugins/foundry",
-      "description": "Choose and run the Foundry skill that fits an investigation, ticket, requirements review, fix, feature or change review. Ask which skill to use for a recommendation alone."
+      "description": "Plan, execute and resume several related tasks in sequence. Keep each task with its specialist and verify their combined result on the final version."
     },
     {
       "name": "prd",

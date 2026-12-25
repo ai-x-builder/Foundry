@@ -45,7 +45,3 @@ class InvestigatePackage(unittest.TestCase):
                 instructions = "\n".join(read(p) for p in [entry, *references])
                 self.assertEqual(skill_ids(instructions), {"issue:issue-create"})
                 self.assertNotIn("`rooted`", instructions)
-
-    def test_router_covers_each_investigation(self):
-        route = ENTRIES["foundry:foundry-route"]
-        self.assertLessEqual(COMMANDS, skill_ids(read(route)))

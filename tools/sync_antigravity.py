@@ -4,16 +4,26 @@ import hashlib
 import io
 import json
 import os
+import re
+import stat
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from sync_foundry_routes import NAME, skill_files
-
 ROOT = Path(__file__).resolve().parents[1]
 DISCOVERY = Path(".agents/plugins.json")
+NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
+def skill_names(skills):
+    """Propagate scan errors that glob would silently treat as removed skills."""
+    for directory in skills.iterdir():
+        if not stat.S_ISDIR(directory.stat().st_mode):
+            continue
+        if directory / "SKILL.md" in directory.iterdir():
+            yield directory.name
 
 
 def catalog(root):
@@ -28,7 +38,7 @@ def catalog(root):
         if (not NAME.fullmatch(name) or name in packages or folder.resolve() != folder
                 or entry["source"] != {"source": "local", "path": f"./plugins/{name}"}):
             raise ValueError(f"Expected a unique local plugin for {name!r}")
-        skills = sorted(path.parent.name for path in skill_files(folder / "skills"))
+        skills = sorted(skill_names(folder / "skills"))
         if not skills:
             continue
         manifest = folder / "plugin.json"

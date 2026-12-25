@@ -1,5 +1,6 @@
 """Validate the repository marketplace, including plugins that have no skills yet."""
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -19,6 +20,24 @@ def unique(pairs):
 
 def read_json(path):
     return json.loads(path.read_bytes(), object_pairs_hook=unique)
+
+
+def check_skill_header(name, document):
+    header = re.match(r"---\n(.*?)^---[ \t]*(?:\n|$)", document, re.M | re.S)
+    if not header:
+        raise ValueError("Missing skill header")
+
+    def field(key):
+        values = re.findall(rf"^{key}:(.*)$", header[1], re.M)
+        if len(values) != 1 or not values[0].startswith(" "):
+            raise ValueError(f"Expected one '{key}: ' field")
+        return values[0].strip()
+
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) or field("name") != name:
+        raise ValueError("Expected a name matching the skill directory")
+    text = json.loads(field("description"))
+    if not isinstance(text, str) or not text.strip() or text.splitlines() != [text]:
+        raise ValueError("Expected a nonempty description on one line")
 
 
 class Catalog(unittest.TestCase):
@@ -60,3 +79,23 @@ class Catalog(unittest.TestCase):
         for package in PLUGINS.iterdir():
             for path in package.rglob("*"):
                 self.assertFalse(path.is_symlink(), path)
+
+    def test_skill_headers(self):
+        for path in PLUGINS.glob("*/skills/*/SKILL.md"):
+            with self.subTest(path=path):
+                check_skill_header(path.parent.name, path.read_text(encoding="utf-8"))
+
+    def test_first_closing_delimiter_ends_the_header(self):
+        for suffix in (" ", "\t"):
+            body = f'---{suffix}\ndescription: "Body text"\n---\n'
+            check_skill_header("sample", '---\nname: sample\ndescription: "Public"\n' + body)
+            with self.assertRaisesRegex(ValueError, "description"):
+                check_skill_header("sample", '---\nname: sample\n' + body)
+
+    def test_invalid_skill_headers(self):
+        for fields in ('name: wrong\ndescription: "Task"', 'name: sample', 'name: sample\ndescription: ""',
+                       'name:sample\ndescription: "Task"', 'name: sample\ndescription:"Task"',
+                       'name: sample\ndescription: Task', 'name: sample\ndescription: "A\\nB"',
+                       'name: sample\ndescription: "A"\ndescription: "B"'):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                check_skill_header("sample", f"---\n{fields}\n---\n")

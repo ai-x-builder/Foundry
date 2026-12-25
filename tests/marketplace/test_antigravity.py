@@ -40,8 +40,7 @@ class AntigravityMarketplace(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name).resolve()
         (root / "tools").mkdir()
-        for script in (SYNC, Path("tools/sync_foundry_routes.py")):
-            shutil.copyfile(ROOT / script, root / script)
+        shutil.copyfile(ROOT / SYNC, root / SYNC)
         (root / CATALOG).parent.mkdir(parents=True)
         catalog = json.loads((ROOT / CATALOG).read_bytes())
         catalog["plugins"] = [p for p in catalog["plugins"] if p["name"] in {"issue", "prd", "review"}]
@@ -74,6 +73,27 @@ class AntigravityMarketplace(unittest.TestCase):
         for args in ((), ("--check",)):
             self.assertEqual(sync(root, *args).returncode, 2)
             self.assertEqual(target.read_bytes(), b"stale")
+
+    @unittest.skipUnless(os.name == "posix", "Requires POSIX directory permissions")
+    def test_unreadable_directories_preserve_discovery(self):
+        root = self.fixture()
+        self.assertEqual(sync(root).returncode, 0)
+        original = (root / DISCOVERY).read_bytes()
+        skills = root / "plugins/issue/skills"
+        for directory in (skills, skills / "issue-create"):
+            mode = directory.stat().st_mode
+            try:
+                directory.chmod(0)
+                if os.access(directory, os.R_OK | os.X_OK):
+                    self.skipTest("Current user bypasses directory permissions")
+                for args in ((), ("--check",)):
+                    result = sync(root, *args)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn(str(directory.relative_to(root)), result.stderr)
+                    self.assertEqual((root / DISCOVERY).read_bytes(), original)
+            finally:
+                directory.chmod(mode)
+            self.assertEqual(sync(root, "--check").returncode, 0)
 
     def test_invalid_archive_locations_fail_before_writing(self):
         root = self.fixture()

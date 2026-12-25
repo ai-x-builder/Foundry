@@ -8,7 +8,7 @@ Keep each rule in one place and link to it elsewhere. Before editing, check the 
 | --- | --- |
 | Plugin selection and first use | [Root README](README.md) for users. Keep one example per active plugin and link to its guide. |
 | Plugin introduction and usage | Organize the plugin README around Overview, Requirement and Feature. Add Workflow when useful. Include an example and result for each skill. Link to the relevant `SKILL.md` entries and references for details. |
-| Handoffs, saved records or decision ownership | [Workflow guide](docs/workflow.md) and the participating skills. Keep [planned coordination](docs/workflow.md#planned-workflow) separate from current behavior. |
+| Handoffs, saved records or decision ownership | [Workflow guide](docs/workflow.md#how-foundry-coordinates-work) and the participating skills. Keep future plans separate from current behavior. |
 | Permissions, user files, private data or delivery evidence | [Security policy](SECURITY.md#security-invariants) |
 | Packages, catalogs or releases | [Marketplace maintenance](#maintaining-the-marketplaces) below |
 
@@ -48,13 +48,13 @@ On release, bump the version in the plugin manifest. Keep plugin release numbers
 
 On `Review obsolete manifest`, the generator leaves the named file in place and exits with an error even if other files changed. Check the package list and local edits before removing a confirmed obsolete file. Verify with `python3 tools/sync_claude_manifests.py --check`.
 
-The [Foundry skill index](plugins/foundry/references/routes.md) comes from the other available plugins in the Codex catalog. Keep each skill's `name` identical to its directory and write `description` as a double-quoted JSON string on one line. After changing availability, skill IDs or descriptions, run `make sync-routes` and include the generated index. Verify with `python3 tools/sync_foundry_routes.py --check`.
-
-The first closing `---` ends the skill header even with trailing spaces or tabs. If a plugin's `skills/` directory is missing or a skill directory cannot be read, both commands exit with code 2 and preserve the index. Restore the directory or its permissions before retrying. An empty `skills/` directory is valid.
+Keep each skill's `name` identical to its directory and write `description` as a double-quoted JSON string on one line. The [catalog tests](tests/marketplace/test_catalog.py) check the header through the first closing `---`, including delimiters with trailing spaces or tabs.
 
 ### Antigravity discovery and distribution
 
 After changing availability, package membership or the first or last skill in a package, run `make sync-antigravity`. Include the generated file and verify it with `python3 -B tools/sync_antigravity.py --check`. For everyday use, follow the [local install instructions](README.md#antigravity).
+
+If an available plugin's `skills/` directory is missing or a skill directory cannot be read, the generator exits with code 2 and preserves the discovery manifest. Restore the directory or its permissions before retrying. An empty `skills/` directory is valid.
 
 To prepare a hosted catalog, use a clean checkout with all release files tracked by Git. Replace the example URL with the HTTPS directory where the ZIPs will be hosted.
 

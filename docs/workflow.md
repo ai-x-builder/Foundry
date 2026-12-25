@@ -2,7 +2,7 @@
 
 ## Responsibilities
 
-Call any plugin directly or ask Foundry to choose one skill. Dotted paths show optional handoffs when the destination is available.
+Call any plugin directly. Use Foundry to coordinate multiple outcomes in one project. Dotted paths show optional handoffs when the destination is available.
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,7 @@ flowchart LR
     Bugfix["Bugfix · repair assessment and fixes"]
     Feature["Feature · one local outcome"]
     Review["Review · quality and acceptance"]
-    Foundry["Foundry · choose one destination"]
+    Foundry["Foundry · plan, run and verify several outcomes"]
     Foundry --> PRD
     Foundry --> Issue
     Foundry --> Investigate
@@ -28,30 +28,35 @@ flowchart LR
 
 See the [README](../README.md) for installation and examples, and the [development guide](../AGENTS.md#package-structure) for packaging. The sections below describe the current workflows and the records each one owns.
 
-## How Foundry routes a request
+## How Foundry coordinates work
 
-[`foundry:foundry-route`](../plugins/foundry/skills/foundry-route/SKILL.md) selects the narrowest public skill that covers the requested outcome. It makes one handoff. For example, `bugfix:bugfix-workflow` already coordinates diagnosis, implementation and independent review for one repair.
+[`foundry:foundry-workflow`](../plugins/foundry/skills/foundry-workflow/SKILL.md) groups work by independently useful outcomes. A diagnosis, repair and regression test for one defect belong together. A separate improvement can ship on its own. A planning request ends with the requested plan in chat, before creating a checkpoint or starting a task.
 
-```mermaid
-flowchart TD
-    A[Read request and prior decisions] --> B{Is the goal clear?}
-    B -->|No| C[Identify the choice and ask if permitted]
-    C -->|Clarified| A
-    B -->|Yes| D{Does one skill cover the work?}
-    D -->|No| K[Identify unsupported or separate outcomes]
-    D -->|Yes| E{Skill advice only?}
-    E -->|Yes| F[Recommend the skill and stop]
-    E -->|No| G{Can the registered entry handle it?}
-    G -->|No| H[Explain what could not run]
-    G -->|Yes| I[Run the selected skill with the original limits]
-    I --> J[Return its result or question]
-```
+### Plan the outcomes
 
-The [skill index](../plugins/foundry/references/routes.md) supports selection even when a plugin is absent. Execution depends on the host's registered entry and its current capabilities. See [index maintenance](../AGENTS.md#maintaining-the-marketplaces) and [routing cases](../tests/foundry/cases.md).
+Consider the [retry and recovery example](../tests/issue/cases.md#inputs) with the joint check in [T14](../tests/issue/cases.md#revisions-and-coverage).
 
-The selected plugin receives the original request, applicable sources and revisions, IDs, amendments, exclusions, prior decisions, output format and stopping point. [Authority and source limits](../SECURITY.md#authority-follows-the-task) apply throughout. The plugin owns its questions, approvals, evidence, follow-ups and any further handoffs. Foundry returns the result without adding an approval, checkpoint or delivery verdict.
+| Owner | Result to establish | Prerequisite |
+| --- | --- | --- |
+| A · `bugfix:bugfix-workflow` | Retrying one timed-out text post produces one post. Two deliberate submissions of the same text still produce two. | Evidence of the failure and a confirmed cause before repair. |
+| B · `feature:feature-workflow` | The author can return to a failed post and continue editing. | The recovery rules for this version. |
+| J1 · Foundry | Retrying the restored draft produces exactly one post. | A and B together on the final version, with independent evidence for J1. |
 
-If a request spans independent workflows, Foundry can run an explicitly requested first step that stands alone. It identifies the remaining owners and leaves combined delivery open. See [requests across plugins](../plugins/foundry/README.md#requests-across-plugins).
+A and B share an editor but neither needs the other's result. Only J1 depends on both. If the user wants tickets, Issue can draft the agreed scopes for A and B. J1 stays with the parent request.
+
+### Run and resume
+
+For local execution, Foundry keeps a private [parent checkpoint](../plugins/foundry/references/checkpoint.md) in `RUN/state.json` outside the project. It maps the original requirements and shared constraints to tasks and joint checks. Each task owner retains its own records, decisions and [repair count](#delivery-and-recovery).
+
+Foundry starts one eligible task at a time through a compatible registered skill. Each handoff includes the applicable sources and revisions, IDs, amendments, exclusions, prior decisions and [authority limits](../SECURITY.md#authority-follows-the-task). A missing capability or decision blocks the affected task and its dependents. Other independent work can proceed within the user's instructions.
+
+On resumption, Foundry compares the saved assignments and progress with the actual workspace and the owners' records. It reconciles interrupted work before starting another task. For example, if A stopped during a correction, Bugfix resumes that round with the original findings and repair count.
+
+### Check the final version
+
+After the last edit, Foundry pauses writes and records the cumulative files and verification dependencies. Each owner confirms its evidence still applies. B can change the working-tree comparison used to review A even if A's files are untouched. In that case Bugfix requests a fresh review of A.
+
+Foundry obtains an independent check of J1 on the same version. A failure goes back to the responsible owner. After further edits, Foundry checks the new version again. The combined result identifies the version, each task's outcome, joint evidence and any remaining blockers. See the [delivery evidence policy](../SECURITY.md#delivery-evidence) and [workflow cases](../tests/foundry/cases.md).
 
 ## How PRD works today
 
@@ -78,7 +83,7 @@ The lead consolidates findings by cause. Three independent reviewers challenge e
 
 ## How Investigate answers a question
 
-Foundry selects one investigation by the requested conclusion. For a dashboard that shows fewer successful retries, [`investigate:investigate-data`](../plugins/investigate/skills/investigate-data/SKILL.md) measures the change, [`investigate:investigate-tech`](../plugins/investigate/skills/investigate-tech/SKILL.md) traces the counting rule and [`investigate:investigate-cause`](../plugins/investigate/skills/investigate-cause/SKILL.md) tests why performance changed. Each can use the relevant code, logs and measurements within the [source limits](../plugins/investigate/references/evidence.md). A request to draft a ticket for someone else ends with Issue preparation.
+Choose an investigation by the conclusion you need. For a dashboard that shows fewer successful retries, [`investigate:investigate-data`](../plugins/investigate/skills/investigate-data/SKILL.md) measures the change, [`investigate:investigate-tech`](../plugins/investigate/skills/investigate-tech/SKILL.md) traces the counting rule and [`investigate:investigate-cause`](../plugins/investigate/skills/investigate-cause/SKILL.md) tests why performance changed. Each can use the relevant code, logs and measurements within the [source limits](../plugins/investigate/references/evidence.md). A request to draft a ticket for someone else ends with Issue preparation.
 
 Each skill returns [findings and evidence](../plugins/investigate/references/report.md) in chat unless asked to save them. Only the causal investigation gives a verdict on a causal claim. For example, a provider outage can be `confirmed`. A `refuted` hypothesis about the retry policy can still leave the cause `inconclusive`. The caller retains any decision about changing the project.
 
@@ -121,21 +126,3 @@ Freezing binds the cumulative change and verification dependencies to a candidat
 Bugfix and Feature own their respective delivery decisions, open findings and repair budgets. Both request quality and acceptance through `review:review-workflow`. The [delivery evidence policy](../SECURITY.md#delivery-evidence) defines the conditions for a pass. When Review is unavailable, authorized standalone work can still proceed.
 
 On resumption, recover the original scope, prior edits, authors, unresolved IDs, evidence and repair count. Keep earlier review directories intact. Starting a correction round consumes one attempt, even when several findings share a fix. Resume an interrupted round without charging it twice. Gathering proof alone remains possible at the limit. See [Bugfix follow-ups](../plugins/bugfix/skills/bugfix-workflow/references/rework.md) and [Feature corrections](../plugins/feature/README.md#corrections-and-resumption).
-
-## Planned workflow
-
-### Coordinating several outcomes
-
-A future coordinator would identify independently useful outcomes, plan dependencies and keep a parent record when coordinating work. It could pass agreed scopes to Issue when the user wants tickets. Consider the [retry and recovery example](../tests/issue/cases.md#inputs) with the joint check in [T14](../tests/issue/cases.md#revisions-and-coverage).
-
-| Owner | Result to establish | Prerequisite |
-| --- | --- | --- |
-| A · `bugfix:bugfix-workflow` | Retrying one timed-out text post produces one post. Two deliberate submissions of the same text still produce two. | Evidence of the failure and a confirmed cause before repair. |
-| B · `feature:feature-workflow` | The author can return to a failed post and continue editing. | The approved recovery rules for this version. |
-| Foundry | Retrying the restored draft produces exactly one post. | A and B together on the version being delivered, with independent evidence for the joint check. |
-
-A and B can ship separately. Sharing an editor creates a reason to serialize writes in one worktree. Only the joint check depends on both results.
-
-Foundry would keep the original sources and versioned assignments separate from changing progress notes. The private parent record would map each requirement to its owners and checks, preserve the starting state and link each result, outstanding decision and resume location. The [existing owners](#delivery-and-recovery) would retain their local decisions and repair counts.
-
-After the last edit, Foundry would pause writes and ask each owner to confirm its evidence still applies. For example, B can change the working-tree comparison used to review A even when A's files are untouched. The owner would refresh stale evidence. Foundry would check the joint result against the original requirements on that same version and report any missing proof. On resumption it would recover the parent record, reconcile changes with each owner and continue from the remaining checks.

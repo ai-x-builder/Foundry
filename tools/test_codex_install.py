@@ -187,7 +187,7 @@ def check(tmp):
     home = Path(env["HOME"])
     catalog = json.loads((ROOT / ".agents/plugins/marketplace.json").read_bytes())
     market = catalog["name"]
-    check_standalone(tmp, market, "foundry", ("route",), ("routes.md",))
+    check_standalone(tmp, market, "foundry", ("workflow",), ("checkpoint.md",))
     check_standalone(tmp, market, "investigate", ("cause", "tech", "data"),
                      ("evidence.md", "report.md"))
     check_standalone(tmp, market, "bugfix", ("workflow", "implement", "review"))

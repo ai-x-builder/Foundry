@@ -4,32 +4,27 @@ import re
 import unittest
 from urllib.parse import unquote, urlsplit
 
-from skill_references import PLUGINS, ROOT, skill_ids
+from skill_references import ENTRIES, PLUGINS, ROOT, package_guidance, skill_ids
 
 PACKAGE = PLUGINS / "foundry"
 SKILLS = PACKAGE / "skills"
-ENTRY = SKILLS / "foundry-route/SKILL.md"
-INDEX = PACKAGE / "references/routes.md"
-COMMAND = "foundry:foundry-route"
+ENTRY = SKILLS / "foundry-workflow/SKILL.md"
+COMMAND = "foundry:foundry-workflow"
 
 
 class FoundryPackage(unittest.TestCase):
     def test_entry_point_and_default_prompt(self):
-        self.assertEqual({p.name for p in SKILLS.iterdir() if p.is_dir()}, {"foundry-route"})
+        self.assertEqual({p.name for p in SKILLS.iterdir() if p.is_dir()}, {"foundry-workflow"})
         self.assertFalse((SKILLS / ".gitkeep").exists())
         self.assertLessEqual(ENTRY.stat().st_size, 8000)
-        header = re.match(r"---\n(.*?)\n---\n", ENTRY.read_text(encoding="utf-8"), re.S)
-        self.assertIsNotNone(header)
-        self.assertRegex(header[1], r"(?m)^name: foundry-route$")
-        self.assertRegex(header[1], r"(?m)^description: .*\w")
+        self.assertEqual(ENTRIES[COMMAND], ENTRY)
         ui = (ENTRY.parent / "agents/openai.yaml").read_text(encoding="utf-8")
         fields = {k: json.loads(v) for k, v in re.findall(r'^  (\w+): (".*")$', ui, re.M)}
         self.assertTrue(fields["display_name"].strip())
         self.assertTrue(25 <= len(fields["short_description"]) <= 64)
         self.assertEqual(re.findall(r"\$([\w-]+:[\w-]+)", fields["default_prompt"]), [COMMAND])
 
-    def test_runtime_links_resolve_in_the_router_package(self):
-        # The index has to work when none of the listed packages are installed.
+    def test_runtime_links_resolve_in_the_workflow_package(self):
         pending = [ENTRY]
         seen = set()
         while pending:
@@ -37,6 +32,8 @@ class FoundryPackage(unittest.TestCase):
             if page in seen:
                 continue
             seen.add(page)
+            if page.suffix != ".md":
+                continue
             for href in re.findall(r"\]\(([^)\s]+)", page.read_text(encoding="utf-8")):
                 link = urlsplit(href)
                 if link.scheme or link.netloc or not link.path:
@@ -44,13 +41,12 @@ class FoundryPackage(unittest.TestCase):
                 target = (page.parent / unquote(link.path)).resolve()
                 self.assertTrue(target.is_relative_to(PACKAGE) and target.is_file(),
                                 f"{page}: {href}")
-                if target.suffix == ".md":
-                    pending.append(target)
-        self.assertIn(INDEX, seen)
+                pending.append(target)
+        self.assertIn(PACKAGE / "references/checkpoint.md", seen)
+        self.assertIn(PACKAGE / "scripts/checkpoint.py", seen)
+        self.assertLessEqual(package_guidance(PACKAGE), seen)
 
-    def test_example_destinations_are_available_in_the_index(self):
-        destinations = skill_ids(INDEX.read_text(encoding="utf-8"))
-        for page in (ENTRY, ROOT / "tests/foundry/cases.md"):
-            with self.subTest(page=page):
-                targets = skill_ids(page.read_text(encoding="utf-8")) - {COMMAND}
-                self.assertFalse(targets - destinations)
+    def test_examples_use_public_skills(self):
+        examples = skill_ids((ROOT / "tests/foundry/cases.md").read_text(encoding="utf-8"))
+        self.assertIn(COMMAND, examples)
+        self.assertFalse(examples - ENTRIES.keys())

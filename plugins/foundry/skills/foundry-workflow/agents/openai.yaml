@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foundry Workflow"
+  short_description: "Plan, run and resume tasks with joint acceptance"
+  default_prompt: "Use $foundry:foundry-workflow to coordinate my related tasks. Preserve my constraints, run authorized work in sequence and verify the combined result. Stop at the plan if that is all I request."

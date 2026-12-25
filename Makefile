@@ -1,8 +1,9 @@
 PYTHON ?= python3
 
-.PHONY: check test eval-prd test-codex test-claude test-antigravity sync-claude sync-routes sync-antigravity package-antigravity
+.PHONY: check test eval-prd test-codex test-claude test-antigravity sync-claude sync-antigravity package-antigravity
 check:
 	$(PYTHON) -B -m unittest discover -s tests/marketplace -v
+	$(PYTHON) -B -m unittest discover -s tests/foundry -v
 	$(PYTHON) -B -m unittest discover -s tests/bugfix -v
 	$(PYTHON) -B -m unittest discover -s tests/feature -v
 	$(PYTHON) -B -m unittest discover -s tests/review -v
@@ -30,6 +31,3 @@ package-antigravity:
 
 sync-claude:
 	$(PYTHON) -B tools/sync_claude_manifests.py
-
-sync-routes:
-	$(PYTHON) -B tools/sync_foundry_routes.py

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "foundry",
-  "version": "0.3.0",
-  "description": "Choose and run the Foundry skill that fits an investigation, ticket, requirements review, fix, feature or change review. Ask which skill to use for a recommendation alone.",
+  "version": "0.4.0",
+  "description": "Plan, execute and resume several related tasks in sequence. Keep each task with its specialist and verify their combined result on the final version.",
   "author": {
     "name": "ai.x.builder"
   },
@@ -12,7 +12,7 @@
     "com.openai": {
       "interface": {
         "displayName": "Foundry",
-        "shortDescription": "Choose and run the right Foundry skill for a task",
+        "shortDescription": "Coordinate related tasks and verify their combined result",
         "developerName": "ai.x.builder",
         "category": "Developer Tools"
       }
