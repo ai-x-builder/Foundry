@@ -50,13 +50,13 @@ For local execution, Foundry keeps a private [parent checkpoint](../plugins/foun
 
 Foundry starts one eligible task at a time through a compatible registered skill. Each handoff includes the applicable sources and revisions, IDs, amendments, exclusions, prior decisions and [authority limits](../SECURITY.md#authority-follows-the-task). A missing capability or decision blocks the affected task and its dependents. Other independent work can proceed within the user's instructions.
 
-On resumption, Foundry compares the saved assignments and progress with the actual workspace and the owners' records. It reconciles interrupted work before starting another task. For example, if A stopped during a correction, Bugfix resumes that round with the original findings and repair count.
+On resumption, Foundry uses the compact checkpoint view and compares the saved assignments with the actual workspace and the owners' records. Each handoff identifies its original sources, prerequisite results and applicable joint checks. The coordinator inspects the underlying evidence and expands the history on a discrepancy. If A stopped during a correction, Bugfix resumes that round with the original findings and repair count.
 
 ### Check the final version
 
 After the last edit, Foundry pauses writes and records the cumulative files and verification dependencies. Each owner confirms its evidence still applies. B can change the working-tree comparison used to review A even if A's files are untouched. In that case Bugfix requests a fresh review of A.
 
-Foundry obtains an independent check of J1 on the same version. A failure goes back to the responsible owner. After further edits, Foundry checks the new version again. The combined result identifies the version, each task's outcome, joint evidence and any remaining blockers. See the [delivery evidence policy](../SECURITY.md#delivery-evidence) and [workflow cases](../tests/foundry/cases.md).
+The [replay procedure](../plugins/foundry/references/replay.md) checks native decisions and binds each owner's observation to the frozen version. Foundry obtains an independent check of J1 on that same version. The coordinator can collect all reports in one update. A failure goes back to the responsible owner. After further edits, Foundry checks the new version again. The combined result identifies the version, each task's outcome, joint evidence and any remaining blockers. See the [delivery evidence policy](../SECURITY.md#delivery-evidence) and [workflow cases](../tests/foundry/cases.md).
 
 ## How PRD works today
 

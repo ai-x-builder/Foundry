@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: check test eval-prd test-codex test-claude test-antigravity sync-claude sync-antigravity package-antigravity
+.PHONY: check test eval-prd eval-foundry test-codex test-claude test-antigravity sync-claude sync-antigravity package-antigravity
 check:
 	$(PYTHON) -B -m unittest discover -s tests/marketplace -v
 	$(PYTHON) -B -m unittest discover -s tests/foundry -v
@@ -13,6 +13,9 @@ test: check
 
 eval-prd:
 	$(PYTHON) -B tests/prd/evaluate.py
+
+eval-foundry:
+	$(PYTHON) -Bu tests/foundry/evaluate.py
 
 test-codex: check
 	$(PYTHON) -B tools/test_codex_install.py

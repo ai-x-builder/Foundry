@@ -44,6 +44,8 @@ Independent checks must cover the actual candidate, baseline, cumulative changes
 
 For [combined delivery](docs/workflow.md#how-foundry-coordinates-work), pause writes to the target and confirm each owner's evidence on the final version. Require independent evidence for every joint check on that same version. If the target changes, recheck affected results before claiming delivery.
 
+For [replay](plugins/foundry/references/replay.md), resolve tools from explicit host registrations. Run only inspected, authorized probes with trusted dependencies. A frozen digest detects changes but cannot authorize execution. Use a disposable copy and keep the host's access restrictions in force. A matching output cannot establish an independent decision.
+
 The Review lead checks each assigned obligation. The [Bugfix handoff](plugins/bugfix/skills/bugfix-review/references/review-handoff.md) and [Feature handoff](plugins/feature/skills/feature-workflow/references/review.md) specify when a second assessment applies and which roles must stay separate. The assessor must be independent of the lead, implementers and domain reviewers.
 
 If an earlier round required independent acceptance, every [continuation of that review](plugins/review/skills/review-workflow/references/re-review.md#locally-owned-rounds) requires a fresh second assessment. This includes legacy `contract` assignments and holds even after the original dispute is resolved.

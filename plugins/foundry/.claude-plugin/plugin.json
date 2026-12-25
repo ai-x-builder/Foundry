@@ -1,6 +1,6 @@
 {
   "name": "foundry",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Plan, execute and resume several related tasks in sequence. Keep each task with its specialist and verify their combined result on the final version.",
   "author": {
     "name": "ai.x.builder"

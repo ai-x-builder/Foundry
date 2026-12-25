@@ -26,6 +26,10 @@ def check_installed_handoffs(packages, env, tmp):
     subprocess.run(
         [sys.executable, "-B", TESTS / "foundry/test_checkpoint.py", "--installed", packages["foundry"], "-v"],
         cwd=tmp, env=env, check=True, timeout=120)
+    subprocess.run(
+        [sys.executable, "-B", TESTS / "foundry/test_replay.py", "--installed",
+         packages["foundry"], packages["feature"], packages["review"], "-v"],
+        cwd=tmp, env=env, check=True, timeout=120)
     for name, suite, timeout in (("bugfix", "test_review_handoff.py", 120),
                                  ("feature", "test_checkpoint.py", 240)):
         subprocess.run(

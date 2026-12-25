@@ -1,6 +1,5 @@
 """Guard the parent plan and serial handoffs. Only the coordinator invokes owners."""
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -11,83 +10,8 @@ from contextlib import contextmanager
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
-
-def require(condition, message):
-    if not condition:
-        raise ValueError(message)
-
-
-def text(value):
-    require(isinstance(value, str) and value.strip() and value == value.strip(), "expected nonblank text")
-    return value
-
-
-def names(rows, minimum=0):
-    require(isinstance(rows, list) and len(rows) >= minimum, f"expected at least {minimum} entries")
-    require(len({text(key) for key in rows}) == len(rows), "duplicate entry")
-    return rows
-
-
-def unique(pairs):
-    require(len(dict(pairs)) == len(pairs), "duplicate JSON field")
-    return dict(pairs)
-
-
-def decode(data):
-    value = json.loads(data, object_pairs_hook=unique)
-    require(isinstance(value, dict), "expected a JSON object")
-    json.dumps(value, allow_nan=False)
-    return value
-
-
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def read(path):
-    require(path.is_file() and not path.is_symlink(), f"expected a regular file: {path}")
-    data = path.read_bytes()
-    require(data.strip(), f"empty record: {path}")
-    return data
-
-
-def capture(path, records):
-    data = read(path)
-    key = str(path.resolve(strict=True))
-    require(key not in records, "use separate record paths")
-    records[key] = digest(data)
-    return data
-
-
-def changed(records):
-    for name, expected in records.items():
-        try:
-            if digest(read(Path(name))) == expected:
-                continue
-        except (OSError, ValueError):
-            pass
-        yield name
-
-
-def identity(root, name):
-    path = Path(name)
-    require(path.parts and not path.is_absolute() and path.as_posix() == name and
-            ".." not in path.parts and ".git" not in name.casefold().split("/"),
-            f"expected a project-relative file: {name}")
-    target = root
-    for part in path.parts:
-        target /= part
-        require(not target.is_symlink(), f"declare the actual file: {name}")
-    try:
-        mode = target.stat().st_mode
-    except FileNotFoundError:
-        return "absent"
-    require(target.is_file(), f"expected a regular project file: {name}")
-    h = hashlib.sha256()
-    with target.open("rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return ("x:" if mode & 0o111 else "f:") + h.hexdigest()
+from records import (capture, changed, check_native, decode, digest, identity,
+                     names, outside, read, require, text)
 
 
 def assignments(plan):
@@ -178,6 +102,54 @@ def status(state):
                 pending_checks=pending, changed_inputs=issues)
 
 
+def brief(state):
+    """Expose current decisions and pointers without replaying history or evidence bodies."""
+    view = {k: state[k] for k in ("phase", "run", "repo", "active", "ready", "changed_inputs",
+                                  "pending_checks", "plan_file", "sources", "baseline", "authors")}
+    view["tasks"] = {}
+    for key, row in state["tasks"].items():
+        fields = {k: row[k] for k in ("status", "resume", "reason") if k in row}
+        result = row.get("result", {})
+        fields.update({k: result[k] for k in ("review_dir", "feature_run", "probes", "files") if k in result})
+        differences = []
+        for name, previous in row.get("contents", {}).items():
+            try:
+                if identity(Path(state["repo"]), name) == previous:
+                    continue
+            except (OSError, ValueError):
+                pass
+            differences.append(name)
+        if differences:
+            fields["changed_since_finish"] = differences
+        view["tasks"][key] = fields
+    if state["frozen"]:
+        view["round"] = state["frozen"]["round"]
+        view["checks"] = {k: {field: report[field] for field in
+                             ("status", "proof", "by", "owner") if field in report}
+                          for k, report in state["frozen"]["checks"].items()}
+        view["joint"] = state["plan"]["joint"]
+    if state["history"]:
+        prior = next((e["previous_round"] for e in reversed(state["history"]) if "previous_round" in e), None)
+        if prior:
+            view["prior_issues"] = {key: row["status"] for key, row in prior["checks"].items()
+                                    if row["status"] != "passed"}
+    return view
+
+
+def handoff(state):
+    """Return the current assignment or preview the first eligible one without starting it."""
+    view = brief(state)
+    if state["changed_inputs"]:
+        return view
+    key = state["active"] or next(iter(state["ready"]), None)
+    if key:
+        task = assignments(state["plan"])[key]
+        view["assignment"] = dict(task, attempt=state["tasks"][key].get("attempt"),
+                                  prerequisites={k: state["tasks"][k]["result"] for k in task["requires"]},
+                                  joint=[j for j in state["plan"]["joint"] if key in j["tasks"]])
+    return view
+
+
 def start(state, task, row, args):
     require(not state["active"] and not state["frozen"], "another assignment or verification is active")
     require(row["status"] in ("pending", "blocked"), "resume existing work or reopen first")
@@ -192,17 +164,32 @@ def start(state, task, row, args):
     row.update(status="running", attempt=uuid.uuid4().hex, resume=text(args.resume))
 
 
-def finish(state, task, row, path):
+def finish(state, task, row, args):
     records = {}
-    result = decode(capture(path, records))
+    if args.command == "complete":
+        result = dict(task=task["id"], owner=task["owner"], attempt=args.attempt, status="completed",
+                      files=args.files, authors=args.by, evidence=args.evidence)
+        for key in ("review_dir", "feature_run"):
+            path = getattr(args, key)
+            if path:
+                require(path.is_absolute() and path.is_dir(), f"expected absolute directory: {path}")
+                result[key] = str(path.resolve())
+        if args.probe:
+            names([name for name, _ in args.probe])
+            result["probes"] = []
+            for path, expected in args.probe:
+                path = Path(path)
+                require(path.is_absolute(), "specify an absolute approved probe path")
+                result["probes"].append(dict(path=str(path), sha256=digest(read(path)), expected=expected))
+    else:
+        result = decode(capture(args.report, records))
     require(result["task"] == task["id"] and result["owner"] == task["owner"]
             and result["attempt"] == row["attempt"], "wrong child result")
     require(result["status"] == "completed", "pause unfinished work")
     text(result["evidence"])
     paths = names(result["files"])
     authors = names(result["authors"], 1 if paths else 0)
-    for name in paths:
-        identity(Path(state["repo"]), name)
+    row["contents"] = {name: identity(Path(state["repo"]), name) for name in paths}
     state["authors"] = sorted(set(state["authors"]).union(authors))
     state["paths"] = sorted(set(state["paths"]).union(paths))
     row.update(status="done", records=records, result=result)
@@ -238,11 +225,16 @@ def freeze(state, args):
     state["frozen"] = dict(round=uuid.uuid4().hex, contents=contents, required=required, checks={})
 
 
-def record(state, tasks, path):
+def record(state, tasks, path, *, collect=False):
     frozen = state["frozen"]
     require(frozen, "freeze before recording evidence")
     records = {}
-    report = decode(capture(path, records))
+    source = decode(capture(path, records))
+    if collect:
+        report = {k: source[k] for k in ("round", "id", "status", "items", "owner", "by") if k in source}
+        report.update(evidence=text(source["observation"]), proof=str(path.resolve()))
+    else:
+        report = source
     require(report["round"] == frozen["round"], "wrong final round")
     key = text(report["id"])
     require(key in frozen["required"] and key not in frozen["checks"], "unknown or already assessed ID")
@@ -257,17 +249,34 @@ def record(state, tasks, path):
     if report["status"] == "passed":
         proof = Path(report["proof"])
         require(proof.is_absolute(), "use an absolute evidence path")
-        observation = decode(capture(proof, records))
+        observation = source if collect else decode(capture(proof, records))
         actor = "owner" if key in tasks else "by"
         require(all(observation[field] == report[field] for field in ("round", "id", actor, "status")),
                 "proof does not match the final round, decision or participant")
         if key in tasks:
             require(set(names(observation["items"])) == set(report["items"]), "proof coverage differs")
+            check_native(state, tasks[key], observation)
+            if observation.get("native"):
+                report["native"] = observation["native"]
         text(observation["observation"])
         for source in names(observation.get("artifacts", [])):
             require(Path(source).is_absolute(), "use absolute artifact paths")
-            capture(Path(source), records)
+            data = capture(Path(source), records)
+            if data.lstrip().startswith(b"{"):
+                try:
+                    observed = decode(data)
+                except ValueError:
+                    continue  # Artifacts may be ordinary text logs.
+                if "probe" in observed and "matched" in observed:
+                    require(observed.get("id") == key and observed.get("round") == frozen["round"]
+                            and observed["matched"] is True and observed.get("exit_code") == 0,
+                            "failed or stale probe")
+        if "artifact_hashes" in observation:
+            require(observation["artifact_hashes"] == {
+                name: records[str(Path(name).resolve())] for name in observation["artifacts"]
+            }, "artifact changed since verification")
     frozen["checks"][key] = dict(report, records=records)
+    return key
 
 
 def advance(state, args):
@@ -275,7 +284,7 @@ def advance(state, args):
     cmd = args.command
     key = getattr(args, "task", None)
     row = state["tasks"][key] if key is not None else None
-    event = dict(command=cmd)
+    event = dict(command={"handoff": "start", "complete": "finish"}.get(cmd, cmd))
     if key:
         event.update(task=key, previous=dict(row))
     if getattr(args, "reason", None) is not None:
@@ -289,16 +298,21 @@ def advance(state, args):
     elif cmd == "freeze":
         freeze(state, args)
     elif cmd == "record":
-        record(state, tasks, args.report)
-    elif cmd == "start":
+        event["id"] = record(state, tasks, args.report)
+    elif cmd == "collect":
+        for path in args.proofs:
+            key = record(state, tasks, path, collect=True)
+            state["history"].append(dict(command="record", id=key))
+        return
+    elif cmd in ("start", "handoff"):
         start(state, tasks[key], row, args)
     elif cmd == "pause":
         require(state["active"] == key and row["attempt"] == args.attempt, "wrong active attempt")
         state["active"] = None
         row.update(status="blocked", reason=text(args.reason))
-    elif cmd == "finish":
+    elif cmd in ("finish", "complete"):
         require(state["active"] == key, "not the active assignment")
-        finish(state, tasks[key], row, args.report)
+        finish(state, tasks[key], row, args)
     state["history"].append(event)
 
 
@@ -321,13 +335,6 @@ def lock(run):
             os.close(fd)
 
 
-def outside(run, repo):
-    require(repo.is_dir(), "expected a project directory")
-    for p in (run, *run.parents):
-        if p.exists():
-            require(not p.samefile(repo), "use a private directory outside the project")
-
-
 def execute(args):
     run = args.directory.resolve()
     path = run / "state.json"
@@ -345,8 +352,12 @@ def execute(args):
             state = decode(read(path))
             require(state["version"] == 1 and state["run"] == str(run), "wrong run or format")
             outside(run, Path(state["repo"]))
-            if args.command == "status":
-                return status(state)
+            if args.command in ("status", "inspect", "next", "finalize"):
+                result = status(state)
+                if args.command == "finalize":
+                    require(result["phase"] == "evidence_complete",
+                            f"cannot finalize from {result['phase']}, inspect outstanding work")
+                return result
             if args.command != "pause":
                 require(not list(changed(state["inputs"])), "recover the original plan, baseline and sources")
             advance(state, args)
@@ -367,6 +378,7 @@ def execute(args):
 def parser():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("directory", type=Path)
+    cli.add_argument("--brief", action="store_true", help="return only decisions and record locations")
     commands = cli.add_subparsers(required=True, dest="command")
     init = commands.add_parser("init")
     for name in ("repo", "plan", "baseline"):
@@ -374,10 +386,17 @@ def parser():
     init.add_argument("--source", type=Path, action="append", required=True)
     init.add_argument("--coordinator", required=True)
     commands.add_parser("status")
+    commands.add_parser("inspect", help="show a compact live status")
+    commands.add_parser("next", help="preview eligible work or recover the active handoff")
+    commands.add_parser("finalize", help="check all recorded evidence without issuing approval")
     start_task = commands.add_parser("start")
     start_task.add_argument("task")
     start_task.add_argument("--resume", required=True)
     start_task.add_argument("--reason")
+    dispatch = commands.add_parser("handoff", help="start one assignment and print its handoff")
+    dispatch.add_argument("task")
+    dispatch.add_argument("--resume", required=True)
+    dispatch.add_argument("--reason")
     pause = commands.add_parser("pause")
     pause.add_argument("task")
     pause.add_argument("--attempt", required=True)
@@ -385,6 +404,15 @@ def parser():
     finish_task = commands.add_parser("finish")
     finish_task.add_argument("task")
     finish_task.add_argument("report", type=Path)
+    complete = commands.add_parser("complete", help="save an inspected child result")
+    complete.add_argument("task")
+    complete.add_argument("--attempt", required=True)
+    complete.add_argument("--by", action="append", default=[])
+    complete.add_argument("--files", nargs="+", default=[])
+    complete.add_argument("--evidence", required=True)
+    complete.add_argument("--review-dir", type=Path)
+    complete.add_argument("--feature-run", type=Path)
+    complete.add_argument("--probe", nargs=2, action="append", metavar=("SCRIPT", "EXPECTED_STDOUT"))
     again = commands.add_parser("reopen")
     again.add_argument("task")
     again.add_argument("--reason", required=True)
@@ -392,12 +420,20 @@ def parser():
     check.add_argument("--watch", nargs="+", default=[])
     check.add_argument("--reason")
     commands.add_parser("record").add_argument("report", type=Path)
+    gather = commands.add_parser("collect", help="record checked task and joint observations together")
+    gather.add_argument("proofs", type=Path, nargs="+")
     return cli
 
 
 if __name__ == "__main__":
     try:
-        print(json.dumps(execute(parser().parse_args()), ensure_ascii=False, indent=2))
+        args = parser().parse_args()
+        result = execute(args)
+        if args.command in ("next", "handoff"):
+            result = handoff(result)
+        elif args.brief or args.command in ("inspect", "finalize", "complete", "collect"):
+            result = brief(result)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     except (KeyError, TypeError, ValueError, OSError, RuntimeError, AttributeError) as exc:
         print(f"Cannot advance parent: {exc}", file=sys.stderr)
         sys.exit(1)

@@ -40,6 +40,10 @@ $foundry:foundry-workflow Resume the run in /private/path/to/run.
 The test device is available again. Continue the remaining checks.
 ```
 
-Foundry checks the saved progress against the project and each task's records. If B changed the version reviewed for A, Bugfix refreshes its evidence before combined delivery. Valid work carries forward.
+Foundry checks the saved progress against the project and each task's records. The coordinator gets the current assignment, blockers and links to the original evidence. If B changed the version reviewed for A, Bugfix refreshes its evidence before combined delivery. Valid work carries forward.
+
+### Verify the result together
+
+After the last edit, the owners recheck their sealed reviews on the final version. A previously authorized Python check can be repeated on a disposable copy. A separate verifier tests the interaction between A and B. Foundry collects these observations together and flags missing, failed or outdated evidence. See [final checks](references/replay.md).
 
 See [how Foundry coordinates work](../../docs/workflow.md#how-foundry-coordinates-work) for task ownership and the [checkpoint guide](references/checkpoint.md) for the saved records.

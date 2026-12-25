@@ -219,8 +219,9 @@ class Parent(unittest.TestCase):
         self.assertEqual(self.cli("record", self.file(b))["phase"], "evidence_complete")
 
     def test_documented_plan_and_final_evidence(self):
-        guide = (PACKAGE / "references/checkpoint.md").read_text(encoding="utf-8")
-        plan, result, proof, owner, joint = [
+        guide = "\n".join((PACKAGE / "references" / name).read_text(encoding="utf-8")
+                          for name in ("checkpoint.md", "replay.md", "records.md"))
+        plan, proof, result, owner, joint = [
             json.loads(block.split("```")[0]) for block in guide.split("```json\n")[1:]
         ]
         self.init(plan)
@@ -252,6 +253,111 @@ class Parent(unittest.TestCase):
         self.source.unlink()
         self.start("A", reject=True)
         self.assertEqual(self.cli("status")["phase"], "stale")
+
+    def test_handoff_preview_interrupt_and_dependency_recovery(self):
+        self.plan["tasks"][1]["requires"] = ["A"]
+        self.init()
+        preview = self.cli("next")
+        self.assertIsNone(preview["assignment"]["attempt"])
+        self.assertNotIn("history", preview)
+        self.assertEqual(preview["sources"], [str(self.source)])
+        self.assertEqual(preview["assignment"]["joint"], self.plan["joint"])
+        self.cli("handoff", "B", "--resume", "b", reject=True)
+        active = self.cli("handoff", "A", "--resume", "a")
+        self.assertEqual(active, self.cli("next"))
+        self.cli("handoff", "B", "--resume", "b", reject=True)
+        self.cli("complete", "A", "--attempt", "wrong", "--evidence", "x", reject=True)
+        file = write(self.repo / "a.py", "print(1)")
+        self.cli("complete", "A", "--attempt", active["assignment"]["attempt"],
+                 "--files", "a.py", "--by", "author", "--evidence", "repair accepted")
+        self.assertEqual(self.cli("next")["assignment"]["prerequisites"]["A"]["authors"], ["author"])
+        write(file, "changed")
+        self.assertEqual(self.cli("inspect")["tasks"]["A"]["changed_since_finish"], ["a.py"])
+        self.source.unlink()
+        self.assertNotIn("assignment", self.cli("next"))
+
+    def test_atomic_collection_and_live_finalization(self):
+        token = self.freeze()
+        a, b, joint = [self.report(key, token)["proof"] for key in ("A", "B", "J1")]
+        self.cli("collect", a, a, reject=True)
+        self.cli("collect", a, self.report("J1", token, author="dev-A")["proof"], reject=True)
+        self.assertEqual(self.cli("inspect")["pending_checks"], ["A", "B", "J1"])
+        self.cli("collect", a, b)
+        self.cli("finalize", reject=True)
+        self.cli("collect", joint)
+        final = self.cli("finalize")
+        self.assertEqual(final["phase"], "evidence_complete")
+        self.assertEqual(final["checks"]["J1"]["by"], "qa")
+        self.assertNotIn("history", final)
+        write(self.repo / "A.py", "changed")
+        self.cli("finalize", reject=True)
+        self.assertEqual(self.cli("inspect")["phase"], "stale")
+
+    def test_collection_checks_observed_bytes_and_retains_failures(self):
+        token = self.freeze()
+        artifact = self.file("changed since verification")
+        observation = json.loads(Path(self.report("A", token)["proof"]).read_bytes())
+        stale = dict(observation, artifacts=[str(artifact)], artifact_hashes={str(artifact): "stale"})
+        self.cli("collect", self.file(stale), reject=True)
+        self.cli("collect", self.report("J1", token, status="failed")["proof"])
+        self.cli("finalize", reject=True)
+        self.assertEqual(self.cli("inspect")["phase"], "needs_fix")
+        self.cli("reopen", "A", "--reason", "J1 returned the wrong ID")
+        self.assertEqual(self.cli("next")["prior_issues"], {"J1": "failed"})
+
+    def test_probe_runs_only_pinned_files_in_disposable_copy(self):
+        self.init()
+        probe = write(self.repo / "probe.py", "from pathlib import Path\n"
+                      "Path('scratch').touch()\nprint(Path('A.py').read_text().strip())")
+        attempt = self.start("A")["tasks"]["A"]["attempt"]
+        write(self.repo / "A.py", "one")
+        self.cli("complete", "A", "--attempt", attempt, "--by", "worker", "--files", "A.py",
+                 "--evidence", "checked", "--probe", probe, "one")
+        self.complete("B")
+        token = self.cli("--brief", "freeze", "--watch", "probe.py")["round"]
+        cmd = [sys.executable, "-B", PACKAGE / "scripts/probe.py", self.run_dir, "A", "--script"]
+        result = subprocess.run([*cmd, probe], cwd=self.repo, capture_output=True, timeout=15, check=True)
+        replay = json.loads(result.stdout)
+        self.assertEqual(replay["round"], token)
+        self.assertTrue(replay["matched"])
+        self.assertEqual(json.loads(Path(replay["artifact"]).read_bytes())["stdout"], "one\n")
+        self.assertFalse((self.repo / "scratch").exists())
+        for other in (self.file("print('one')"), write(probe, "print('unexpected')")):
+            refused = subprocess.run([*cmd, other], cwd=self.repo, capture_output=True, timeout=15)
+            self.assertEqual(refused.returncode, 1)
+
+    def test_native_directory_alone_cannot_sign_off_a_child(self):
+        self.init()
+        review = self.root / "empty-review"
+        review.mkdir()
+        start = self.start("A")
+        self.cli("complete", "A", "--attempt", start["tasks"]["A"]["attempt"],
+                 "--review-dir", review, "--evidence", "unverified")
+        self.complete("B")
+        token = self.cli("freeze")["frozen"]["round"]
+        empty = json.loads(Path(self.report("A", token)["proof"]).read_bytes())
+        empty["native"] = dict(review_dir=str(review))
+        self.cli("collect", self.file(empty), reject=True)
+        self.assertIn("A", self.cli("inspect")["pending_checks"])
+
+    def test_external_probe_preserves_frozen_absence_and_reports_mismatch(self):
+        self.init()
+        a = self.start("A")
+        script = write(self.root / "absent.py", "print('one')")
+        other = write(self.root / "different.py", "print('two')")
+        self.cli("complete", "A", "--attempt", a["tasks"]["A"]["attempt"],
+                 "--evidence", "checked", "--probe", script, "one", "--probe", other, "one")
+        self.complete("B")
+        token = self.cli("freeze", "--watch", "absent.py")["frozen"]["round"]
+        cmd = [sys.executable, "-B", PACKAGE / "scripts/probe.py", self.run_dir, "A", "--script"]
+        first = subprocess.run([*cmd, script], cwd=self.repo, capture_output=True, timeout=15)
+        self.assertEqual(first.returncode, 1)
+        self.assertIn(b"conflicts", first.stderr)
+        second = subprocess.run([*cmd, other], cwd=self.repo, capture_output=True, timeout=15)
+        self.assertEqual(second.returncode, 1)
+        output = json.loads(second.stdout)
+        self.assertFalse(output["matched"])
+        self.cli("record", self.file(self.report("A", token, artifacts=[output["artifact"]])), reject=True)
 
 
 if __name__ == "__main__":
