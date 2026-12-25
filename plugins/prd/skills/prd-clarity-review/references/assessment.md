@@ -20,6 +20,12 @@ Use positive evidence of applicability for the following checks. Skip inapplicab
 | Existing users, historical content, previous states, or failure paths | Legacy data, empty and error states, and recovery rules |
 | Compliance, privacy, risk controls, sensitive data, or algorithmic recommendations | Collection, display, use, restrictions, and what users can perceive |
 
+### Business metric definitions
+
+For each explicit metric, ask whether two readers could count the same activity differently. Identify the business result, the unit counted, who qualifies and what counts as success. Check how repeat attempts, multiple successes, paths, reporting periods and conversion windows affect the answer where relevant. For a rate or ratio, check the numerator, denominator and eligibility rules for each. Do not add a denominator to a count or amount.
+
+Show how a missing decision changes the result. For example, a user succeeds directly and later succeeds from a saved draft. If the PRD requires mutually exclusive user counts by path, which success determines the user's group? If the PRD already says the first success decides, a missing link between saves and completions is solely a material gap. Keep the feature's coverage unchanged for that gap.
+
 ### Trace consequential branches
 
 For flows involving charges, entitlements, eligibility, permissions, usage limits or key state changes, follow each applicable branch from its trigger to the user's resulting state and next permitted action. Check failure of a required step even when the PRD describes only success. Use the stated steps and dependencies to establish which exits are possible. Skip variations that leave the business outcome unchanged.

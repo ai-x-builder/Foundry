@@ -1,6 +1,6 @@
 ---
 name: prd-clarity-review
-description: "Review a PRD, design requirement, or specification for unclear behavior, conflicting rules, and missing decisions. Use for a standalone clarity review or the clarity portion of a combined PRD review. Assess product outcomes without inspecting source code or evaluating implementation feasibility."
+description: "Review a PRD, design requirement, or specification for unclear behavior, ambiguous metric definitions, conflicting rules and missing decisions. Use alone or in a combined PRD review. Assess product outcomes without inspecting code or evaluating implementation feasibility."
 ---
 
 # Requirements clarity review
@@ -18,7 +18,7 @@ Determine whether stakeholders can agree on each core feature's behavior, bounda
 
 ## Identify core features
 
-Read the [feature checklist and decision rules](references/assessment.md). For each independent goal, flow, or key state change, record the applicable facts and their source locations. [Trace consequential branches](references/assessment.md#trace-consequential-branches) before screening for gaps. Defer severity until verification is complete.
+Read the [feature checklist and decision rules](references/assessment.md). For each independent goal, flow, or key state change, record the applicable facts and their source locations. [Trace consequential branches](references/assessment.md#trace-consequential-branches) and check [metric definitions](references/assessment.md#business-metric-definitions) before screening for gaps. Defer severity until verification is complete.
 
 ## Verify prior behavior before classification
 

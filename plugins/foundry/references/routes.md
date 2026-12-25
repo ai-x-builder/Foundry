@@ -32,8 +32,8 @@
 ## prd
 
 - `prd:prd-ceo-review` — Assess a PRD or proposal from a CEO or business leader's perspective. Use for investment decisions about project value, strategic priority, timing, growth, initial scope, and when to expand or stop. Skip requests limited to routine PRD review, completeness, rule clarification, code verification, or engineering scheduling.
-- `prd:prd-clarity-review` — Review a PRD, design requirement, or specification for unclear behavior, conflicting rules, and missing decisions. Use for a standalone clarity review or the clarity portion of a combined PRD review. Assess product outcomes without inspecting source code or evaluating implementation feasibility.
-- `prd:prd-completeness-review` — Check a single PRD for required and applicable materials, including designs, event tracking, and experiment groups. Use for questions about what is present, missing, or inaccessible and how each gap affects the next step.
+- `prd:prd-clarity-review` — Review a PRD, design requirement, or specification for unclear behavior, ambiguous metric definitions, conflicting rules and missing decisions. Use alone or in a combined PRD review. Assess product outcomes without inspecting code or evaluating implementation feasibility.
+- `prd:prd-completeness-review` — Check a PRD for missing or inaccessible materials, including designs, event tracking and experiment groups. Check whether the documented data supports each stated business metric and explain how gaps affect the next step.
 - `prd:prd-review-evidence` — Verify existing behavior, reuse boundaries, and differences across systems, entry points, or versions for a PRD. Trace code first and separate implementation evidence from authorized runtime observations. Use for factual questions about prior behavior, excluding general PRD review, code review, or development.
 - `prd:prd-reviewer` — Review one PRD for both material completeness and requirements clarity. Verify relevant prior behavior as needed. Explain what can proceed and which decisions remain open. For a single check, use prd:prd-completeness-review or prd:prd-clarity-review.
 

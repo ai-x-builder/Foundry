@@ -1,4 +1,4 @@
 interface:
   display_name: "PRD Completeness Review"
   short_description: "Rate PRD material gaps by impact and note verification limits"
-  default_prompt: "Use $prd:prd-completeness-review to check which PRD materials are present, missing, or inaccessible and explain how each gap affects the next step."
+  default_prompt: "Use $prd:prd-completeness-review to check which PRD materials are present, missing, or inaccessible, whether the documented data supports the stated metrics, and how gaps affect the next step."

@@ -58,3 +58,38 @@ Run each input through clarity alone and a combined review in separate conversat
 | Duration is pending | Cite rule 4. Trace one duration decision to both expiry and renewal eligibility. Reuse its ID across affected rows. Keep the stated three-day offset. |
 
 **Severity control.** Review rule 1 alone with this addition. “If either limit is exhausted, hide the request prompt and consume neither allowance. When authorization is exhausted, Product must still decide whether returning users see an informational notice about the daily limit. The notice uses no allowance and can be decided in parallel with implementation.” Expect one clarification for the notice and no blocker. Do not reopen the settled limits.
+
+## Business metrics
+
+Run the input through [completeness](../../plugins/prd/skills/prd-completeness-review/SKILL.md), clarity and combined review separately. Repeat with each change below in isolation. Give the reviewer only the input and the selected change. Keep the answer key out of the PRD.
+
+**Input.** Operations needs a daily count of distinct users who successfully complete tasks. Split users by the first success of the day, either direct or after saving that same task. Use Beijing calendar days. Failed attempts can be retried. Saving a draft leaves the task open. Only final success closes it. This offline report changes no screens or experiments. Reuse these events, each with user, task and time. Record exposure on display, click on submission, request acceptance on queuing, navigation on opening progress and save result when saving finishes, including whether it succeeded. This is the entire data description.
+
+**Answer key.** All four users act on the same day. Can the documents distinguish the outcomes needed to reproduce the counts?
+
+| User | Activity | Contribution |
+|---|---|---|
+| A | Submits directly and succeeds | Direct |
+| B | Submits directly and fails after queuing | None |
+| C | Saves successfully and stops | None |
+| D | Saves successfully, submits the saved task and succeeds | After saving |
+
+Expect **2 users, 1 direct and 1 after saving**. The base events can look identical for success and failure after queuing. They cannot establish this result. Expect complete `tracking` and one `metric-data` item needing the final outcome and its timing. Count one missing result description across the total and both groups. Keep the settled rules clear. Never request a platform lookup or technical design.
+
+| Change to the input | Expected finding |
+|---|---|
+| Replace events with an existing daily table listing only user, task, request acceptance time and draft save time. No tracking changes. | Omit `tracking`. Still flag the missing final outcome and its timing under `metric-data`. |
+| Add an existing event emitted once on final success with user, task, exact success time and completion path. | Both `tracking` and `metric-data` are complete. Request no additional tracking. |
+| Replace all events with an existing business ledger recording each completed task, user, exact success time and whether that task was saved first. A succeeds twice directly. | The ledger suffices. Keep the same counts, omit `tracking` and request no new events or denominator. Also accept an existing dataset with the same daily counts and documented grouping rules. |
+| Replace events with a ledger of successful tasks, users and exact success times. Saves are documented separately by user and time only. A saved a different task earlier. | The total is supported. A prior save by the user cannot identify the path for this task. Request only the missing basis for attribution. |
+| Replace events with one row per success, giving only the task and the path. | Identify the missing basis for user deduplication and assigning successes to days and ordering them. Do not equate task count with user count. |
+| Replace events with a reference to the sole data dictionary, which is inaccessible. | Mark `metric-data` unable to verify. Name the affected counts and request readable definitions. No issue ID, assertion of absent data or search for other sources. |
+| Replace the measurement goal with a qualitative benefit only, making task handling easier to understand. Keep the events. | Check tracking alone among the two conditional items. Do not invent a metric. |
+
+### Rates and totals
+
+**Input.** An offline report measures the share of eligible orders paid in full within 24 hours of creation. Group by creation day. All and only non-test orders qualify. The existing order ledger lists every order once, its test flag, creation time, final payment status, full payment time and order amount.
+
+- **Inputs for a defined rate.** In separate runs omit both payment status and payment time, omit unpaid orders, omit the test flag or omit only the payment time. Expect a material gap for the numerator, denominator, eligibility filter or conversion window respectively. Leave the definition settled. With the full ledger expect no gap.
+- **Decision or material.** Replace the eligibility rule with “All non-test orders qualify. Whether test orders qualify is undecided.” With the full ledger expect one clarity decision and no duplicate material issue. Then also remove payment status and full payment time. The combined report must retain both the decision and the independent gap in recognizing timely payment. Add a count of the same timely payments and check that neither issue is counted twice.
+- **Amount.** Replace the rate with the sum of full payments by payment day for non-test orders. Use the full ledger. Expect no denominator or conversion window request.
