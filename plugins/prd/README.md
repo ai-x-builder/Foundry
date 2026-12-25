@@ -49,6 +49,8 @@ Suppose the PRD asks for the daily number of customers who successfully cancel, 
 
 If a customer cancels two subscriptions through different entry points and must appear in only one group, the [clarity review](skills/prd-clarity-review/references/assessment.md#business-metric-definitions) asks which cancellation determines the group. The combined report keeps that decision separate from any missing data.
 
+For each request date, an existing report gives the exact percentage of eligible cancellation requests that succeeded. The team can export those daily rates without the counts. To report the success rate across all eligible requests for the month, use a matching monthly rate or weight each daily rate by that day’s eligible request count.
+
 ### CEO investment review
 
 ```text

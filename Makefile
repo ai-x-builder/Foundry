@@ -1,13 +1,17 @@
 PYTHON ?= python3
 
-.PHONY: check test test-codex test-claude test-antigravity sync-claude sync-routes sync-antigravity package-antigravity
+.PHONY: check test eval-prd test-codex test-claude test-antigravity sync-claude sync-routes sync-antigravity package-antigravity
 check:
 	$(PYTHON) -B -m unittest discover -s tests/marketplace -v
 	$(PYTHON) -B -m unittest discover -s tests/bugfix -v
 	$(PYTHON) -B -m unittest discover -s tests/feature -v
 	$(PYTHON) -B -m unittest discover -s tests/review -v
+	$(PYTHON) -B -m unittest discover -s tests/prd -v
 
 test: check
+
+eval-prd:
+	$(PYTHON) -B tests/prd/evaluate.py
 
 test-codex: check
 	$(PYTHON) -B tools/test_codex_install.py

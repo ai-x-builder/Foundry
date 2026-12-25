@@ -27,5 +27,5 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run marketplace, Bugfix, Feature, and Review tests
+      - name: Run repository tests
         run: make check

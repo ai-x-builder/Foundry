@@ -33,12 +33,12 @@ Apply the [design review rules](design-mapping.md) to each change. Skip design i
 
 ### Business metrics
 
-Work backwards from each measure and required breakdown to the events, business records or datasets described in scope. Check whether the same documented observations could represent different answers. Accept an existing source, including a matching aggregate, when its documented meaning and coverage suffice. Do not require new tracking, raw fields or a particular implementation.
+Work backwards from each measure and required breakdown to the events, business records or datasets described in scope. Check whether the same documented observations could represent different answers. Accept existing data, including aggregates, when the documented definition, level of detail and coverage meet the requirements. Do not require new tracking, raw fields or a particular implementation.
 
 | What the PRD asks to measure | What the data description must establish when applicable |
 |---|---|
 | Result and unit | Which record distinguishes the required outcome from failure or an unfinished attempt, and which user, order, content item or session it belongs to. A click, request, redirect or saved draft alone proves only that step. |
-| Rate or ratio | How to obtain the numerator and denominator separately, including eligibility, exclusions and the population and period for each. For a conversion rate, check that the conversions belong to the eligible group. Counts and totals, including amounts, need no denominator. |
+| Rate or ratio | What the numerator and denominator each represent, including eligibility, exclusions, population and period. Check how to obtain each value only if needed to calculate the result, regroup the data or report that value separately. For a conversion rate, check that the conversions belong to the eligible group. Counts and totals, including amounts, need no denominator. |
 | Source or path | How to distinguish the required entry points, paths or scenarios. If several records are needed, identify which fields or documented relationships link the result to the relevant action. The same user can save one task and complete another directly. |
 | Repeats and timing | How to recognize the same unit across retries and multiple successes, count it as specified, and place outcomes in the reporting period and any conversion window. |
 
