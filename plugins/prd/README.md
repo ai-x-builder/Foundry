@@ -37,6 +37,8 @@ Suppose one rule says to notify only the account owner and another says to notif
 
 Open `review-report.md` first. It combines the completeness and clarity findings for the same PRD, counts each issue once and links to the [supporting reports](skills/prd-reviewer/references/review-artifacts.md). When permitted, the reviewer can verify existing behavior to resolve a clarity question. The completeness check stays independent.
 
+For example, if the old app sends a cancellation request but the evidence ends there, the summary leaves cancellation success unverified. Each affected zero-count row says what remains unchecked and how to verify it. The [summary checks](skills/prd-reviewer/references/review-artifacts.md#check-the-summary-against-its-sources) also cover exceptions and all conditions for unblocking a step.
+
 For a single check, request completeness or clarity directly. Both reply in chat by default. A standalone clarity review can use supplied evidence without starting a code investigation.
 
 ### CEO investment review

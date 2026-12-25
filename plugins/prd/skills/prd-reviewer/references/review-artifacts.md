@@ -102,6 +102,15 @@ Apply the same evidence boundary to the opening conclusion, action table, detail
 - State that a stage can start only when the sources explicitly allow it or establish that its entry conditions are met. Check development, running acceptance checks, and release separately. Where only requirements are known, describe the work they support and leave actual execution readiness unassessed. Do not invent prerequisites or treat unknown readiness as a new issue.
 - An earlier implementation can establish the expected behavior of a retained rule. It cannot establish that the current version implements it, is available for testing, or is ready to ship.
 
+## Check the summary against its sources
+
+Apply these checks to the opening, tables, details, supporting information and reply. Shorten the wording only when the claim still holds under exactly the same conditions.
+
+- **Trace each fact.** In “Supporting information”, connect each topic, including retained rules with no issue ID, to the relevant PRD passage and individual report entry. For prior behavior, follow the clarity citation to the supplied evidence revision and exact row or passage. Match by outcome and conditions even when rows share an E ID. Use the [evidence rules](../../prd-clarity-review/references/using-evidence.md) without reopening code or external sources.
+- **Keep the branches.** Preserve the platform, version, entry point, trigger and exceptions that affect the outcome. Group branches with the same result only if every condition remains explicit. For example, “On iOS 6.2, tapping Membership on Home selects A when the lookup succeeds with a valid object. It selects B when the lookup succeeds with an empty object or fails.” This establishes the routing rule. Inferring eligibility from the response requires separate evidence.
+- **Stop at the last verified step.** For partial verification, name that step and the missing result. Leave unverifiable outcomes open. A request alone cannot establish business success, and starting navigation cannot establish arrival. If support is missing, narrow or remove the claim and record the limit. A limitation alone cannot create or escalate an issue.
+- **Check each blocked step.** Compare the opening, action cell, detail and reply with the validated prerequisites in the individual reports, including after a split or merge. Keep every required part and the same all, any or minimum rule. If release requires both a basis for applying a rule and a confirmed decision, say both wherever you describe how to unblock release. Supplying the basis alone leaves release blocked.
+
 ## Coordinator summary
 
 Write `review-report.md` in the same directory. After the title, use the localized headings for “Review conclusions”, “Review details”, and “Supporting information” in that order. In the first two sections, describe screens, actions, and user-visible outcomes in terms familiar to the product manager. Keep review IDs, material IDs, technical fields, and review procedures out of those sections. Always retain text labels alongside the colors.
@@ -171,13 +180,15 @@ For example, suppose the PRD specifies “Each person may register once” but l
 
 If evidence was used, changed, or sought, briefly describe verified prior behavior, the limits of reuse, and what remains unverified in “Supporting information.” Link to the available evidence report and the clarity review's record of how it used the evidence. Distinguish code evidence, knowledge base recommendations, documentary references, and existing observations. Do not transcribe raw records or count knowledge base recommendations directly as suggested improvements. Omit this note when there were no relevant inputs or changes. Never link to missing or invalid files.
 
-**Zero counts.** With valid results, keep both formal categories in the first table. Make each zero-count row safe to read in isolation. Use the wording for the selected language below. A combined condition takes precedence in the blocker row. In that case name the blocked step and minimum needed to proceed, even with zero individual blockers.
+**Zero counts.** With valid results, keep both formal categories in the first table. Use the wording for the selected language below. For a combined condition, replace the standard blocker message with the blocked step and minimum needed to proceed, even with zero individual blockers.
 
 | Category | English | Chinese |
 |---|---|---|
 | B | No individual blockers were identified within the verified scope. | 已核实范围内未发现单项阻塞。 |
-| C | No missing materials or unresolved business decisions were identified within the verified scope. | 已核实范围内未发现必须补充的材料或待确认的业务决策。 |
+| C | No issues in the verified scope were classified as needing clarification. | 已核实范围内没有归为待澄清项的问题。 |
 
-Where verification is limited, add a short sentence to the relevant action cell naming the unverified outcome and what would allow verification. If both counts are zero, put that sentence in the clarification row. Avoid claims that nothing else is required. If both counts are zero, state the scope checked. Expand only the groups with items. If all are empty, say so in one sentence in the details. Omit empty groups in the reply and retain the verified scope and limitations.
+Where verification is limited, read each zero-count row in isolation. In **every** such action cell name the unverified scope and what would allow verification, including both rows when both counts are zero. Keep this note alongside any combined condition. In the final table, if either count is zero for a limited review or subtotal, include that row’s limits and recovery conditions in its status cell. Another row, footnote or link cannot supply a missing condition.
+
+Avoid claims that nothing else is required. If both counts are zero, state the scope checked. Expand only the groups with items. If all are empty, say so in one sentence in the details. Omit empty groups in the reply and retain the verified scope and limitations.
 
 Before delivery, read “Review conclusions” on its own. Check that readers can tell which topics are blockers, which need clarification, and which are suggested improvements. Then compare “Review details,” the PRD, and both individual reports. Verify that group names match the first table, every topic maps to exactly one detail entry, formal issue counts match the deduplicated totals in the last table, and optional suggestions appear separately. Check that the reports and reply use the selected language consistently and agree on scope, blocked steps, conditions for proceeding, and limitations. Verify that every claim about starting work has evidence for that specific stage.
