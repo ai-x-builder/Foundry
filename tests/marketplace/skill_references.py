@@ -12,6 +12,11 @@ PLUGIN_NAMES = {package.name for package in PLUGINS.iterdir() if package.is_dir(
 SKILL_NAMES = {entry.parent.name for entry in ENTRIES.values()}
 
 
+def package_guidance(package):
+    """Public plugin guides are checked separately in test_readme."""
+    return set(package.rglob("*.md")) - {package / "README.md"}
+
+
 def skill_ids(text):
     """Recognize explicit IDs and plain prose references with either half known."""
     # Review uses `path:line` as a placeholder for source citations.

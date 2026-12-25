@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from skill_references import package_guidance
+
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/review"
 SKILLS = PACKAGE / "skills"
@@ -112,13 +114,13 @@ class ReviewPackage(unittest.TestCase):
         return visited
 
     def test_workflow_reaches_all_guidance_and_specialists_stand_alone(self):
-        docs = set(PACKAGE.rglob("*.md"))
+        docs = package_guidance(PACKAGE)
         for page in docs:
             text = read(page)
             self.assertTrue(text.strip(), f"Empty review guidance: {page}")
             self.assertNotIn(".agents/skills/", text)
             self.assertNotIn("/Users/", text)
-        self.assertEqual(self.reachable(WORKFLOW / "SKILL.md"), docs - {PACKAGE / "README.md"})
+        self.assertEqual(self.reachable(WORKFLOW / "SKILL.md"), docs)
         shared = {PACKAGE / "references" / name for name in ("scope.md", "specialist.md", "strategy.md")}
         for name in EXPERTS.values():
             with self.subTest(skill=name):

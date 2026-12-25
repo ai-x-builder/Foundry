@@ -92,7 +92,18 @@ For GitHub installations, refresh the marketplace first. For local installations
 | Claude Code | `claude plugin marketplace update foundry` | Replace `NAME` with the plugin name in `claude plugin update NAME@foundry`. |
 | Antigravity | Update the Foundry checkout. | Repeat the local install command for each user installation. Workspace discovery reads the checkout directly. |
 
-Start a new session after updating. If a skill is missing, [check your installation](#3-check-your-installation) and compare the installed version with the one in the plugin guide.
+Start a new session after updating. If a skill is missing, [check your installation](#3-check-your-installation) and compare the installed version with the `version` field in `plugins/<name>/plugin.json`.
+
+In Codex, run `codex plugin marketplace list` to check the source. GitHub installations use the default branch. To try unpublished changes, register a [local copy](#1-register-the-marketplace).
+
+<details>
+<summary>Update saved prompts that use retired skill names</summary>
+
+- **Issue** — Replace `issue-refine` with `issue-create` and identify the draft to revise. For `issue-split`, decide the scope of each ticket first, then ask `issue-create` to draft them together.
+- **PRD** — Use the `prd-` prefix on each skill name, as in `prd:prd-reviewer` for a combined review.
+- **Review** — Replace `review-combined` with `review-workflow`. For `review-contract`, use the same workflow and request acceptance only.
+
+</details>
 
 ## More information
 

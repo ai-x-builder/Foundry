@@ -7,7 +7,7 @@ Keep each rule in one place and link to it elsewhere. Before editing, check the 
 | Change | Source |
 | --- | --- |
 | Plugin selection and first use | [Root README](README.md) for users. Keep one example per active plugin and link to its guide. |
-| Skill behavior, usage or troubleshooting | The plugin's README, its `SKILL.md` entries and linked references. The guide covers every skill, its example and its result. |
+| Plugin introduction and usage | Organize the plugin README around Overview, Requirement and Feature. Add Workflow when useful. Include an example and result for each skill. Link to the relevant `SKILL.md` entries and references for details. |
 | Handoffs, saved records or decision ownership | [Workflow guide](docs/workflow.md) and the participating skills. Keep [planned coordination](docs/workflow.md#planned-workflow) separate from current behavior. |
 | Permissions, user files, private data or delivery evidence | [Security policy](SECURITY.md#security-invariants) |
 | Packages, catalogs or releases | [Marketplace maintenance](#maintaining-the-marketplaces) below |
@@ -44,7 +44,7 @@ The [Claude Code generator](tools/sync_claude_manifests.py) writes the [Claude C
 | Plugin version, description, author, repository and license | `plugins/<name>/plugin.json` |
 | Claude Code marketplace `owner.name` and `metadata.description` | The Claude Code generator |
 
-On release, bump the plugin version and update its guide. Run `make sync-claude` after metadata changes or when adding the first or removing the last skill. Inspect and include the generated changes.
+On release, bump the version in the plugin manifest. Keep plugin release numbers and history out of plugin READMEs. Run `make sync-claude` after metadata changes or when adding the first or removing the last skill. Inspect and include the generated changes.
 
 On `Review obsolete manifest`, the generator leaves the named file in place and exits with an error even if other files changed. Check the package list and local edits before removing a confirmed obsolete file. Verify with `python3 tools/sync_claude_manifests.py --check`.
 

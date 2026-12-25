@@ -65,13 +65,12 @@ class IssueReferences(unittest.TestCase):
                                  fields["default_prompt"]):
                         self.assertRegex(text, r"(?i)\b(revis|refin|updat|amend|edit)\w*")
 
-    def test_guide_and_cases_link_the_current_skills(self):
-        for page in (PACKAGE / "README.md", ROOT / "tests/issue/cases.md"):
-            with self.subTest(page=page):
-                links = re.findall(r"\[`[$/]?issue:([\w-]+)`\]\(([^)]+)\)", read(page))
-                self.assertEqual({name for name, _ in links}, NAMES)
-                for name, href in links:
-                    self.assertEqual((page.parent / href).resolve(), SKILLS / name / "SKILL.md")
+    def test_cases_link_the_current_skills(self):
+        page = ROOT / "tests/issue/cases.md"
+        links = re.findall(r"\[`[$/]?issue:([\w-]+)`\]\(([^)]+)\)", read(page))
+        self.assertEqual({name for name, _ in links}, NAMES)
+        for name, href in links:
+            self.assertEqual((page.parent / href).resolve(), SKILLS / name / "SKILL.md")
 
     def test_type_index_covers_each_report_once(self):
         index = read(REFERENCES / "issue-types.md")

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from skill_references import skill_ids
+from skill_references import package_guidance, skill_ids
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/feature"
@@ -64,7 +64,7 @@ class FeaturePackage(unittest.TestCase):
 
     def test_stages_do_not_chain_or_require_other_installations(self):
         entries = {SKILLS / name / "SKILL.md" for name in NAMES}
-        docs = set(PACKAGE.rglob("*.md"))
+        docs = package_guidance(PACKAGE)
         for page in docs:
             body = read(page)
             for forbidden in ("/Users/", ".agents/skills/", ".codex/plugins/", "feature-plan"):
@@ -83,7 +83,7 @@ class FeaturePackage(unittest.TestCase):
             self.assertEqual(set(routes), {(name, f"../{name}/SKILL.md") for name in stages})
             self.assertIn("`review:review-workflow`", workflow)
             self.assertTrue((ROOT / "plugins/review/skills/review-workflow/SKILL.md").is_file())
-            self.assertTrue((docs - {PACKAGE / "README.md"}) <= scope)
+            self.assertLessEqual(docs, scope)
 
     def test_product_example_has_a_corresponding_tech_plan(self):
         product = read(SKILLS / "feature-product/references/product.md")

@@ -46,13 +46,6 @@ class InvestigatePackage(unittest.TestCase):
                 self.assertEqual(skill_ids(instructions), {"issue:issue-create"})
                 self.assertNotIn("`rooted`", instructions)
 
-    def test_router_and_guide_cover_each_investigation(self):
+    def test_router_covers_each_investigation(self):
         route = ENTRIES["foundry:foundry-route"]
-        for page in (route, PACKAGE / "README.md", PLUGINS / "foundry/README.md"):
-            with self.subTest(page=page):
-                self.assertTrue(COMMANDS <= skill_ids(read(page)))
-        guide = read(PACKAGE / "README.md")
-        examples = re.findall(r"\[`\$(investigate:[\w-]+)`\]\(([^)]+)\)", guide)
-        self.assertCountEqual([command for command, _ in examples], COMMANDS)
-        for command, path in examples:
-            self.assertEqual((PACKAGE / path).resolve(), ENTRIES[command])
+        self.assertLessEqual(COMMANDS, skill_ids(read(route)))

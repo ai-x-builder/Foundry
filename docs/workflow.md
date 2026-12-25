@@ -55,7 +55,7 @@ If a request spans independent workflows, Foundry can run an explicitly requeste
 
 ## How PRD works today
 
-The [PRD guide](../plugins/prd/README.md#choose-a-review) lists the available reviews. `prd:prd-reviewer` sends the same document version and scope to `prd:prd-completeness-review` and `prd:prd-clarity-review`. When a fact about prior behavior could change a finding, the reviewer can request `prd:prd-review-evidence`. Only the clarity review uses that evidence. The combined report counts each independent issue once.
+The [PRD guide](../plugins/prd/README.md#feature) lists the available reviews. `prd:prd-reviewer` sends the same document version and scope to `prd:prd-completeness-review` and `prd:prd-clarity-review`. When a fact about prior behavior could change a finding, the reviewer can request `prd:prd-review-evidence`. Only the clarity review uses that evidence. The combined report counts each independent issue once.
 
 A standalone clarity review can use supplied evidence without starting an investigation. `prd:prd-ceo-review` separately assesses whether to invest and how much to commit. Its recommendation stays outside the combined issue count and leaves approval with the decision-maker.
 
@@ -102,7 +102,7 @@ When called directly, [`bugfix:bugfix-review`](../plugins/bugfix/skills/bugfix-r
 
 ## How Feature works today
 
-[`feature:feature-workflow`](../plugins/feature/skills/feature-workflow/SKILL.md) delivers one independently testable outcome. It orders technical steps within the assignment and returns unresolved cross-task dependencies to the caller. The [individual stages](../plugins/feature/README.md#choose-a-skill) also work on their own.
+[`feature:feature-workflow`](../plugins/feature/skills/feature-workflow/SKILL.md) delivers one independently testable outcome. It orders technical steps within the assignment and returns unresolved cross-task dependencies to the caller. The [individual stages](../plugins/feature/README.md#feature) also work on their own.
 
 1. [`feature:feature-product`](../plugins/feature/skills/feature-product/SKILL.md) defines behavior in the task's `PRODUCT.md`. [`feature:feature-tech`](../plugins/feature/skills/feature-tech/SKILL.md) maps the requirements to code and checks in `TECH.md`. A specifications-only request ends here.
 2. [`feature:feature-implement`](../plugins/feature/skills/feature-implement/SKILL.md) writes and tests authorized changes. When applicable, [`feature:feature-simplify`](../plugins/feature/skills/feature-simplify/SKILL.md) assesses simpler alternatives before the candidate is frozen.

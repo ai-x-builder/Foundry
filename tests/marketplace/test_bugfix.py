@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from skill_references import skill_ids
+from skill_references import package_guidance, skill_ids
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "plugins/bugfix"
@@ -69,11 +69,8 @@ class BugfixPackage(unittest.TestCase):
         entry = read(review / "SKILL.md")
         handoff = read(review / "references/review-handoff.md")
         self.assertIn("](references/review-handoff.md#before-review-freezes-the-scope)", entry)
-        example = next(line for line in read(PACKAGE / "README.md").splitlines()
-                       if "`$bugfix:bugfix-review`" in line)
         for source, body in (("shared review", handoff),
-                             ("direct return", entry.partition("## Return the decision")[2]),
-                             ("example", example)):
+                             ("direct return", entry.partition("## Return the decision")[2])):
             with self.subTest(source=source):
                 for material in ("Bugfix assessment", "causal evidence", "implementation report"):
                     self.assertIn(material.lower(), body.lower())
@@ -112,12 +109,10 @@ class BugfixPackage(unittest.TestCase):
             SKILLS / "bugfix-workflow/SKILL.md": {ISSUE_CREATE, INVESTIGATE_CAUSE},
             SKILLS / "bugfix-workflow/references/preflight.md": {REVIEW_UX},
         }
-        for page in PACKAGE.rglob("*.md"):
+        for page in package_guidance(PACKAGE):
             body = read(page)
             for path in (".agents/skills/", ".codex/plugins/", "/Users/", "review-workflow/"):
                 self.assertNotIn(path, body, page)
-            if page == PACKAGE / "README.md":
-                continue  # Public examples and links are checked by test_readme.
             allowed = public | additional.get(page, set())
             for invocation in skill_ids(body):
                 self.assertIn(invocation, allowed, page)

@@ -48,15 +48,9 @@ class FoundryPackage(unittest.TestCase):
                     pending.append(target)
         self.assertIn(INDEX, seen)
 
-    def test_public_examples_use_the_router(self):
-        for guide in (ROOT / "README.md", PACKAGE / "README.md"):
-            with self.subTest(guide=guide):
-                examples = re.findall(r"[$/]([\w-]+:[\w-]+)", guide.read_text(encoding="utf-8"))
-                self.assertIn(COMMAND, examples)
-
     def test_example_destinations_are_available_in_the_index(self):
         destinations = skill_ids(INDEX.read_text(encoding="utf-8"))
-        for page in (ENTRY, PACKAGE / "README.md", ROOT / "tests/foundry/cases.md"):
+        for page in (ENTRY, ROOT / "tests/foundry/cases.md"):
             with self.subTest(page=page):
                 targets = skill_ids(page.read_text(encoding="utf-8")) - {COMMAND}
                 self.assertFalse(targets - destinations)
