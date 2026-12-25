@@ -41,6 +41,8 @@ For example, if the old app sends a cancellation request but the evidence ends t
 
 For a single check, request completeness or clarity directly. Both reply in chat by default. A standalone clarity review can use supplied evidence without starting a code investigation.
 
+Suppose a subscription cancellation is confirmed, but the PRD leaves the end of paid access undecided. The [clarity check](skills/prd-clarity-review/references/assessment.md#trace-consequential-branches) marks cancellation partially covered and identifies which benefits depend on that date. If a rule elsewhere in the PRD already settles it, the reviewer uses that rule without asking again.
+
 ### CEO investment review
 
 ```text

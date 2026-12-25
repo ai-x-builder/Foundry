@@ -20,12 +20,28 @@ Use positive evidence of applicability for the following checks. Skip inapplicab
 | Existing users, historical content, previous states, or failure paths | Legacy data, empty and error states, and recovery rules |
 | Compliance, privacy, risk controls, sensitive data, or algorithmic recommendations | Collection, display, use, restrictions, and what users can perceive |
 
+### Trace consequential branches
+
+For flows involving charges, entitlements, eligibility, permissions, usage limits or key state changes, follow each applicable branch from its trigger to the user's resulting state and next permitted action. Check failure of a required step even when the PRD describes only success. Use the stated steps and dependencies to establish which exits are possible. Skip variations that leave the business outcome unchanged.
+
+| Where to look | What to establish |
+|---|---|
+| A prerequisite fails or the user cancels | Check each exit separately. What was committed or consumed, what remains valid, and under what conditions can the user resume or start over? |
+| An operation succeeds in stages | Distinguish initiation, operation success, entitlement taking effect and final completion where applicable. If a later step fails or remains pending, check the user's assets, access and recovery options at that point. |
+| Several rules apply together | Check reachable combinations where the result depends on how the rules interact or which takes priority. For example, when one limit allows a prompt but another prevents the action, check whether the prompt appears and whether it consumes an allowance. |
+| An interruption ends | Check whether the original action continues automatically, needs renewed confirmation or ends. Identify when any charge or use of quota takes effect. Returning to a screen alone establishes none of these outcomes. |
+| A right expires, lapses or is withdrawn | Follow the effect on access and any dependent actions in scope, such as renewal. |
+
+For example, a server quote determines whether the user must confirm a price change. If the quote fails, what happens to the pending submission? If the user declines the new price, which amount and confirmation rule apply on the next attempt? A rule that settles one exit may leave the other open. Check for a common recovery rule before raising either question.
+
+For a decision already marked pending, cite the original passage and trace its impact across features. For example, an undecided membership duration can leave both the expiry date and the start of a renewal window open. Count the duration decision once if it settles both dates.
+
 ## Screen each candidate
 
 Retain a candidate only when all four questions have concrete answers.
 
 1. **Why does this apply?** The PRD, an authoritative reference, a rule explicitly carried over, or a required transition must establish the scenario. Matching code evidence can explain a retained rule. An old entry point, role, or flag alone cannot put it in scope. Experience and industry conventions may suggest questions but cannot establish facts.
-2. **What is ambiguous or missing?** Identify competing readings supported by the text, or a fact necessary for the primary flow, state transition, or business definition. When the PRD requires uniform reuse, matching code evidence may reveal different existing outcomes under identical conditions.
+2. **What is ambiguous or missing?** Identify competing readings supported by the text, or a fact necessary for the primary flow, a consequential branch, a state transition, or a business definition. When the PRD requires uniform reuse, matching code evidence may reveal different existing outcomes under identical conditions.
 3. **Which product outcome changes?** Show the difference in core user behavior, scope, eligibility, permissions, entitlements, costs, key states, frequency limits, meaning of an action, explicitly required outcomes, or data definitions. Discard purely editorial issues, engineering difficulty, scheduling concerns, and integration risks.
 4. **What must stakeholders decide?** Check nearby rules, authoritative references, and the narrowest safe interpretation first. Keep the question only if stakeholders still need to choose or confirm a material outcome. Multiple possible implementations alone do not require a business decision.
 
@@ -37,7 +53,7 @@ A candidate is safely resolved when nearby rules or explicit references support 
 
 - If a state or allowance advances only on success or actual visibility, words like “first”, “once”, or “no retry this time” do not establish that a failed attempt consumes the opportunity. For a reversible, noncritical fallback, end this attempt, keep the success state unchanged, and reassess at the next trigger already defined in the PRD. Recheck the impact if failure explicitly consumes an opportunity or retry timing affects a key outcome. Keep a fallback question only if the alternatives produce material differences requiring a business decision.
 - An undefined “session” or similar boundary matters if it controls eligibility, entitlements, counts, persistent states, a key result, or the validity of an explicit policy. Narrow suppression of requests after a noncritical failure may be safely resolved.
-- Timeouts, retries, callback order, caching, and other implementation details matter only when tied to a product outcome or measurement rule. Changes in actual impression volume, optional content timing, or internal request counts alone do not establish ambiguity in a metric or its attribution.
+- Ask only about the unresolved product outcome or measurement rule. Leave timeout duration, retry mechanics, callback order and caching to implementation. Changes in actual impression volume, optional content timing, or internal request counts alone do not establish ambiguity in a metric or its attribution.
 
 ## Classify independent decisions
 

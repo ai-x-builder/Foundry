@@ -5,7 +5,7 @@ description: "Review a PRD, design requirement, or specification for unclear beh
 
 # Requirements clarity review
 
-Determine whether stakeholders can agree on each core feature's behavior, boundaries, states, and outcomes. Report only gaps that need a product or business decision. You may assess whether success, failure, and exit conditions are consistent. Exclude test cases, acceptance plans, engineering designs, feasibility judgments, schedules, and integration plans from this review.
+Determine whether stakeholders can agree on each core feature's behavior, boundaries, states, and outcomes. Report only gaps that need a product or business decision. Exclude test cases, acceptance plans, engineering designs, feasibility judgments, schedules, and integration plans from this review.
 
 ## Scope and sources
 
@@ -18,7 +18,7 @@ Determine whether stakeholders can agree on each core feature's behavior, bounda
 
 ## Identify core features
 
-Read the [feature checklist and decision rules](references/assessment.md). For each independent goal, flow, or key state change, record the applicable facts and their source locations. Note potential gaps without assigning severity.
+Read the [feature checklist and decision rules](references/assessment.md). For each independent goal, flow, or key state change, record the applicable facts and their source locations. [Trace consequential branches](references/assessment.md#trace-consequential-branches) before screening for gaps. Defer severity until verification is complete.
 
 ## Verify prior behavior before classification
 
@@ -34,7 +34,7 @@ Apply the decision rules above to each candidate. Require evidence of applicabil
 
 ## Determine coverage and deliver
 
-Record one coverage entry per feature, independent of issue severity.
+Record one coverage entry per feature, independent of issue severity. Check each proposed **Covered** entry against the branch outcomes and open decisions. If a necessary business result is still undecided, mark the described feature **Partially covered** even when the main flow is clear. Link the decision ID to every affected entry.
 
 - **Covered** — All applicable facts are consistent and sufficient, including safely resolved details. Assign no issues.
 - **Partially covered** — The PRD establishes the feature’s purpose and scope, but applicable details are missing, ambiguous, or conflicting. This includes a stated feature whose primary flow is still pending.
