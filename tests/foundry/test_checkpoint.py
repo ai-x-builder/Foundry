@@ -1,4 +1,5 @@
 """Exercise the parent CLI from a disposable project, including installed packages."""
+import contextlib
 import copy
 import json
 import os
@@ -264,7 +265,8 @@ class Parent(unittest.TestCase):
         self.assertEqual(preview["assignment"]["joint"], self.plan["joint"])
         self.cli("handoff", "B", "--resume", "b", reject=True)
         active = self.cli("handoff", "A", "--resume", "a")
-        self.assertEqual(active, self.cli("next"))
+        self.assertEqual(active["action"], "start")
+        self.assertEqual(dict(active, action="resume"), self.cli("next"))
         self.cli("handoff", "B", "--resume", "b", reject=True)
         self.cli("complete", "A", "--attempt", "wrong", "--evidence", "x", reject=True)
         file = write(self.repo / "a.py", "print(1)")
@@ -292,6 +294,106 @@ class Parent(unittest.TestCase):
         write(self.repo / "A.py", "changed")
         self.cli("finalize", reject=True)
         self.assertEqual(self.cli("inspect")["phase"], "stale")
+
+    def batch(self, slots):
+        self.init()
+        self.complete("A")
+        self.complete("B")
+        return self.cli("freeze", "--slots", str(slots))
+
+    def test_bounded_dispatch_refills_once_without_polling_or_double_assignment(self):
+        batch = self.batch(2)
+        token = batch["round"]
+        self.assertEqual(batch["dispatch"]["launch"], ["A", "B"])
+        self.assertEqual(batch["dispatch"]["queued"], ["J1"])
+        self.assertEqual(batch["tasks"]["B"]["items"], ["R3"])
+        self.assertEqual(set(batch["dispatch"]["excluded"]), {"lead", "dev-A", "dev-B"})
+        path = self.run_dir / "state.json"
+        initial = path.read_bytes()
+        for command in ("next", "inspect", "next"):
+            view = self.cli(command)["dispatch"]
+            self.assertEqual(view["action"], "wait")
+            self.assertEqual(view["launch"], [])
+            self.assertEqual(view["waiting"], ["A", "B"])
+        self.assertEqual(path.read_bytes(), initial)
+        a, b, joint = [self.report(k, token)["proof"] for k in ("A", "B", "J1")]
+        self.cli("collect", a, joint, reject=True)
+        ready = self.cli("collect", b)["dispatch"]
+        self.assertEqual(ready["launch"], ["J1"])
+        self.assertEqual(ready["waiting"], ["A"])
+        self.cli("collect", b, reject=True)
+        self.cli("collect", self.report("J1", token, author="dev-B")["proof"], reject=True)
+        self.assertEqual(self.cli("collect", joint)["dispatch"]["waiting"], ["A"])
+        self.cli("finalize", reject=True)
+        self.cli("collect", a)
+        self.assertEqual(self.cli("finalize")["phase"], "evidence_complete")
+
+    def test_failure_stops_new_checks_and_requires_drain_on_the_same_round(self):
+        batch = self.batch(2)
+        token = batch["round"]
+        row = self.cli("collect", self.report("A", token, "failed")["proof"])
+        self.assertEqual(row["phase"], "needs_fix")
+        self.assertEqual(row["dispatch"]["action"], "drain")
+        self.assertEqual(row["dispatch"]["waiting"], ["B"])
+        self.assertEqual(row["dispatch"]["launch"], [])
+        self.cli("reopen", "A", "--reason", "repair", reject=True)
+        self.cli("freeze", "--reason", "recheck", "--drained", "wrong", reject=True)
+        state = self.cli("reopen", "A", "--reason", "repair", "--drained", token)
+        self.assertEqual(state["ready"], ["A"])
+        self.complete("A")
+        new = self.cli("freeze", "--slots", "3")
+        self.assertNotEqual(new["round"], token)
+        self.assertEqual(new["dispatch"]["launch"], ["A", "B", "J1"])
+        self.cli("collect", self.report("B", token)["proof"], reject=True)
+
+    def test_one_slot_stale_and_blocked_work_cannot_free_a_slot_for_more_checks(self):
+        token = self.batch(1)["round"]
+        self.cli("freeze", "--slots", "0", "--reason", "invalid", "--drained", token, reject=True)
+        report = self.file(self.report("A", token))
+        self.assertEqual(self.cli("record", report)["dispatch"]["launch"], ["B"])
+        write(self.repo / "A.py", "changed")
+        self.assertEqual(self.cli("next")["dispatch"]["action"], "drain")
+        self.cli("collect", self.report("B", token)["proof"], reject=True)
+        write(self.repo / "A.py", "print(1)")
+        result = self.cli("record", self.file(self.report("B", token, "blocked")))
+        self.assertEqual(result["dispatch"]["action"], "blocked")
+        self.assertFalse(result["dispatch"]["launch"])
+        self.cli("finalize", reject=True)
+
+    def test_independent_probes_can_read_the_same_frozen_version_concurrently(self):
+        self.init()
+        script = write(self.repo / "probe.py", "print('ready')")
+        for key in ("A", "B"):
+            attempt = self.start(key)["tasks"][key]["attempt"]
+            self.cli("complete", key, "--attempt", attempt, "--evidence", "checked",
+                     "--probe", script, "ready")
+        batch = self.cli("freeze", "--slots", "2", "--watch", "probe.py")
+        path = self.run_dir / "state.json"
+        before = path.read_bytes()
+
+        def probe(key):
+            return subprocess.Popen([sys.executable, "-B", PACKAGE / "scripts/probe.py",
+                                     self.run_dir, key, "--script", script],
+                                    cwd=self.repo, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+        # Hold the writer lock during the reads. Both readers must use atomic snapshots.
+        with contextlib.ExitStack() as resources:
+            if os.name == "posix":
+                import fcntl
+                fd = os.open(self.run_dir, os.O_RDONLY)
+                resources.callback(os.close, fd)
+                fcntl.flock(fd, fcntl.LOCK_EX)
+            readers = [resources.enter_context(probe(k)) for k in batch["dispatch"]["launch"]]
+            artifacts = []
+            for reader in readers:
+                out, err = reader.communicate(timeout=15)
+                self.assertEqual(reader.returncode, 0, err)
+                result = json.loads(out)
+                self.assertEqual(result["round"], batch["round"])
+                self.assertTrue(result["matched"])
+                artifacts.append(result["artifact"])
+        self.assertEqual(len(set(artifacts)), 2)
+        self.assertEqual(path.read_bytes(), before)
 
     def test_collection_checks_observed_bytes_and_retains_failures(self):
         token = self.freeze()

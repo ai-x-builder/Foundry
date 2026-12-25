@@ -37,3 +37,23 @@ Read `audit/summary.json` for a completed live run. The comparison gives percent
 - **Usage.** Each CLI completion reports aggregate input, cached input and output tokens. Uncached input subtracts the cached count. Command output bytes, direct spawns and wait calls describe visible events. They cannot establish per-agent or per-stage token use, reviewer independence or monetary cost.
 
 Compare correctness before interpreting speed. Include the [interruption and final evidence cases](cases.md#interruptions-and-final-evidence) when assessing a change to recovery or acceptance. A single run measures that sample only.
+
+## Compare several pairs
+
+Use the same evaluation files, CLI and model settings in both checkouts. Use distinct private directories for every run. Alternate which version starts first. Each live invocation uses two new model sessions and their independent participants.
+
+```sh
+python3 -Bu tests/foundry/evaluate.py --matched-review --output "$RUN"
+```
+
+This adds the same review requirements to both requests. The repair needs code, seams, tests, errors and a second independent assessment. The feature needs code, seams, tests, errors, docs and separate runtime verification. Additional risk checks remain available. Both versions must preserve the original 13 checks, including independent joint evidence. Inspect the roles and supporting observations for each run.
+
+Use the [offline comparison](compare_runs.py) with all pairs in their original order. The first directory in each pair is the baseline, regardless of start order.
+
+```sh
+python3 -B tests/foundry/compare_runs.py --pair "$BASE1" "$NEW1" --pair "$BASE2" "$NEW2" --pair "$BASE3" "$NEW3"
+```
+
+The result includes medians, ranges and how often each metric decreased, increased or tied. A repeated session, mismatched settings, inconsistent snapshot on one side, changed scenario or missing acceptance invalidates the comparison. The report keeps each pair's errors and withholds the aggregate if any pair is invalid. Never replace failed samples silently.
+
+`wait_seconds` measures elapsed time between matching wait start and completion events in the top-level CLI stream. Waiting overlaps work by other agents. Fewer calls can coincide with more time spent waiting. Never add these seconds to wall time. An incomplete set of wait timings cannot support a timing comparison.

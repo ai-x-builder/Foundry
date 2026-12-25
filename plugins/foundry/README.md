@@ -44,6 +44,6 @@ Foundry checks the saved progress against the project and each task's records. T
 
 ### Verify the result together
 
-After the last edit, the owners recheck their sealed reviews on the final version. A previously authorized Python check can be repeated on a disposable copy. A separate verifier tests the interaction between A and B. Foundry collects these observations together and flags missing, failed or outdated evidence. See [final checks](references/replay.md).
+After the last edit, the owners recheck their sealed reviews on the final version. A separate verifier tests the interaction between A and B. With three available reviewers, all three checks can run together. With two, the next check starts as a slot opens. A timeout keeps the existing assignment. Foundry collects the observations and flags missing, failed or outdated evidence. See [final checks](references/replay.md).
 
 See [how Foundry coordinates work](../../docs/workflow.md#how-foundry-coordinates-work) for task ownership and the [checkpoint guide](references/checkpoint.md) for the saved records.

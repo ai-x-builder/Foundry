@@ -8,7 +8,7 @@ Use Python 3.9+ and the installed [checkpoint.py](../scripts/checkpoint.py). Set
 python3 -B "$F" "$RUN" next
 ```
 
-Read originals and reconcile actual work, approvals, open items, authors and repair counts. An active assignment includes its existing attempt. Resume through its progress note. A null attempt is a preview. Check `changed_since_finish` against later edits. If stale, ownership is unclear or a child needs correction, use [recovery](records.md). No automatic restart.
+Read originals and reconcile actual work, approvals, open items, authors and repair counts. For `action=resume`, recover the same attempt and any live participants through its progress note. A preview grants no assignment. For a frozen round follow [final checks](replay.md). Check `changed_since_finish` against later edits. If stale, ownership is unclear or a child needs correction, use [recovery](records.md). No automatic restart.
 
 ## Initialize once
 

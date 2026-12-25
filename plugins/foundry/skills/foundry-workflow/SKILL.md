@@ -18,14 +18,20 @@ Own the parent plan, handoffs and final decision. Each child owns its work, appr
 
 Follow the [short procedure](../../references/checkpoint.md). Keep one active child. Confirm the exact registered public entry and its capabilities. Use `bugfix:bugfix-workflow` for repairs, `feature:feature-workflow` for features or the relevant public specialist for other outcomes. Never guess paths, install, substitute or recurse.
 
-Use the generated handoff. For a small, self-contained task follow the registered owner's instructions directly to avoid extra relays. Delegate larger assignments with their original sources and limits. Always maintain independent verification and review. Keep full operating guides with the role performing the work. As coordinator use compact results and inspect original evidence for substance, scope, authors and unresolved findings. Query registered entries by ID. Avoid polling unchanged reports or reading other roles' manuals. Expand on gaps, changes or conflicting claims.
+Follow the registered owner directly for small self-contained tasks. For larger work delegate once with its handoff, originals, limits and resume note. Only the owner schedules its stages. Keep full operating guides with the role performing the work. Query registered entries by ID. Preserve every required check and independent participant.
 
 Give Review the full cumulative change. For an isolated change with an established baseline, prefer an explicit file set if it covers all changed paths and required evidence. Keep any existing selector. Use a wider comparison when boundaries are uncertain. Never narrow coverage to reuse a pass.
 
 Release the slot only after writes stop. Pause incomplete work with the reason and resume location. Continue independent authorized work only when allowed. Respect requests to stop the batch. Resolve ownership before resuming interrupted edits. Never reset a correction budget.
 
+## Schedule and wait
+
+Pass this policy to delegated owners and review leads. Give each participant its own scope, evidence location, exclusions and required reply (decision, evidence paths and gaps). Start all eligible independent readers together before waiting. The Review lead can check original obligations while specialists work. Keep judgments separate. Record host handles with the attempt or frozen round in the progress note.
+
+Do independent preparation once, then use the host's blocking wait on the outstanding group. Prefer a completion notification or a long interruptible wait (up to five minutes if supported). Wake for questions, failures, user changes or completed work. On a timeout keep waiting for the same participants. Never poll files, reread manuals, spawn a waiter or reassign work on timeout. If the host only wakes on individual completions, drain available results together. Inspect the actual finished evidence, including authors, scope and findings. On resumption reconcile live handles and completed reports before any new launch.
+
 ## Verify and deliver
 
-Freeze after the last edit. In parallel when possible, ask each owner to confirm or refresh its decision and an independent non-implementer to observe each joint check. Use the [final checks](../../references/replay.md) on the same contents. Preserve native versions, original IDs, approvals and findings. Send counterexamples to the responsible owner. Recheck after changes. Missing proof, a preview or a stale review cannot support a pass.
+After the last edit use [final checks](../../references/replay.md) with `freeze --slots` and the available read-only capacity. Dispatch only the returned launch list. Owners confirm or refresh their decisions and independent non-implementers observe each joint check on the same contents. Preserve native versions, original IDs, approvals and findings. Send counterexamples to the responsible owner. Recheck after changes. Missing proof, a preview or a stale review cannot support a pass.
 
 Lead with the outcome, versions, evidence by ID, gaps, owners and private resume location. Require a fresh `evidence_complete` and your own reconciliation before claiming combined success. Leave live tickets unchanged. Commit, push, merge or publish only with explicit authorization.

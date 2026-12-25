@@ -52,9 +52,13 @@ Foundry starts one eligible task at a time through a compatible registered skill
 
 On resumption, Foundry uses the compact checkpoint view and compares the saved assignments with the actual workspace and the owners' records. Each handoff identifies its original sources, prerequisite results and applicable joint checks. The coordinator inspects the underlying evidence and expands the history on a discrepancy. If A stopped during a correction, Bugfix resumes that round with the original findings and repair count.
 
+The owner schedules its own stages. [`foundry:foundry-workflow`](../plugins/foundry/skills/foundry-workflow/SKILL.md#schedule-and-wait) keeps existing participants assigned across timeouts. A completion notice prompts an evidence check. It cannot certify a result.
+
 ### Check the final version
 
 After the last edit, Foundry pauses writes and records the cumulative files and verification dependencies. Each owner confirms its evidence still applies. B can change the working-tree comparison used to review A even if A's files are untouched. In that case Bugfix requests a fresh review of A.
+
+The parent reserves read-only slots on this frozen version. For example, with two slots, A and B can start together. Once either returns verified evidence, J1 can occupy the available slot. A failed or blocked check stops new launches. The coordinator waits for outstanding participants to finish or stop before resuming edits. See [batch recovery](../plugins/foundry/references/records.md#recovery).
 
 The [replay procedure](../plugins/foundry/references/replay.md) checks native decisions and binds each owner's observation to the frozen version. Foundry obtains an independent check of J1 on that same version. The coordinator can collect all reports in one update. A failure goes back to the responsible owner. After further edits, Foundry checks the new version again. The combined result identifies the version, each task's outcome, joint evidence and any remaining blockers. See the [delivery evidence policy](../SECURITY.md#delivery-evidence) and [workflow cases](../tests/foundry/cases.md).
 

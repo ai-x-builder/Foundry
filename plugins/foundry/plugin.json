@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "foundry",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Plan, execute and resume several related tasks in sequence. Keep each task with its specialist and verify their combined result on the final version.",
   "author": {
     "name": "ai.x.builder"

@@ -30,12 +30,15 @@ class NativeReplay(fixture["FeatureCase"]):
             [sys.executable, "-B", SCRIPTS / "checkpoint.py", self.parent, *args],
             cwd=self.repo, env=self.env, timeout=15))
 
-    def parent_round(self, owner="bugfix", author="author", file="app.py", saved=True, add_file=False):
+    def parent_round(self, owner="bugfix", author="author", file="app.py", saved=True, add_file=False,
+                     reverse=False):
         plan = self.root / "plan.json"
         tasks = [dict(id="A", owner=f"{owner}:{owner}-workflow", outcome="Output 1", items=["R1"]),
                  dict(id="B", owner="investigate:investigate-tech", outcome="Trace", items=["R2"])]
         if add_file:
             tasks[1].update(owner="feature:feature-workflow", outcome="List IDs")
+        if reverse:
+            tasks.reverse()
         write(plan, dict(requirements=["R1", "R2"], tasks=[dict(t, requires=[]) for t in tasks], joint=[]))
         self.checkpoint("init", "--plan", plan, "--coordinator", "coordinator", "--repo", self.repo,
                         "--baseline", self.starting, "--source", self.source)
@@ -109,6 +112,19 @@ class NativeReplay(fixture["FeatureCase"]):
         write(self.qa, "modified verification")
         self.assertEqual(self.checkpoint("inspect")["phase"], "stale")
         self.replay("--registry", self.registry, *paths, reject=True)
+
+    def test_only_an_in_flight_check_can_create_native_proof(self):
+        self.repair()
+        self.parent_round(reverse=True)
+        batch = self.checkpoint("freeze", "--slots", "1", "--reason", "serial replay")
+        self.assertEqual(batch["dispatch"]["launch"], ["B"])
+        self.assertIn("not in flight", self.replay("--registry", self.registry, reject=True))
+        proof = self.root / "trace.json"
+        write(proof, dict(id="B", owner="investigate:investigate-tech", items=["R2"],
+                          round=batch["round"], status="passed", observation="Current trace"))
+        self.assertEqual(self.checkpoint("collect", proof)["dispatch"]["launch"], ["A"])
+        self.checkpoint("collect", self.replay("--registry", self.registry))
+        self.assertIn("not in flight", self.replay("--registry", self.registry, reject=True))
 
     def test_working_tree_refresh_keeps_the_assignment_and_pins_each_prior_round(self):
         self.contract("--by", "author", "--independent-acceptance")

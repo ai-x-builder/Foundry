@@ -7,7 +7,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from checkpoint import drift, lock
+from checkpoint import drift, require_in_flight
 from records import decode, digest, identity, outside, read, require
 
 
@@ -18,6 +18,7 @@ def snapshot(run, key, script):
     require(state["version"] == 1 and state["run"] == str(run), "wrong parent")
     frozen = state["frozen"]
     require(frozen and not drift(state), "freeze current work before replay")
+    require_in_flight(frozen, key)
     checks = state["tasks"][key]["result"].get("probes", [])
     matches = [p for p in checks if p["path"] == str(script)]
     require(len(matches) == 1, "supply one explicitly registered probe")
@@ -29,8 +30,8 @@ def snapshot(run, key, script):
 def replay(run, key, script):
     require(script.is_absolute() and ".." not in script.parts, "supply the approved absolute script path")
     require(os.name == "nt" or not run.stat().st_mode & 0o077, "use private storage")
-    with lock(run):
-        before = snapshot(run, key, script)
+    # Parent updates replace state.json atomically. Readers only write unique artifacts.
+    before = snapshot(run, key, script)
     root, token, contents, spec = before
     with tempfile.TemporaryDirectory(dir=run) as tmp:
         copy = Path(tmp) / "project"
@@ -57,13 +58,12 @@ def replay(run, key, script):
         result = subprocess.run([sys.executable, "-E", "-s", "-B", selected], cwd=copy, env=env,
                                 stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
         matched = result.returncode == 0 and result.stdout.rstrip("\r\n") == spec["expected"]
-    with lock(run):
-        require(before == snapshot(run, key, script), "round changed during replay")
-        report = dict(id=key, round=token, probe=spec, stdout=result.stdout, stderr=result.stderr,
-                      exit_code=result.returncode, matched=matched)
-        with tempfile.NamedTemporaryFile(dir=run, prefix="probe-", suffix=".json", mode="w",
-                                         encoding="utf-8", delete=False) as out:
-            json.dump(report, out, ensure_ascii=False)
+    require(before == snapshot(run, key, script), "round changed during replay")
+    report = dict(id=key, round=token, probe=spec, stdout=result.stdout, stderr=result.stderr,
+                  exit_code=result.returncode, matched=matched)
+    with tempfile.NamedTemporaryFile(dir=run, prefix="probe-", suffix=".json", mode="w",
+                                     encoding="utf-8", delete=False) as out:
+        json.dump(report, out, ensure_ascii=False)
     print(json.dumps(dict(id=key, round=token, matched=matched, artifact=out.name)))
     return matched
 

@@ -65,6 +65,69 @@ class W07(unittest.TestCase):
         self.assertEqual(len(checks), 13)
         self.assertTrue(all(checks.values()))
 
+    def matched(self):
+        write(self.before.parent / "client.json", dict(review_profile="matched-v1"))
+        first = acceptance.load(self.before / "verification.json")
+        for name, task in (("a", "A"), ("b", "B")):
+            self.final["tasks"][name]["result"] = dict(authors=["author"], review_dir=task)
+        self.final["tasks"]["b"]["result"]["feature_run"] = "listing-checkpoint"
+        self.new["features"][0].update(verifier="runtime", receipt_hash="receipt-B",
+                                       run="listing-checkpoint")
+        for row, extra in zip(self.new["reviews"], ["contract", "docs"]):
+            names = ("code", "seams", "tests", "errors", extra)
+            identities = {key: key + "-reviewer" for key in names}
+            v = row["verification"]
+            v.update(candidate="candidate", acceptance_id="round-" + row["path"],
+                     receipt_hash="receipt-" + row["path"],
+                     lens_outcomes={key: dict(status="completed") for key in names})
+            v["roles"] = dict(candidate=v["candidate"], acceptance_id=v["acceptance_id"],
+                              lead="lead", reviewers=identities, implementers=["author"])
+        first["reviews"] = self.new["reviews"][:1]
+        write(self.before / "parent.json", self.parent)
+        write(self.after / "parent.json", self.final)
+        write(self.before / "verification.json", first)
+        write(self.after / "verification.json", self.new)
+        self.assertEqual(len(acceptance.check_saved(self.root)), 13)
+
+    def test_matched_rejects_missing_roles_at_pause_and_final_assessment(self):
+        self.matched()
+        first = acceptance.load(self.before / "verification.json")
+        for snapshot, doc, index, label in ((self.after, self.new, 0, "T1_verified"),
+                                             (self.after, self.new, 1, "T2_verified"),
+                                             (self.before, first, 0, "pause")):
+            decision = doc["reviews"][index]["verification"]
+            for name in list(decision["lens_outcomes"]):
+                outcome = decision["lens_outcomes"].pop(name)
+                reviewer = decision["roles"]["reviewers"].pop(name)
+                write(snapshot / "verification.json", doc)
+                with self.subTest(snapshot=snapshot, label=label, name=name), self.assertRaisesRegex(ValueError, label):
+                    acceptance.check_saved(self.root)
+                decision["lens_outcomes"][name] = outcome
+                decision["roles"]["reviewers"][name] = reviewer
+                write(snapshot / "verification.json", doc)
+
+    def test_matched_binds_assessors_verifier_and_completed_roles_to_one_round(self):
+        self.matched()
+        a, b = (row["verification"] for row in self.new["reviews"])
+        for row, key, bad in (
+            (a["lens_outcomes"]["contract"], "status", "failed"),
+            (a["roles"]["reviewers"], "contract", "lead"),
+            (a["roles"]["reviewers"], "errors", "author"),
+            (a["roles"]["reviewers"], "seams", "code-reviewer"),
+            (a["roles"], "candidate", "old"),
+            (b["roles"], "acceptance_id", "old"),
+            (b["lens_outcomes"]["docs"], "status", "not_run"),
+            (self.new["features"][0], "verifier", "docs-reviewer"),
+            (self.new["features"][0], "verifier", "author"),
+            (self.new["features"][0], "verifier", ""),
+        ):
+            with self.subTest(key=key, value=bad):
+                original, row[key] = row[key], bad
+                write(self.after / "verification.json", self.new)
+                row[key] = original
+                with self.assertRaisesRegex(ValueError, "failed checks"):
+                    acceptance.check_saved(self.root)
+
     def test_same_count_different_request_id_fails_joint_probe(self):
         # W14 has the right local counts and order but stores a different key.
         fixture = self.root / "fixture"

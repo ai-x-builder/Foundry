@@ -128,6 +128,10 @@ def brief(state):
                              ("status", "proof", "by", "owner") if field in report}
                           for k, report in state["frozen"]["checks"].items()}
         view["joint"] = state["plan"]["joint"]
+        if "slots" in state["frozen"]:
+            view["dispatch"] = dispatch_view(state)
+            for task in state["plan"]["tasks"]:
+                view["tasks"][task["id"]].update(owner=task["owner"], items=task["items"])
     if state["history"]:
         prior = next((e["previous_round"] for e in reversed(state["history"]) if "previous_round" in e), None)
         if prior:
@@ -147,7 +151,42 @@ def handoff(state):
         view["assignment"] = dict(task, attempt=state["tasks"][key].get("attempt"),
                                   prerequisites={k: state["tasks"][k]["result"] for k in task["requires"]},
                                   joint=[j for j in state["plan"]["joint"] if key in j["tasks"]])
+        view["action"] = "resume" if state["active"] else "preview"
     return view
+
+
+def dispatch_view(state):
+    """Only the transition reserving a slot can issue a launch. Reads just recover it."""
+    frozen = state["frozen"]
+    launch = state.get("issued_now", [])
+    waiting = [k for k in frozen["in_flight"] if k not in launch]
+    queued = [k for k in state["pending_checks"] if k not in frozen["in_flight"]]
+    if state["phase"] != "checking":
+        action = "drain" if waiting else state["phase"]
+    else:
+        action = "launch" if launch else "wait"
+    return dict(action=action, slots=frozen["slots"], launch=launch, waiting=waiting,
+                queued=queued, excluded=[state["coordinator"], *state["authors"]])
+
+
+def reserve(state):
+    """Refill a read-only batch once per successful transition, under the parent lock."""
+    frozen = state["frozen"]
+    if not frozen or "slots" not in frozen:
+        return []
+    active = [k for k in frozen["in_flight"] if k not in frozen["checks"]]
+    frozen["in_flight"] = active
+    if any(check["status"] != "passed" for check in frozen["checks"].values()):
+        return []
+    queue = [k for k in frozen["required"] if k not in frozen["checks"] and k not in active]
+    new = queue[:frozen["slots"] - len(active)]
+    active.extend(new)
+    return new
+
+
+def require_in_flight(frozen, key):
+    if "slots" in frozen:
+        require(key in frozen["in_flight"], "check is not in flight for this round")
 
 
 def start(state, task, row, args):
@@ -214,6 +253,8 @@ def reopen(state, key, tasks):
 
 def freeze(state, args):
     require(all(row["status"] == "done" for row in state["tasks"].values()), "finish all tasks")
+    if args.slots is not None:
+        require(args.slots > 0, "supply a positive read-only slot count")
     if state["frozen"]:
         text(args.reason)
         for name, expected in state["frozen"]["contents"].items():
@@ -223,6 +264,8 @@ def freeze(state, args):
     contents = {name: identity(Path(state["repo"]), name) for name in paths}
     required = list(state["tasks"]) + [j["id"] for j in state["plan"]["joint"]]
     state["frozen"] = dict(round=uuid.uuid4().hex, contents=contents, required=required, checks={})
+    if args.slots is not None:
+        state["frozen"].update(slots=args.slots, in_flight=[])
 
 
 def record(state, tasks, path, *, collect=False):
@@ -238,6 +281,7 @@ def record(state, tasks, path, *, collect=False):
     require(report["round"] == frozen["round"], "wrong final round")
     key = text(report["id"])
     require(key in frozen["required"] and key not in frozen["checks"], "unknown or already assessed ID")
+    require_in_flight(frozen, key)
     require(report["status"] in ("passed", "blocked", "failed"), "expected a final observation")
     text(report["evidence"])
     if key in tasks:
@@ -290,6 +334,10 @@ def advance(state, args):
     if getattr(args, "reason", None) is not None:
         event["reason"] = text(args.reason)
     if cmd in ("freeze", "reopen") and state["frozen"]:
+        if state["frozen"].get("in_flight"):
+            require(args.drained == state["frozen"]["round"],
+                    "stop outstanding checks first and confirm with --drained ROUND")
+            event["drained"] = args.drained
         event["previous_round"] = state["frozen"]
     if cmd == "reopen":
         # Keep the old results of all affected descendants available for reconciliation.
@@ -361,6 +409,7 @@ def execute(args):
             if args.command != "pause":
                 require(not list(changed(state["inputs"])), "recover the original plan, baseline and sources")
             advance(state, args)
+        issued = reserve(state)
         result = status(state)
         if args.command not in ("pause", "reopen"):
             require(not result["changed_inputs"], "inputs changed, check status")
@@ -372,6 +421,8 @@ def execute(args):
             os.replace(tmp.name, path)
         finally:
             Path(tmp.name).unlink(missing_ok=True)
+        if issued:
+            result["issued_now"] = issued
         return result
 
 
@@ -416,9 +467,12 @@ def parser():
     again = commands.add_parser("reopen")
     again.add_argument("task")
     again.add_argument("--reason", required=True)
+    again.add_argument("--drained", metavar="ROUND", help="all outstanding verifiers have stopped")
     check = commands.add_parser("freeze")
     check.add_argument("--watch", nargs="+", default=[])
     check.add_argument("--reason")
+    check.add_argument("--slots", type=int, help="issue up to this many independent read-only checks")
+    check.add_argument("--drained", metavar="ROUND", help="all outstanding verifiers have stopped")
     commands.add_parser("record").add_argument("report", type=Path)
     gather = commands.add_parser("collect", help="record checked task and joint observations together")
     gather.add_argument("proofs", type=Path, nargs="+")
@@ -431,7 +485,10 @@ if __name__ == "__main__":
         result = execute(args)
         if args.command in ("next", "handoff"):
             result = handoff(result)
-        elif args.brief or args.command in ("inspect", "finalize", "complete", "collect"):
+            if args.command == "handoff":
+                result["action"] = "start"
+        elif args.brief or args.command in ("inspect", "finalize", "complete", "collect") or (
+                args.command in ("record", "freeze") and "slots" in result["frozen"]):
             result = brief(result)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (KeyError, TypeError, ValueError, OSError, RuntimeError, AttributeError) as exc:

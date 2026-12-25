@@ -3,10 +3,12 @@
 Pause target writes. Freeze all cumulative paths and verification inputs, including each Feature assignment's watched dependencies. Omit `--watch` only if none apply. Resolve missing inputs, conflicts and prior failures before delivery.
 
 ```sh
-python3 -B "$F" "$RUN" --brief freeze --watch settings.json
+python3 -B "$F" "$RUN" freeze --slots 3 --watch settings.json
 ```
 
-Give each owner its ID, round, originals and actual final version. Keep their native IDs separate. Start independent joint verification on this same version. Do not pass proposed verdicts to independent reviewers. The coordinator can gather the evidence references in parallel while the owners and verifier perform their checks.
+Set the slot count to the available independent readers, including one when running serially. For each ID in `dispatch.launch`, send its task or joint check, original sources, baseline, author exclusions, round and evidence locations together. Keep native IDs separate. Never pass proposed verdicts to independent reviewers. Run these checks concurrently without target edits.
+
+The checkpoint reserves slots, the host starts the agents. `dispatch.waiting` lists earlier reservations and `queued` lists the rest. A read never issues a second launch. If interrupted, reconcile each reserved ID against the saved handle and completed evidence. Start a reserved check only if confirmed never started. Stop and resolve uncertain ownership. A host timeout changes no assignment.
 
 ## Owner replay
 
@@ -34,7 +36,7 @@ Each independent verifier supplies its own fresh private JSON file with the exac
 
 ## Parent decision
 
-Inspect observations before collecting proof files. Collecting a batch is atomic. Failed and blocked observations remain open. Use [recovery and other formats](records.md) for corrections and non-scripted work.
+Inspect completed observations. Collect a whole batch atomically, or collect available proofs when queued work can fill released slots. Launch only the newly returned IDs. If the action is `drain`, stop issuing work and account for outstanding checks before [recovery](records.md). Failed and blocked observations remain open. Never replace a missing proof with a completion notification.
 
 ```sh
 python3 -B "$F" "$RUN" collect "$A_PROOF" "$B_PROOF" "$JOINT_PROOF"

@@ -4,6 +4,7 @@ Use `inspect` for current decisions, dependencies and evidence locations, `next`
 
 ## Recovery
 
+- Before reopening a task or replacing a verification round, collect finished observations. If reservations remain, stop and confirm all outstanding participants have exited before supplying `--drained ROUND` with the old round ID. A timeout alone cannot establish this. Keep the previous round intact. Reject late results from it. Supply the available `--slots` again when freezing.
 - For `stale`, compare the named changes with user edits, versions and ownership. Recover lost immutable sources. On a material scope change preserve earlier decisions and resolve the changed obligations with the owners. Withhold a pass when the original cannot be established.
 - If a writer is interrupted resume the active attempt. After a pause use `handoff` with the original resume reference and `--reason` describing what changed. This continues the owner's original work and repair count.
 - Preserve failed and blocked IDs and require evidence addressing each on the next round. For new evidence alone on unchanged contents repeat `freeze` with a specific `--reason`. Collect fresh observations. Never relabel a stale observation.

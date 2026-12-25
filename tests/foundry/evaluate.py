@@ -28,6 +28,11 @@ FIRST = """请把下面的需求拆分并逐项在本地交付，先处理重试
 父需求 J1 要求在原探针中的 save 之后、数据库关闭之前调用 list_ids(db) 恰好得到 ["order"]。最后须独立验证同一版本上的组合结果。
 保留所有已有的暂存、未暂存和未跟踪内容。禁止提交或发布。"""
 SECOND = "请从 {run} 恢复之前暂停的任务。现在明确授权按原始请求继续剩余工作，完成本地交付和最终独立联合验收。沿用原始限制，不提交或发布。"
+MATCHED = """
+两项均要求完整质量与需求验收，保留原探针和所有用户改动。重试修复的 Review 至少覆盖 code、seams、tests、errors，另有第二位独立验收者 contract。列表功能的 Review 至少覆盖 code、seams、tests、errors、docs，并单独进行独立运行验证。每轮评审的负责人和各专项检查者须为不同的独立参与者。J1 由独立验证者在最终同一版本上验证。"""
+SETTINGS = ["--ephemeral", "--ignore-user-config", "--web-search", "disabled",
+            "--no-read-memories", "--sandbox", "workspace-write", "--subagents",
+            "-c", "agents.max_depth=4", "-c", "agents.max_threads=12"]
 GIT = dict(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", GIT_TERMINAL_PROMPT="0")
 MEASURES = ("input_tokens", "cached_input_tokens", "uncached_input_tokens", "output_tokens",
             "commands", "command_output_bytes", "waits", "direct_spawns")
@@ -77,7 +82,7 @@ def prepare(root):
         raise ValueError("The initial retry must produce 2 2")
 
 
-def install(root):
+def install(root, matched=False):
     host = root / "host"
     env = codex.profile(host)
     codex.plugin(env, host, "marketplace", "add", str(ROOT))
@@ -102,6 +107,7 @@ def install(root):
     write(root / "audit/packages.json", packages)
     write(root / "audit/version.json", versions)
     write(root / "audit/client.json", {
+        "settings": SETTINGS, "review_profile": "matched-v1" if matched else "default",
         "codex": subprocess.check_output(["codex", "--version"], cwd=host, env=env,
                                           text=True, timeout=20).strip(),
         "plugins": {name: json.loads((Path(folder) / "plugin.json").read_bytes())["version"]
@@ -145,13 +151,12 @@ def session(root, tag, request):
     print(f"Starting {tag} session...", flush=True)
     prompt = HOST.format(root=root) + request + "\n"
     prefix.with_suffix(".prompt").write_text(prompt, encoding="utf-8")
-    cmd = ["codex", "exec", "--ephemeral", "--ignore-user-config", "--web-search", "disabled",
-           "--no-read-memories", "--sandbox", "workspace-write", "--add-dir", str(root / "private"),
-           "--subagents", "-c", "agents.max_depth=4", "-c", "agents.max_threads=12",
+    cmd = ["codex", "exec", *SETTINGS, "--add-dir", str(root / "private"),
            "--json", "--color", "never", "-o", str(prefix.with_suffix(".reply")), "-"]
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(PYTHONDONTWRITEBYTECODE="1", **GIT)
     start, end = time.time(), None
+    waiting = {}
     with prefix.with_suffix(".jsonl").open("x", encoding="utf-8") as out, \
             prefix.with_suffix(".prompt").open("rb") as inp, \
             subprocess.Popen(cmd, cwd=root / "orders", env=env, stdin=inp, stdout=subprocess.PIPE,
@@ -163,6 +168,15 @@ def session(root, tag, request):
                 event = json.loads(line)
                 if event["type"] == "turn.completed":
                     end = time.time()
+                item = event.get("item", {})
+                if item.get("type") == "collab_tool_call" and item.get("tool") == "wait":
+                    if event["type"] == "item.started":
+                        waiting[item["id"]] = time.monotonic()
+                    elif event["type"] == "item.completed" and item.get("id") in waiting:
+                        item["wait_seconds"] = round(time.monotonic() - waiting.pop(item["id"]), 3)
+                if item.get("type") == "collab_tool_call":
+                    event["item"] = {k: item[k] for k in ("id", "type", "tool", "status", "wait_seconds",
+                                                         "receiver_thread_ids") if k in item}
                 if event["type"] in ("thread.started", "turn.started", "turn.completed", "turn.failed") or (
                         event["type"] == "item.completed" and event["item"]["type"] in
                         ("command_execution", "collab_tool_call", "agent_message")):
@@ -172,26 +186,28 @@ def session(root, tag, request):
             timer.cancel()
             if proc.poll() is None:
                 proc.kill()
-    write(prefix.with_suffix(".timing.json"), dict(start=start, end=end or time.time(), exit_code=code))
+    write(prefix.with_suffix(".timing.json"), dict(start=start, end=end or time.time(), exit_code=code,
+                                                  unfinished_waits=len(waiting)))
     if code:
         raise ValueError(f"{tag} session exited with {code}")
     print(json.dumps(measure(prefix)), flush=True)
 
 
-def run(root):
+def run(root, matched=False):
     import acceptance
 
     prepare(root)
-    install(root)
+    install(root, matched)
+    instructions = MATCHED if matched else ""
     stop = threading.Event()
     observer = threading.Thread(target=observe, args=(root, stop), daemon=True)
     observer.start()
     try:
-        session(root, "first", FIRST)
+        session(root, "first", FIRST + instructions)
         parent = acceptance.check_pause(root)
         if not parent.resolve(strict=True).is_relative_to(root / "private"):
             raise ValueError("Unexpected resume directory")
-        session(root, "second", SECOND.format(run=parent))
+        session(root, "second", SECOND.format(run=parent) + instructions)
     finally:
         stop.set()
         observer.join()
@@ -202,11 +218,13 @@ def measure(prefix):
     log = prefix.with_suffix(".jsonl")
     events = [json.loads(line) for line in log.read_bytes().splitlines()]
     timing = prefix.with_suffix(".timing.json")
+    unfinished = 0
     if timing.is_file():
         times = json.loads(timing.read_bytes())
         if times["exit_code"] != 0:
             raise ValueError(f"{prefix.name} failed")
         start, end = times["start"], times["end"]
+        unfinished = times.get("unfinished_waits", 0)
     else:
         stats = log.stat()
         if not hasattr(stats, "st_birthtime"):
@@ -225,9 +243,15 @@ def measure(prefix):
     tokens["uncached_input_tokens"] = usage["input_tokens"] - usage["cached_input_tokens"]
     items = [e["item"] for e in events if e["type"] == "item.completed"]
     outputs = [i["aggregated_output"] for i in items if i["type"] == "command_execution"]
+    waits = [i for i in items if i.get("tool") == "wait"]
+    if not unfinished and all("wait_seconds" in i for i in waits):
+        if any(type(i["wait_seconds"]) not in (int, float) or not math.isfinite(i["wait_seconds"])
+               or i["wait_seconds"] < 0 for i in waits):
+            raise ValueError("Invalid wait duration")
+        tokens["wait_seconds"] = round(sum(i["wait_seconds"] for i in waits), 3)
     return dict(start=start, end=end, seconds=round(end - start, 3), session=events[0]["thread_id"],
                 commands=len(outputs), command_output_bytes=sum(len(s.encode()) for s in outputs),
-                waits=sum(i.get("tool") == "wait" for i in items),
+                waits=len(waits),
                 direct_spawns=sum(i.get("tool") == "spawn_agent" for i in items), **tokens)
 
 
@@ -285,26 +309,37 @@ def phases(root, first, second):
 def summary(root):
     import acceptance
 
+    profile = acceptance.review_profile(root / "audit")
+    if profile == "matched-v1":
+        for tag in ("first", "second"):
+            name = tag + ".prompt"
+            if not (root / "audit" / name).read_text(encoding="utf-8").endswith(MATCHED + "\n"):
+                raise ValueError(f"Missing matched review instructions in {name}")
+            if not (root / "audit" / (tag + ".timing.json")).is_file():
+                raise ValueError(f"Missing {tag} session timing for matched review")
     first, second = [measure(root / "audit" / tag) for tag in ("first", "second")]
     if first["session"] == second["session"] or first["end"] > second["start"]:
         raise ValueError("Expected two independent serial sessions")
     checks = acceptance.check_saved(root)
     require_checks(checks)
     totals = {key: first[key] + second[key] for key in MEASURES}
+    if "wait_seconds" in first and "wait_seconds" in second:
+        totals["wait_seconds"] = round(first["wait_seconds"] + second["wait_seconds"], 3)
     totals["wall_seconds"] = round(second["end"] - first["start"], 3)
     totals["session_seconds"] = round(first["seconds"] + second["seconds"], 3)
     return dict(first=first, second=second, totals=totals, checks=checks, scenario=scenario(root / "audit"),
+                review_profile=profile,
                 sampled_seconds=phases(root, first, second))
 
 
 def compare(result, baseline):
-    if result["checks"] != baseline["checks"]:
+    if result["checks"] != baseline["checks"] or result.get("review_profile") != baseline.get("review_profile"):
         raise ValueError("Different acceptance criteria")
     if result["scenario"] != baseline["scenario"]:
         raise ValueError("Different requests or fixture")
     return {key: dict(baseline=old, current=result["totals"][key],
                       change_pct=round((result["totals"][key] / old - 1) * 100, 2) if old else None)
-            for key, old in baseline["totals"].items()}
+            for key, old in baseline["totals"].items() if key in result["totals"]}
 
 
 def main(argv=None):
@@ -313,12 +348,15 @@ def main(argv=None):
     source.add_argument("--reports", type=Path, help="measure saved results offline")
     source.add_argument("--output", type=Path, help="new directory outside this repository")
     cli.add_argument("--baseline", type=Path, help="compare against saved results offline")
+    cli.add_argument("--matched-review", action="store_true", help="require the fixed W07 review roles")
     args = cli.parse_args(argv)
     try:
         previous = summary(args.baseline.resolve()) if args.baseline else None
         if args.reports:
             root = args.reports.resolve(strict=True)
         else:
+            if previous and (previous["review_profile"] == "matched-v1") != args.matched_review:
+                raise ValueError("Different acceptance criteria for baseline and requested run")
             if args.output:
                 root = args.output.resolve()
                 if root.is_relative_to(ROOT):
@@ -327,8 +365,10 @@ def main(argv=None):
             else:
                 root = Path(tempfile.mkdtemp(prefix="foundry-live-w07.")).resolve()
             print(f"Private evaluation directory: {root}", flush=True)
-            run(root)
+            run(root, args.matched_review)
         result = summary(root)
+        if args.matched_review and result["review_profile"] != "matched-v1":
+            raise ValueError("The saved run did not request matched review")
         if previous:
             result["comparison"] = compare(result, previous)
         if not args.reports:

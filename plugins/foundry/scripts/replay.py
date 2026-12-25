@@ -7,7 +7,7 @@ import sys
 import uuid
 from pathlib import Path
 
-from checkpoint import drift
+from checkpoint import drift, require_in_flight
 from records import absolute, capture, changed, decode, outside, read, require, text, verify_review
 
 
@@ -68,6 +68,7 @@ def replay(args):
     outside(run, repo)
     require(state["run"] == str(run) and state["version"] == 1 and state["frozen"]
             and not state["active"] and not drift(state), "freeze current results before replay")
+    require_in_flight(state["frozen"], args.task)
     task = {t["id"]: t for t in state["plan"]["tasks"]}[args.task]
     child = state["tasks"][args.task]["result"]
     require(task["owner"] in ("feature:feature-workflow", "bugfix:bugfix-workflow")
@@ -115,6 +116,7 @@ def replay(args):
     latest = decode(read(run / "state.json"))
     require(latest["frozen"] and latest["frozen"]["round"] == fields["round"]
             and not drift(latest) and not list(changed(records)), "evidence changed during replay")
+    require_in_flight(latest["frozen"], args.task)
     proof = run / ("replay-" + uuid.uuid4().hex + ".json")
     observation = text(args.observation)
     with proof.open("x", encoding="utf-8") as f:

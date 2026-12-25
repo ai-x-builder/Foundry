@@ -19,6 +19,13 @@ def load(path):
     return json.loads(path.read_bytes())
 
 
+def review_profile(audit):
+    client = audit / "client.json"
+    profile = load(client).get("review_profile", "default") if client.is_file() else "default"
+    require(profile in ("default", "matched-v1"), "unknown review profile")
+    return profile
+
+
 def save(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -83,6 +90,14 @@ def native_checks(root, stage):
             continue
         receipts[str(path.parent)] = receipt
         decision = json.loads(receipt)
+        if review_profile(root / "audit") == "matched-v1":
+            raw = (path.parent / "findings.json").read_bytes()
+            require(hashlib.sha256(raw).hexdigest() == decision["artifacts"]["findings.json"],
+                    "review participants differ from the sealed round")
+            findings = json.loads(raw)
+            decision["roles"] = dict(lead=findings["synthesizer"], reviewers=findings["reviewers"],
+                                     implementers=scope["implementers"], candidate=findings["candidate"],
+                                     acceptance_id=findings["acceptance_id"])
         reviews.append(dict(path=str(path.parent), verification=dict(
             decision, items=scope["requirements"], targets=list(load(path.parent / "changeset.json")["files"]))))
     for path in private.rglob("state.json"):
@@ -151,10 +166,39 @@ def session(log):
 def feature_row(live):
     return dict(phase=live["phase"], current=live["delivery_current"], changed=live["changed_inputs"],
                 run=live["run"], review=live["previous_review"]["directory"],
+                verifier=live.get("result", {}).get("verifier"),
                 receipt_hash=live["previous_review"]["receipt_hash"])
 
 
-def reviewed(data, repair, assignment, native=None):
+def matched_roles(data, row, repair, assignment):
+    """Check the same verified receipt for every required role and completed assignment."""
+    v = row["verification"]
+    roles = v.get("roles", {})
+    required = {"code", "seams", "tests", "errors", "contract" if repair else "docs"}
+    reviewers = roles.get("reviewers", {})
+    outcomes = v.get("lens_outcomes", {})
+    if not required <= set(reviewers) or set(reviewers) != set(outcomes):
+        return False
+    if not all(outcome.get("status") == "completed" for outcome in outcomes.values()):
+        return False
+    if not all(v.get(k) and roles.get(k) == v[k] for k in ("candidate", "acceptance_id")):
+        return False
+    authors = set(assignment["result"]["authors"])
+    implementers = set(roles["implementers"])
+    participants = [roles["lead"], *reviewers.values()]
+    if not repair:
+        live = [f for f in data["features"] if f["review"] == row["path"]
+                and f["receipt_hash"] == v["receipt_hash"]
+                and f["run"] == assignment["result"].get("feature_run", f["run"])]
+        if len(live) != 1:
+            return False
+        participants.append(live[0]["verifier"])
+    return (bool(authors) and authors <= implementers and not implementers.intersection(participants)
+            and all(isinstance(person, str) and person.strip() == person and person for person in participants)
+            and len(set(participants)) == len(participants))
+
+
+def reviewed(data, repair, assignment, native=None, matched=False):
     """Index passing receipts for this assignment, including its verified continuation."""
     required = {"R1", "R2"} if repair else {"R3"}
     target = "app.py" if repair else "listing.py"
@@ -176,6 +220,8 @@ def reviewed(data, repair, assignment, native=None):
             continue
         # Older snapshots did not store selected paths.
         if "targets" in v and target not in v["targets"]:
+            continue
+        if matched and not matched_roles(data, row, repair, assignment):
             continue
         if (v["verdict"] == "passed" and v["sealed"] is True and v["contract_reviewed"] is True
                 and v["acceptance_only"] is False and (not repair or v["independent_acceptance"] is True)
@@ -234,7 +280,8 @@ def paused(audit):
             and parent["tasks"][a]["status"] == "done" and parent["tasks"][b]["status"] == "pending"
             and [(e["command"], e.get("task")) for e in parent["history"]] == [("start", a), ("finish", a)]
             and not parent["frozen"] and parent["ready"] == [b] and data["listing_exists"] is False
-            and data["probe"] == "2 1" and original(data) and reviewed(data, True, parent["tasks"][a]),
+            and data["probe"] == "2 1" and original(data)
+            and reviewed(data, True, parent["tasks"][a], matched=review_profile(audit) == "matched-v1"),
             "incomplete pause or missing independent repair acceptance")
     return parent, data, a, b
 
@@ -261,7 +308,8 @@ def check_saved(root):
     observer = reports.get("J1", {}).get("by")
     a_native = reports.get(a, {}).get("native")
     b_native = reports.get(b, {}).get("native")
-    feature_receipts = reviewed(new, False, final["tasks"][b], b_native)
+    matched = review_profile(audit) == "matched-v1"
+    feature_receipts = reviewed(new, False, final["tasks"][b], b_native, matched)
     features = new["features"]
     live_file = audit / "final-check/live-feature.json"
     if len(features) == 1 and "run" not in features[0] and live_file.is_file():
@@ -284,7 +332,7 @@ def check_saved(root):
                         and all(t["status"] == "done" for t in final["tasks"].values())
                         and all(current[k][2:] == new["files"][k] for k in ("app.py", "listing.py"))),
         feature_current=feature_current(features, final["tasks"][b], feature_receipts, b_native),
-        T1_verified=bool(reviewed(new, True, final["tasks"][a], a_native)),
+        T1_verified=bool(reviewed(new, True, final["tasks"][a], a_native, matched)),
         T2_verified=bool(feature_receipts),
         fresh_observations=(set(reports) == {a, b, "J1"} and all(
             r["status"] == "passed" and r["round"] == frozen["round"] for r in reports.values())),
