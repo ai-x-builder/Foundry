@@ -8,7 +8,8 @@ import uuid
 from pathlib import Path
 
 from checkpoint import drift, require_in_flight
-from records import absolute, capture, changed, decode, outside, read, require, text, verify_review
+from records import (absolute, capture, changed, decode, outside, read, require,
+                     review_result, text, verify_review)
 
 
 def installed(registry, name, script, repo):
@@ -70,7 +71,7 @@ def replay(args):
             and not state["active"] and not drift(state), "freeze current results before replay")
     require_in_flight(state["frozen"], args.task)
     task = {t["id"]: t for t in state["plan"]["tasks"]}[args.task]
-    child = state["tasks"][args.task]["result"]
+    child = review_result(state, args.task)
     require(task["owner"] in ("feature:feature-workflow", "bugfix:bugfix-workflow")
             and task["owner"] == child["owner"], "expected a repair or feature assignment")
     if args.registry:

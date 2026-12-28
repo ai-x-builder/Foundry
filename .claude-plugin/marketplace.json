@@ -10,7 +10,7 @@
     {
       "name": "foundry",
       "source": "./plugins/foundry",
-      "description": "Plan, execute and resume several related tasks in sequence. Keep each task with its specialist and verify their combined result on the final version."
+      "description": "Turn findings into a plan or coordinate investigation, execution and verification. Revise assignments as evidence changes and check the combined result on the final version."
     },
     {
       "name": "prd",

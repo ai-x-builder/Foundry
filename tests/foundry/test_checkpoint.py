@@ -54,10 +54,11 @@ class Parent(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
 
-    def init(self, plan=None, reject=False):
+    def init(self, plan=None, reject=False, reports=()):
+        extra = [arg for path in reports for arg in ("--report", path)]
         return self.cli("init", "--repo", self.repo, "--plan", self.file(plan or self.plan),
                         "--baseline", self.baseline, "--source", self.source,
-                        "--coordinator", "lead", reject=reject)
+                        "--coordinator", "lead", *extra, reject=reject)
 
     def start(self, key, *extra, reject=False):
         return self.cli("start", key, "--resume", f"{key}/progress.md", *extra, reject=reject)
@@ -99,6 +100,216 @@ class Parent(unittest.TestCase):
         self.init(reject=True)
         self.plan["joint"][0]["tasks"] = ["A", "X"]
         self.init(reject=True)
+
+    def test_replan_keeps_investigations_separate_and_pins_all_revisions(self):
+        trace, count, followup = [self.file(value) for value in ("Retry trace", "Counts", "New finding")]
+        self.init(reject=True, reports=[write(self.repo / "trace.txt", "local")])
+        initial = self.init(reports=[trace, count])
+        self.assertEqual(self.cli("next")["reports"], [str(trace), str(count)])
+        plan = copy.deepcopy(self.plan)
+        plan["tasks"][1]["requires"] = ["A"]
+        path = self.file(plan)
+        self.cli("replan", "--plan", path, "--reason", "Listing needs retry IDs",
+                 "--report", self.run_dir / "state.json", reject=True)
+        self.cli("replan", "--plan", path, "--reason", "Listing needs retry IDs", "--report", followup)
+        state = self.cli("status")
+        self.assertEqual(state["plan_file"], str(path))
+        self.assertEqual(state["ready"], ["A"])
+        view = self.cli("next")
+        self.assertEqual(view["sources"], [str(self.source)])
+        self.assertEqual(view["reports"], [str(trace), str(count), str(followup)])
+        self.assertEqual(view["reports"], state["reports"])
+        for record in (trace, followup, Path(initial["plan_file"])):
+            original = record.read_bytes()
+            write(record, "changed")
+            self.assertEqual(self.cli("next")["changed_inputs"], [str(record)])
+            self.cli("replan", "--plan", self.file(self.plan), "--reason", "Changed inputs", reject=True)
+            record.write_bytes(original)
+
+    def test_legacy_parent_can_take_new_reports_without_restarting(self):
+        initial = self.init()
+        # Older v1 runs predate the separate investigation report list.
+        path = self.run_dir / "state.json"
+        state = json.loads(path.read_bytes())
+        del state["reports"]
+        write(path, state)
+        self.assertEqual(self.cli("next")["reports"], [])
+        plan = copy.deepcopy(self.plan)
+        plan["tasks"][1]["requires"] = ["A"]
+        report = self.file("Listing consumes retry IDs")
+        view = self.cli("replan", "--plan", self.file(plan), "--reason", "New dependency",
+                        "--report", report)
+        self.assertEqual(view["reports"], [str(report)])
+        self.assertEqual(view["baseline"], initial["baseline"])
+        self.assertEqual(view["ready"], ["A"])
+
+    def test_replan_preserves_results_when_item_and_dependency_order_changes(self):
+        self.plan["tasks"].extend([
+            dict(id="C", owner=B, outcome="Compare IDs", items=["R1"], requires=["A", "B"]),
+            dict(id="D", owner=B, outcome="Summarize comparison", items=["R1"], requires=["C"])])
+        self.init()
+        for key in "ABCD":
+            original = self.complete(key)
+        self.plan["tasks"][0]["items"].reverse()
+        self.plan["tasks"][2]["requires"].reverse()
+        self.cli("replan", "--plan", self.file(self.plan), "--reason", "Reorder IDs")
+        self.assertEqual(self.cli("status")["tasks"], original["tasks"])
+        self.assertEqual(self.cli("next")["phase"], "ready_to_freeze")
+
+    def test_replan_rechecks_only_the_new_recipient_of_a_shared_item(self):
+        self.init()
+        self.complete("A")
+        original = self.complete("B")["tasks"]
+        self.plan["tasks"][1]["items"].append("R2")
+        self.cli("replan", "--plan", self.file(self.plan), "--reason", "Listing also covers R2")
+        state = self.cli("status")
+        self.assertEqual(state["tasks"]["A"], original["A"])
+        self.assertEqual(state["tasks"]["B"]["resume"], original["B"]["resume"])
+        self.assertEqual(state["ready"], ["B"])
+        self.assertCountEqual(self.cli("next")["assignment"]["items"], ["R2", "R3"])
+        self.cli("freeze", reject=True)
+
+    def test_replan_retains_each_unresolved_observation_through_partial_rounds(self):
+        issues = {"A": "failed", "J1": "blocked"}
+
+        def revise(token, requires):
+            self.plan["tasks"][1]["requires"] = requires
+            view = self.cli("replan", "--plan", self.file(self.plan), "--drained", token,
+                            "--reason", "Revise listing prerequisite")
+            self.assertEqual(view["prior_issues"], issues)
+            self.complete("B")
+
+        first = self.batch(3)["round"]
+        self.cli("collect", self.report("A", first, "failed")["proof"],
+                 self.report("J1", first, "blocked")["proof"])
+        revise(first, ["A"])
+        second = self.cli("freeze", "--slots", "3")["round"]
+        self.cli("collect", self.report("B", second)["proof"])
+        revise(second, [])
+        self.assertEqual(self.cli("next")["prior_issues"], issues)
+        self.assertEqual(self.cli("inspect")["prior_issues"], issues)
+        view = self.cli("freeze", "--slots", "3")
+        for key, remaining in (("J1", {"A": "failed"}), ("A", {})):
+            self.cli("collect", self.report(key, view["round"])["proof"])
+            view = self.cli("freeze", "--slots", "3", "--reason", "Refresh evidence",
+                            "--drained", view["round"])
+            self.assertEqual(view["prior_issues"], remaining)
+
+    def test_replan_preserves_started_ids_and_joint_obligations(self):
+        initial = self.init()
+        replacement = copy.deepcopy(self.plan)
+        replacement["tasks"][1]["id"] = "C"
+        replacement["joint"][0]["tasks"] = ["A", "C"]
+        path = self.file(replacement)
+        current = self.start("A")
+        self.cli("replan", "--plan", path, "--reason", "Replace listing task", reject=True)
+        paused = self.cli("pause", "A", "--attempt", current["tasks"]["A"]["attempt"],
+                          "--reason", "Need trace")
+        self.cli("replan", "--plan", initial["plan_file"], "--reason", "Reuse", reject=True)
+        self.cli("replan", "--plan", path, "--reason", " ", reject=True)
+        dropped, changed, demoted, weaker, cycle = [copy.deepcopy(replacement) for _ in range(5)]
+        dropped["tasks"][0]["id"] = dropped["joint"][0]["tasks"][0] = "D"
+        changed["requirements"].remove("R2")
+        changed["tasks"][0]["items"].remove("R2")
+        demoted["joint"] = []
+        demoted["tasks"][1]["items"].append("J1")
+        weaker["joint"][0]["check"] = "Listing returns"
+        cycle["tasks"][0]["requires"] = ["C"]
+        cycle["tasks"][1]["requires"] = ["A"]
+        for plan in (dropped, changed, demoted, weaker, cycle):
+            self.cli("replan", "--plan", self.file(plan), "--reason", "Reassign", reject=True)
+        self.cli("replan", "--plan", path, "--reason", "Replace unstarted listing task")
+        state = self.cli("status")
+        self.assertEqual(set(state["tasks"]), {"A", "C"})
+        self.assertEqual(state["tasks"]["A"], paused["tasks"]["A"])
+        self.assertEqual(state["ready"], ["C"])
+
+    def test_replan_reassesses_transitive_dependents_and_keeps_sibling(self):
+        self.plan["tasks"].extend([
+            dict(id="C", owner=B, outcome="Check retry IDs", items=["R1"], requires=["A"]),
+            dict(id="D", owner=B, outcome="Compare IDs", items=["R1"], requires=["C"])])
+        self.init()
+        for key in "ABCD":
+            original = self.complete(key)
+        plan = copy.deepcopy(self.plan)
+        plan["tasks"][0]["owner"] = "investigate:investigate-tech"
+        self.cli("replan", "--plan", self.file(plan), "--reason", "Read-only transfer", reject=True)
+        plan["tasks"][0]["owner"] = B
+        self.cli("replan", "--plan", self.file(plan), "--reason", "New behavior confirmed")
+        state = self.cli("status")
+        self.assertEqual(state["ready"], ["A"])
+        self.assertEqual(state["tasks"]["B"], original["tasks"]["B"])
+        for key in "ACD":
+            self.assertEqual(state["tasks"][key]["status"], "pending")
+            self.assertEqual(state["tasks"][key]["resume"], original["tasks"][key]["resume"])
+        self.assertEqual(self.cli("next")["assignment"]["owner"], B)
+        self.cli("start", "A", "--resume", "fresh", reject=True)
+        # An unbound repair may move to Feature, but its writers and paths must follow.
+        self.start("A")
+        carried = dict(self.result("A"), owner=B, authors=["dev-A", "dev-B"])
+        self.cli("finish", "A", self.file(dict(carried, authors=["dev-B"])), reject=True)
+        self.cli("finish", "A", self.file(dict(carried, files=[])), reject=True)
+        self.assertEqual(self.cli("finish", "A", self.file(carried))["ready"], ["C"])
+
+    def test_replan_cannot_discard_writes_or_replace_the_review_anchor(self):
+        self.init()
+        self.start("A")
+        write(self.repo / "A.py", "print(2)")
+        review = self.root / "review"
+        review.mkdir()
+        original = dict(self.result("A"), review_dir=str(review))
+        self.cli("finish", "A", self.file(original))
+        self.complete("B")
+        token = self.cli("freeze", "--slots", "2")["round"]
+        self.cli("collect", self.report("A", token)["proof"], reject=True)
+        self.plan["tasks"][0]["owner"] = "investigate:investigate-tech"
+        cmd = ("replan", "--plan", self.file(self.plan), "--reason", "Trace instead")
+        self.cli(*cmd, "--drained", token, reject=True)
+        self.cli("reopen", "A", "--reason", "Check trace", "--drained", token)
+        self.cli(*cmd, reject=True)
+        self.plan["tasks"][0]["owner"] = A
+        self.plan["tasks"][0]["outcome"] = "Check the repaired output"
+        self.cli("replan", "--plan", self.file(self.plan), "--reason", "Clarify")
+        attempt = self.start("A")["tasks"]["A"]["attempt"]
+        complete = ("complete", "A", "--attempt", attempt, "--evidence", "Rechecked")
+        self.cli(*complete, reject=True)
+        self.cli(*complete, "--files", "A.py", "--by", "dev-A", reject=True)
+        self.cli(*complete, "--files", "A.py", "--by", "dev-A", "--review-dir", self.root, reject=True)
+        self.cli(*complete, "--files", "A.py", "--by", "dev-A", "--review-dir", review)
+        new = self.cli("freeze", "--slots", "2")["round"]
+        self.cli("collect", self.report("A", new)["proof"], reject=True)
+        self.cli("finalize", reject=True)
+
+    def test_replan_requires_drain_and_invalidates_previous_proofs(self):
+        token = self.batch(2)["round"]
+        old = self.report("B", token)["proof"]
+        self.cli("collect", old)
+        previous = self.cli("status")
+        plan = copy.deepcopy(self.plan)
+        plan["tasks"][1]["requires"] = ["A"]
+        cmd = ("replan", "--plan", self.file(plan), "--reason", "Listing needs retry output")
+        self.cli(*cmd, reject=True)
+        self.cli(*cmd, "--drained", "wrong", reject=True)
+        target = self.repo / "B.py"
+        original = target.read_bytes()
+        write(target, "changed since freeze")
+        self.cli(*cmd, "--drained", token, reject=True)
+        target.write_bytes(original)
+        self.cli(*cmd, "--drained", token)
+        state = self.cli("status")
+        event = state["history"][-1]
+        for key in ("plan", "plan_file", "tasks"):
+            self.assertEqual(event[key], previous[key])
+        self.assertEqual(event["previous_round"], previous["frozen"])
+        self.assertIsNone(state["frozen"])
+        self.assertEqual(state["ready"], ["B"])
+        for key in ("authors", "paths", "baseline"):
+            self.assertEqual(state[key], previous[key])
+        self.complete("B")
+        new = self.cli("freeze", "--slots", "3")
+        self.assertNotEqual(new["round"], token)
+        self.assertEqual(new["dispatch"]["launch"], ["A", "B", "J1"])
+        self.cli("collect", old, reject=True)
 
     def test_serial_dependencies_interruption_and_attempt_identity(self):
         self.plan["tasks"][1]["requires"] = ["A"]

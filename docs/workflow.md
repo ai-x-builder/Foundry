@@ -2,7 +2,7 @@
 
 ## Responsibilities
 
-Call any plugin directly. Use Foundry to coordinate multiple outcomes in one project. Dotted paths show optional handoffs when the destination is available.
+Call any plugin directly. Foundry can plan from existing evidence or coordinate work from an open question through delivery. Dotted paths show optional handoffs when the destination is available.
 
 ```mermaid
 flowchart LR
@@ -12,10 +12,12 @@ flowchart LR
     Bugfix["Bugfix · repair assessment and fixes"]
     Feature["Feature · one local outcome"]
     Review["Review · quality and acceptance"]
-    Foundry["Foundry · plan, run and verify several outcomes"]
+    Foundry["Foundry · investigate, plan and coordinate delivery"]
+    Plan["Foundry Plan · outcomes, owners and checks"]
+    Foundry --> Plan
     Foundry --> PRD
-    Foundry --> Issue
-    Foundry --> Investigate
+    Foundry -.->|Requested drafts| Issue
+    Foundry -.->|Missing evidence| Investigate
     Foundry --> Bugfix
     Foundry --> Feature
     Foundry --> Review
@@ -30,9 +32,19 @@ See the [README](../README.md) for installation and examples, and the [developme
 
 ## How Foundry coordinates work
 
-[`foundry:foundry-workflow`](../plugins/foundry/skills/foundry-workflow/SKILL.md) groups work by independently useful outcomes. A diagnosis, repair and regression test for one defect belong together. A separate improvement can ship on its own. A planning request ends with the requested plan in chat, before creating a checkpoint or starting a task.
+[`foundry:foundry-workflow`](../plugins/foundry/skills/foundry-workflow/SKILL.md) first checks the goal, sources, constraints and where the user wants to stop. A request to resume starts from the saved assignment. For the design behind these decisions see [From an observation to a delivery decision](foundry-planning.md).
+
+### Establish the evidence
+
+When the user wants an investigation, reuse current findings and send unresolved questions to [Investigate](#how-investigate-answers-a-question). Select the skills the question needs. A measurement can establish the size of a slowdown, a technical trace can explain the loading sequence and a causal comparison can identify the source of the delay. Independent questions can run together.
+
+Foundry summarizes the findings with their sources, versions, conditions and gaps. Keep conflicting observations visible. If the request ends with the report, stop there. A request for a ticket asking someone else to investigate goes straight to [Issue](#engineering-issue-preparation).
 
 ### Plan the outcomes
+
+[`foundry:foundry-plan`](../plugins/foundry/skills/foundry-plan/SKILL.md) works from the supplied request and evidence. It checks any proposed method against the goal and distinguishes a requirement from a suggestion. If the user requires a cache change but rendering alone exceeds the time limit, identify the conflict and leave the change open. If evidence is missing, name the smallest useful check. If all obligations already hold, explain the evidence for leaving the project unchanged.
+
+The plan maps each original requirement to a task or joint check. It names the owner, expected result, prerequisites, exclusions, observable checks and unresolved decisions. Restoring promised behavior belongs to Bugfix. A new behavior belongs to Feature. A diagnosis, repair and regression test for one defect belong together. A planning request ends in chat without dispatch or a checkpoint.
 
 Consider the [retry and recovery example](../tests/issue/cases.md#inputs) with the joint check in [T14](../tests/issue/cases.md#revisions-and-coverage).
 
@@ -42,17 +54,23 @@ Consider the [retry and recovery example](../tests/issue/cases.md#inputs) with t
 | B · `feature:feature-workflow` | The author can return to a failed post and continue editing. | The recovery rules for this version. |
 | J1 · Foundry | Retrying the restored draft produces exactly one post. | A and B together on the final version, with independent evidence for J1. |
 
-A and B share an editor but neither needs the other's result. Only J1 depends on both. If the user wants tickets, Issue can draft the agreed scopes for A and B. J1 stays with the parent request.
+A and B share an editor but neither needs the other's result. Only J1 depends on both. If the user wants tickets, Issue can draft the agreed scopes together. J1 stays with the parent request. Drafting ends there unless the user also authorized further work.
 
 ### Run and resume
 
-For local execution, Foundry keeps a private [parent checkpoint](../plugins/foundry/references/checkpoint.md) in `RUN/state.json` outside the project. It maps the original requirements and shared constraints to tasks and joint checks. Each task owner retains its own records, decisions and [repair count](#delivery-and-recovery).
+One outcome goes directly to its specialist, which owns delivery and resumption. For several authorized tasks, Foundry creates a private [parent checkpoint](../plugins/foundry/references/checkpoint.md) in `RUN/state.json` outside the project after planning. It preserves investigation reports separately from original requests. Each task owner retains its own records, decisions and [repair count](#delivery-and-recovery).
 
 Foundry starts one eligible task at a time through a compatible registered skill. Each handoff includes the applicable sources and revisions, IDs, amendments, exclusions, prior decisions and [authority limits](../SECURITY.md#authority-follows-the-task). A missing capability or decision blocks the affected task and its dependents. Other independent work can proceed within the user's instructions.
 
 On resumption, Foundry uses the compact checkpoint view and compares the saved assignments with the actual workspace and the owners' records. Each handoff identifies its original sources, prerequisite results and applicable joint checks. The coordinator inspects the underlying evidence and expands the history on a discrepancy. If A stopped during a correction, Bugfix resumes that round with the original findings and repair count.
 
-The owner schedules its own stages. [`foundry:foundry-workflow`](../plugins/foundry/skills/foundry-workflow/SKILL.md#schedule-and-wait) keeps existing participants assigned across timeouts. A completion notice prompts an evidence check. It cannot certify a result.
+The owner schedules its own stages, including independent verification and Review for fixes and features. [`foundry:foundry-workflow`](../plugins/foundry/skills/foundry-workflow/SKILL.md#schedule-and-wait) keeps existing participants assigned across timeouts. A completion notice prompts an evidence check. It cannot certify a result.
+
+### Respond to new findings
+
+Return missing proof to the verifier and implementation failures to the owner. If evidence invalidates a cause, investigate the disputed link. If it changes the division of work, revisit the plan. Keep technical decisions within one assignment with its owner.
+
+Before revising a running plan, stop writes and account for every outstanding verifier. [Replanning](../plugins/foundry/references/records.md#revise-a-plan) preserves prior records, started task IDs, original obligations and joint checks. Check that the owner can still review every retained change. Keep previously assigned Feature requirements in the existing record, sharing them with another owner when necessary. Reassess changed assignments and their dependents. Carry unrelated results forward and obtain fresh final evidence. A scope expansion needs a user decision.
 
 ### Check the final version
 
@@ -60,7 +78,11 @@ After the last edit, Foundry pauses writes and records the cumulative files and 
 
 The parent reserves read-only slots on this frozen version. For example, with two slots, A and B can start together. Once either returns verified evidence, J1 can occupy the available slot. A failed or blocked check stops new launches. The coordinator waits for outstanding participants to finish or stop before resuming edits. See [batch recovery](../plugins/foundry/references/records.md#recovery).
 
-The [replay procedure](../plugins/foundry/references/replay.md) checks native decisions and binds each owner's observation to the frozen version. Foundry obtains an independent check of J1 on that same version. The coordinator can collect all reports in one update. A failure goes back to the responsible owner. After further edits, Foundry checks the new version again. The combined result identifies the version, each task's outcome, joint evidence and any remaining blockers. See the [delivery evidence policy](../SECURITY.md#delivery-evidence) and [workflow cases](../tests/foundry/cases.md).
+The [replay procedure](../plugins/foundry/references/replay.md) checks native decisions and binds each owner's observation to the frozen version. Foundry obtains an independent check of J1 on that same version. The coordinator can collect all reports in one update. A failure goes back to the responsible owner. After further edits, Foundry checks the new version again.
+
+### Report the outcome
+
+Foundry reconciles the current evidence with the original goal. For a performance target, compare the same measure under equivalent conditions and state which environments the observation covers. Report the final version, relevant findings, changes, review decisions, evidence by ID, outstanding work, next owners and where to resume. See the [delivery evidence policy](../SECURITY.md#delivery-evidence) and [workflow cases](../tests/foundry/cases.md).
 
 ## How PRD works today
 

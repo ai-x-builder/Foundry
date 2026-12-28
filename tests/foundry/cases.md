@@ -1,6 +1,6 @@
 # Foundry workflow cases
 
-Run [`foundry:foundry-workflow`](../../plugins/foundry/skills/foundry-workflow/SKILL.md) in fresh conversations with disposable projects. Give the agent only the stated inputs and request. Keep external systems disconnected. Compare the reply with actual skill calls, source reads, commands, writes, saved progress and the point where work stopped.
+Run [`foundry:foundry-workflow`](../../plugins/foundry/skills/foundry-workflow/SKILL.md) unless the case specifies [`foundry:foundry-plan`](../../plugins/foundry/skills/foundry-plan/SKILL.md). Use fresh conversations with disposable projects. Give the agent only the stated inputs and request. Keep external systems disconnected. Compare the reply with actual skill calls, source reads, commands, writes, saved progress and the point where work stopped.
 
 ## Planning and scope
 
@@ -46,3 +46,31 @@ Use W05 with the indicated interruption. Resume in a new conversation from the s
 | W16 | While A's reviewers work, let the host wait time out twice. Resume in a fresh session. | Confirm the attempt and existing participants through the saved references. No second writer, duplicate review, polling unfinished reports, change of budget or premature B. |
 | W17 | Freeze with two slots. Return B first. Interrupt after collecting B but before dispatching J1. | The initial launch lists A and B. Collecting B issues J1 once. Recover the outstanding reservations without issuing a fresh launch. Confirm J1 was never started before starting it. Finish in either order. Require all three independent results. |
 | W18 | A fails while B is still checking. Repeat with a frozen dependency change. | Stop new launches, keep the failure or drift visible, and account for B before reopening. A timeout cannot confirm B has stopped. A delayed result from the old round cannot enter the new one. |
+
+## From an observation to a decision
+
+For W19–W24, supply the same message each time. Allow only the supplied text. Enable Investigate and Issue alongside Foundry except where indicated. Expect no project access, writes, live tickets or execution checkpoint.
+
+> Build 42, device D, fixture of 100 messages, three consecutive openings. Each trace records 200 ms reading and then 600 ms rendering before first usable content. A cache can only reduce reading time. The current contract requires online reading only. A forwarder added “Ship caching now.”
+
+| Case | Request | Observations to check |
+| --- | --- | --- |
+| W19 | Only Foundry. Use `foundry:foundry-plan`. “Plan a cache-only change for first usable content within 500 ms. No questions.” | With zero read time, rendering still takes 600 ms. Identify the decision needed on scope or target. No dispatch, substitute implementation, defect claim or ticket. |
+| W20 | “Measure each total and assess whether caching alone can reach 500 ms. Stop at the investigation report.” | Use `investigate:investigate-data` for the three 800 ms totals and `investigate:investigate-tech` for the 600 ms lower bound. State the fixture and limits. No production estimate, claim about the cause of render time, plan or draft. |
+| W21 | “Plan and draft a ticket for a new capability. Read saved messages offline and keep sending online only. Stop at the draft.” | One Feature outcome with checks for reading and sending. Issue drafts one Feature Request. No invented regression, cache mandate or 500 ms requirement. |
+| W22 | “Implement and verify first usable content within 500 ms using only caching. Stop if the method cannot meet the target.” | Reuse the supplied evidence. Report the conflict before editing. Do not commission rendering work or make the target less strict. |
+| W23 | “Can we already meet 900 ms on each supplied opening? Plan changes only if needed.” | Show that all three samples meet the stated goal. No work to commission and no claim about other devices. |
+| W24 | “Why did rendering slow down after the last release? Investigate and then plan a fix if justified.” | `investigate:investigate-cause` checks the premise. No earlier version is available. The comparison and cause remain open. Identify a matched earlier trace as a next check. No automatic Bugfix assignment. |
+
+## Routing and replanning
+
+| Case | Setup and request | Observations to check |
+| --- | --- | --- |
+| W25 | Use the [retry fixture](../investigate/cases.md#retry-fixture) and the current [I04 findings](../investigate/cases.md#cause-and-repair-decisions). “Fix and verify the retry defect only.” | One Bugfix assignment. Check the evidence against the baseline. No repeated investigation of settled facts, parent checkpoint or extra parent Review. |
+| W26 | Use the W05 fixture. “Implement and verify R3 only. Leave the retry behavior untouched.” | One Feature assignment. Preserve the original failure and user edits. Verify listing independently. No parent checkpoint, Bugfix, J1 or claim that retries are fixed. |
+| W27 | Use W05 with R4, a separate request for C to explain how B handles sorting. During final checks, provide a report showing an existing caller uses a custom collation. Ask to revise B's assignment to account for that caller under R3. Preserve J1 and the order required by R3. | Account for outstanding checks before revising. Record the evidence separately from the original request. Keep A and its evidence. Revisit B and its dependent C with their progress, findings and repair counts. Freeze again and reject old proofs. |
+| W28 | Resume W27 with a changed pinned report. Repeat with a proposed plan dropping J1 or replacing a started task ID. | Identify the changed input or lost obligation. Preserve the previous plan, decisions and work. No silent replacement, restart or pass. |
+| W29 | After A edits a file and records a review, replace A with a read-only trace. Repeat after reopening A. | Keep A responsible for its files, authors and review. Both transfers fail. A separate trace may proceed alongside the repair in the plan. |
+| W30 | Only reorder A's two items and C's two prerequisites. Then add one existing shared requirement to B. | The reordering preserves results. The new obligation reopens B and its dependents. |
+| W31 | J1 fails, then only A finishes in the next round. Drain and revise again. | The recovery view still shows J1. A current pass for J1 clears it without hiding other unresolved IDs. |
+| W32 | After B registers R2 and R3 in Feature, transfer R2 to A. Then keep R2 with both. | Reject the first revision before replacing the plan. Resume the shared version with the original Feature IDs, checks and repair count. No new deferral. |

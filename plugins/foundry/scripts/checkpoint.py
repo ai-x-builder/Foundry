@@ -10,8 +10,8 @@ from contextlib import contextmanager
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
-from records import (capture, changed, check_native, decode, digest, identity,
-                     names, outside, read, require, text)
+from records import (absolute, capture, changed, check_native, check_review_links, decode, digest, identity,
+                     names, native_links, outside, read, require, text)
 
 
 def assignments(plan):
@@ -41,6 +41,20 @@ def assignments(plan):
     return {t["id"]: t for t in tasks}
 
 
+def capture_reports(paths, inputs, repo, run):
+    # Findings inform decisions. They cannot stand in for original Review sources.
+    reports = []
+    checkpoint = run / "state.json"
+    for path in paths:
+        resolved = path.resolve()
+        require(not checkpoint.exists() or not resolved.samefile(checkpoint),
+                "use a separate immutable report")
+        outside(resolved, repo)
+        capture(path, inputs)
+        reports.append(str(resolved))
+    return reports
+
+
 def initialize(args, run, repo):
     inputs = {}
     plan = decode(capture(args.plan, inputs))
@@ -48,11 +62,57 @@ def initialize(args, run, repo):
     capture(args.baseline, inputs)
     for path in args.source:
         capture(path, inputs)
+    reports = capture_reports(args.report, inputs, repo, run)
     return dict(version=1, run=str(run), repo=str(repo), inputs=inputs, plan=plan,
                 plan_file=str(args.plan.resolve()), baseline=str(args.baseline.resolve()),
-                sources=[str(p.resolve()) for p in args.source],
+                sources=[str(p.resolve()) for p in args.source], reports=reports,
                 coordinator=text(args.coordinator), active=None, authors=[], paths=[],
                 tasks={key: {"status": "pending"} for key in tasks}, frozen=None, history=[])
+
+
+def check_handoffs(state):
+    """Use archived assignments, including those saved by earlier v1 coordinators."""
+    repo = Path(state["repo"])
+    tasks = {t["id"]: t for t in state["plan"]["tasks"]}
+    writers = {"bugfix:bugfix-workflow", "feature:feature-workflow"}
+    # Only a real handoff can have registered IDs in a child PRODUCT record.
+    assigned = tasks
+    for event in reversed(state["history"]):
+        if "plan" in event:
+            assigned = {t["id"]: t for t in event["plan"]["tasks"]}
+        if event["command"] == "start":
+            key = event["task"]
+            if assigned[key]["owner"] == "feature:feature-workflow":
+                require(set(assigned[key]["items"]) <= set(tasks[key]["items"]),
+                        f"{key}: retain started Feature IDs and share transferred items")
+
+        for key, row in event.get("tasks", {}).items():
+            prior = row.get("result")
+            if not prior or not (prior["files"] or prior.get("review_dir") or prior.get("feature_run")):
+                continue
+            # Watch-only paths are never task files. Bind actual writes to their task ID.
+            owner = tasks[key]["owner"]
+            if owner != prior["owner"]:
+                require(owner in writers and not (prior.get("review_dir") or prior.get("feature_run")),
+                        f"{key}: keep the original review owner and add a separate task")
+            current = state["tasks"][key].get("result")
+            if current:
+                for field in ("files", "authors"):
+                    require(set(prior[field]) <= set(current[field]), f"{key}: retain cumulative {field}")
+                check_review_links(repo, prior, current)
+
+        # An owner can first supply its native directories at final replay.
+        for key, check in event.get("previous_round", {}).get("checks", {}).items():
+            native = check.get("native")
+            if key not in tasks or check["status"] != "passed" or not native:
+                continue
+            require(tasks[key]["owner"] == check["owner"], f"{key}: retain the native review owner")
+            child = state["tasks"][key].get("result", {})
+            links = native_links(native)
+            check_review_links(repo, links, child, optional=True)
+            current = (state["frozen"] or {}).get("checks", {}).get(key)
+            if current and current["status"] == "passed":
+                check_review_links(repo, links, native_links(current.get("native", {})))
 
 
 def drift(state):
@@ -61,6 +121,10 @@ def drift(state):
         issues.extend(changed(row.get("records", {})))
     frozen = state["frozen"]
     if frozen:
+        try:
+            check_handoffs(state)
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
+            issues.append(str(error))
         for name, expected in frozen["contents"].items():
             try:
                 if identity(Path(state["repo"]), name) == expected:
@@ -106,6 +170,7 @@ def brief(state):
     """Expose current decisions and pointers without replaying history or evidence bodies."""
     view = {k: state[k] for k in ("phase", "run", "repo", "active", "ready", "changed_inputs",
                                   "pending_checks", "plan_file", "sources", "baseline", "authors")}
+    view["reports"] = state.get("reports", [])
     view["tasks"] = {}
     for key, row in state["tasks"].items():
         fields = {k: row[k] for k in ("status", "resume", "reason") if k in row}
@@ -132,11 +197,13 @@ def brief(state):
             view["dispatch"] = dispatch_view(state)
             for task in state["plan"]["tasks"]:
                 view["tasks"][task["id"]].update(owner=task["owner"], items=task["items"])
-    if state["history"]:
-        prior = next((e["previous_round"] for e in reversed(state["history"]) if "previous_round" in e), None)
-        if prior:
-            view["prior_issues"] = {key: row["status"] for key, row in prior["checks"].items()
-                                    if row["status"] != "passed"}
+    # A drained round may have no observation for a previously failing ID.
+    previous = [event["previous_round"] for event in state["history"] if "previous_round" in event]
+    if previous:
+        latest = {k: v for prior in previous for k, v in prior["checks"].items()}
+        current = view.get("checks", {})
+        view["prior_issues"] = {k: current.get(k, v)["status"] for k, v in latest.items()
+                                if v["status"] != "passed" and current.get(k, v)["status"] != "passed"}
     return view
 
 
@@ -189,6 +256,26 @@ def require_in_flight(frozen, key):
         require(key in frozen["in_flight"], "check is not in flight for this round")
 
 
+def check_planned_files(state, key, files):
+    """Catch a wider assignment before commissioning writes against a fixed Review scope."""
+    repo = Path(state["repo"])
+    for name in names(files):
+        identity(repo, name)
+    for event in reversed(state["history"]):
+        result = event.get("tasks", {}).get(key, {}).get("result", {})
+        check = event.get("previous_round", {}).get("checks", {}).get(key, {})
+        review = result.get("review_dir") or (check.get("native") or {}).get("review_dir")
+        if review:
+            path = absolute(review)
+            outside(path, repo)
+            selector = decode(read(path / "changeset.json"))["target"]
+            if selector["mode"] == "files":
+                for name in files:
+                    require(any(Path(name).is_relative_to(root) for root in selector["roots"]),
+                            f"{key}: {name} outside original Review scope, assess a wider review first")
+            return
+
+
 def start(state, task, row, args):
     require(not state["active"] and not state["frozen"], "another assignment or verification is active")
     require(row["status"] in ("pending", "blocked"), "resume existing work or reopen first")
@@ -198,6 +285,8 @@ def start(state, task, row, args):
         text(args.reason)
     if "resume" in row:
         require(row["resume"] == args.resume, "resume the original child record")
+        if args.files:
+            check_planned_files(state, args.task, args.files)
     state["active"] = args.task
     row.pop("reason", None)
     row.update(status="running", attempt=uuid.uuid4().hex, resume=text(args.resume))
@@ -211,8 +300,7 @@ def finish(state, task, row, args):
         for key in ("review_dir", "feature_run"):
             path = getattr(args, key)
             if path:
-                require(path.is_absolute() and path.is_dir(), f"expected absolute directory: {path}")
-                result[key] = str(path.resolve())
+                result[key] = path
         if args.probe:
             names([name for name, _ in args.probe])
             result["probes"] = []
@@ -222,6 +310,11 @@ def finish(state, task, row, args):
                 result["probes"].append(dict(path=str(path), sha256=digest(read(path)), expected=expected))
     else:
         result = decode(capture(args.report, records))
+    for field in ("review_dir", "feature_run"):
+        if field in result:
+            path = absolute(result[field])
+            require(path.is_dir(), f"expected absolute directory: {path}")
+            result[field] = str(path)
     require(result["task"] == task["id"] and result["owner"] == task["owner"]
             and result["attempt"] == row["attempt"], "wrong child result")
     require(result["status"] == "completed", "pause unfinished work")
@@ -235,19 +328,51 @@ def finish(state, task, row, args):
     state["active"] = None
 
 
-def reopen(state, key, tasks):
-    require(not state["active"] and state["tasks"][key]["status"] == "done",
-            "reopen a completed assignment with no active writer")
-    affected = {key}
+def invalidate(tasks, rows, affected):
+    """Keep the original progress note for every result that needs reassessment."""
     while True:
         more = {k for k, t in tasks.items() if affected.intersection(t["requires"])} - affected
         if not more:
             break
         affected.update(more)
     for k in affected:
-        row = state["tasks"][k]
+        row = rows[k]
         if row["status"] == "done":
-            state["tasks"][k] = dict(status="pending", resume=row["resume"])
+            rows[k] = dict(status="pending", resume=row["resume"])
+
+
+def assignment_key(task):
+    """Requirements and dependency edges are sets. Keep the original plan for dispatch."""
+    return dict(task, items=set(task["items"]), requires=set(task["requires"]))
+
+
+def replan(state, tasks, args, event):
+    require(not state["active"], "stop writes and pause the active assignment before replanning")
+    require(not drift(state), "reconcile changed inputs before replanning")
+    old = state["plan"]
+    plan = decode(capture(args.plan, state["inputs"]))
+    revised = assignments(plan)
+    require(set(old["requirements"]) == set(plan["requirements"]),
+            "preserve the original requirement IDs")
+    require({j["id"]: j["check"] for j in old["joint"]} ==
+            {j["id"]: j["check"] for j in plan["joint"]},
+            "preserve independent joint checks")
+    rows = state["tasks"]
+    require(all("resume" not in rows[k] for k in tasks.keys() - revised.keys()),
+            "keep started task IDs and their progress notes")
+    reports = capture_reports(args.report, state["inputs"], Path(state["repo"]), Path(state["run"]))
+    event.update(plan=old, plan_file=state["plan_file"], tasks=rows, reports=reports)
+    updated = {k: rows.get(k, {"status": "pending"}) for k in revised}
+    invalidate(revised, updated, {k for k in revised
+                                  if k not in tasks or assignment_key(tasks[k]) != assignment_key(revised[k])})
+    state.update(plan=plan, plan_file=str(args.plan.resolve()), tasks=updated,
+                 reports=state.get("reports", []) + reports, frozen=None)
+
+
+def reopen(state, key, tasks):
+    require(not state["active"] and state["tasks"][key]["status"] == "done",
+            "reopen a completed assignment with no active writer")
+    invalidate(tasks, state["tasks"], {key})
     state["frozen"] = None
 
 
@@ -278,6 +403,8 @@ def record(state, tasks, path, *, collect=False):
         report.update(evidence=text(source["observation"]), proof=str(path.resolve()))
     else:
         report = source
+        # Only the validated observation below can bind native evidence.
+        report.pop("native", None)
     require(report["round"] == frozen["round"], "wrong final round")
     key = text(report["id"])
     require(key in frozen["required"] and key not in frozen["checks"], "unknown or already assessed ID")
@@ -333,13 +460,15 @@ def advance(state, args):
         event.update(task=key, previous=dict(row))
     if getattr(args, "reason", None) is not None:
         event["reason"] = text(args.reason)
-    if cmd in ("freeze", "reopen") and state["frozen"]:
+    if cmd in ("freeze", "reopen", "replan") and state["frozen"]:
         if state["frozen"].get("in_flight"):
             require(args.drained == state["frozen"]["round"],
                     "stop outstanding checks first and confirm with --drained ROUND")
             event["drained"] = args.drained
         event["previous_round"] = state["frozen"]
-    if cmd == "reopen":
+    if cmd == "replan":
+        replan(state, tasks, args, event)
+    elif cmd == "reopen":
         # Keep the old results of all affected descendants available for reconciliation.
         event["tasks"] = state["tasks"].copy()
         reopen(state, key, tasks)
@@ -409,6 +538,8 @@ def execute(args):
             if args.command != "pause":
                 require(not list(changed(state["inputs"])), "recover the original plan, baseline and sources")
             advance(state, args)
+            if args.command in ("replan", "complete", "finish"):
+                check_handoffs(state)
         issued = reserve(state)
         result = status(state)
         if args.command not in ("pause", "reopen"):
@@ -436,6 +567,13 @@ def parser():
         init.add_argument("--" + name, type=Path, required=True)
     init.add_argument("--source", type=Path, action="append", required=True)
     init.add_argument("--coordinator", required=True)
+    revise = commands.add_parser("replan", help="revise assignments within the original obligations")
+    revise.add_argument("--plan", type=Path, required=True)
+    revise.add_argument("--reason", required=True)
+    revise.add_argument("--drained", metavar="ROUND")
+    for command in (init, revise):
+        command.add_argument("--report", type=Path, action="append", default=[],
+                             help="pin an investigation report separately from original sources")
     commands.add_parser("status")
     commands.add_parser("inspect", help="show a compact live status")
     commands.add_parser("next", help="preview eligible work or recover the active handoff")
@@ -448,6 +586,8 @@ def parser():
     dispatch.add_argument("task")
     dispatch.add_argument("--resume", required=True)
     dispatch.add_argument("--reason")
+    for command in (start_task, dispatch):
+        command.add_argument("--files", nargs="+", help="check planned files against the original Review scope")
     pause = commands.add_parser("pause")
     pause.add_argument("task")
     pause.add_argument("--attempt", required=True)
@@ -487,7 +627,7 @@ if __name__ == "__main__":
             result = handoff(result)
             if args.command == "handoff":
                 result["action"] = "start"
-        elif args.brief or args.command in ("inspect", "finalize", "complete", "collect") or (
+        elif args.brief or args.command in ("inspect", "finalize", "complete", "collect", "replan") or (
                 args.command in ("record", "freeze") and "slots" in result["frozen"]):
             result = brief(result)
         print(json.dumps(result, ensure_ascii=False, indent=2))

@@ -25,13 +25,21 @@ class NativeReplay(fixture["FeatureCase"]):
         self.log = self.root / "replay.log"
         write(self.log, "Independent probe returned 1")
 
-    def checkpoint(self, *args):
-        return json.loads(subprocess.check_output(
-            [sys.executable, "-B", SCRIPTS / "checkpoint.py", self.parent, *args],
-            cwd=self.repo, env=self.env, timeout=15))
+    def checkpoint(self, *args, reject=False):
+        path = self.parent / "state.json"
+        before = path.read_bytes() if path.exists() else None
+        result = subprocess.run([sys.executable, "-B", SCRIPTS / "checkpoint.py", self.parent, *args],
+                                cwd=self.repo, env=self.env, capture_output=True, text=True, timeout=15)
+        if reject:
+            self.assertEqual(result.returncode, 1, result)
+            self.assertIn("Cannot advance parent", result.stderr)
+            self.assertEqual(path.read_bytes() if path.exists() else None, before)
+            return result.stderr
+        self.assertEqual(result.returncode, 0, result)
+        return json.loads(result.stdout)
 
     def parent_round(self, owner="bugfix", author="author", file="app.py", saved=True, add_file=False,
-                     reverse=False):
+                     reverse=False, suffix=""):
         plan = self.root / "plan.json"
         tasks = [dict(id="A", owner=f"{owner}:{owner}-workflow", outcome="Output 1", items=["R1"]),
                  dict(id="B", owner="investigate:investigate-tech", outcome="Trace", items=["R2"])]
@@ -49,9 +57,9 @@ class NativeReplay(fixture["FeatureCase"]):
                           authors=[author] if key == "A" else [], files=[file] if key == "A" else [],
                           status="completed", evidence="Child report")
             if saved and key == "A":
-                result["review_dir"] = str(self.d)
+                result["review_dir"] = str(self.d) + suffix
                 if owner == "feature":
-                    result["feature_run"] = str(self.run_dir)
+                    result["feature_run"] = str(self.run_dir) + suffix
             if key == "B" and add_file:
                 write(self.repo / "listing.py", "print(2)")
                 result.update(files=["listing.py"], authors=["other"])
@@ -112,6 +120,130 @@ class NativeReplay(fixture["FeatureCase"]):
         write(self.qa, "modified verification")
         self.assertEqual(self.checkpoint("inspect")["phase"], "stale")
         self.replay("--registry", self.registry, *paths, reject=True)
+
+    def test_replan_preserves_native_repair_review_through_finalization(self):
+        verdict = self.repair()
+        previous = self.parent_round()
+        plan = read(self.root / "plan.json")
+        plan["tasks"][0]["outcome"] = "Check that the command still prints 1"
+        revised = self.root / "revised.json"
+        write(revised, plan)
+        self.checkpoint("replan", "--plan", revised, "--reason", "Clarify expected CLI output")
+        task = self.checkpoint("handoff", "A", "--resume", "A.md")["assignment"]
+        self.checkpoint("complete", "A", "--attempt", task["attempt"], "--files", "app.py",
+                        "--by", "author", "--review-dir", self.d, "--evidence", "Rechecked output")
+        token = self.checkpoint("freeze", "--slots", "2")["round"]
+        self.assertNotEqual(token, previous)
+        plain = self.root / "plain.json"
+        write(plain, dict(id="A", owner=task["owner"], items=task["items"], round=token,
+                          status="passed", observation="Output 1"))
+        self.assertIn("native", self.checkpoint("collect", plain, reject=True))
+        proof = self.replay("--registry", self.registry)
+        self.assertEqual(read(proof)["native"]["receipt_hash"], verdict["receipt_hash"])
+        trace = self.root / "trace.json"
+        write(trace, dict(id="B", owner="investigate:investigate-tech", items=["R2"], round=token,
+                          status="passed", observation="Traced the command"))
+        self.checkpoint("collect", proof, trace)
+        self.assertEqual(self.checkpoint("finalize")["phase"], "evidence_complete")
+
+    def test_legacy_feature_directory_spelling_survives_refreeze(self):
+        self.start_feature()
+        self.verify_runtime()
+        self.join(self.review_app())
+        self.parent_round("feature", suffix="/")
+        self.checkpoint("collect", self.replay("--registry", self.registry))
+        # Older finish reports kept the spelling from the child, unlike native replay.
+        parent = self.parent / "state.json"
+        old = read(parent)
+        for field in ("review_dir", "feature_run"):
+            old["tasks"]["A"]["result"][field] += "/"
+        write(parent, old)
+        self.checkpoint("freeze", "--reason", "Refresh Feature evidence")
+        self.checkpoint("reopen", "A", "--reason", "Confirm previous work")
+        job = self.checkpoint("handoff", "A", "--resume", "A.md")["assignment"]
+        self.checkpoint("complete", "A", "--attempt", job["attempt"], "--files", "app.py",
+                        "--by", "author", "--review-dir", self.d, "--feature-run", self.run_dir,
+                        "--evidence", "Same assignment")
+        self.checkpoint("freeze")
+        self.checkpoint("collect", self.replay("--registry", self.registry))
+
+    def test_handoff_preflights_roots_and_allows_sealed_review_successor(self):
+        self.repair()
+        original = self.d
+        self.parent_round()
+        self.checkpoint("collect", self.replay("--registry", self.registry))
+        self.checkpoint("reopen", "A", "--reason", "Refine implementation")
+        cmd = ("handoff", "A", "--resume", "A.md", "--files", "app.py")
+        self.assertIn("settings.py outside", self.checkpoint(*cmd, "settings.py", reject=True))
+        job = self.checkpoint(*cmd)["assignment"]
+        args = ("complete", "A", "--attempt", job["attempt"], "--files", "app.py",
+                "--by", "author", "--evidence", "Rechecked", "--review-dir")
+        self.d = self.root / "unrelated"
+        self.repair()
+        self.assertIn("continuation", self.checkpoint(*args, self.d, reject=True))
+        self.d = self.root / "linked"
+        self.contract("--prior", original, "--files", "app.py")
+        self.findings()
+        self.settle("--finalize")
+        self.checkpoint(*args, self.d)
+        self.checkpoint("freeze")
+        self.checkpoint("collect", self.replay("--registry", self.registry))
+        self.checkpoint("freeze", "--reason", "Check both historical references")
+
+    def test_replay_only_binding_survives_reopen_and_accepts_a_continuation(self):
+        self.repair()
+        anchor = self.d
+        self.parent_round(saved=False)
+        self.checkpoint("collect", self.replay("--registry", self.registry, "--review-dir", anchor))
+        self.checkpoint("reopen", "A", "--reason", "Check the original output again")
+        job = self.checkpoint("handoff", "A", "--resume", "A.md")["assignment"]
+        self.checkpoint("complete", "A", "--attempt", job["attempt"], "--files", "app.py",
+                        "--by", "author", "--evidence", "Verified again")
+        token = self.checkpoint("freeze", "--slots", "2")["round"]
+        plain = self.root / "plain.json"
+        write(plain, dict(id="A", owner=job["owner"], items=job["items"], round=token,
+                          status="passed", observation="Output 1"))
+        self.assertIn("native", self.checkpoint("collect", plain, reject=True))
+        self.d = self.root / "continued"
+        self.contract("--prior", anchor, "--files", "app.py")
+        self.findings()
+        self.settle("--finalize")
+        proof = self.replay("--registry", self.registry, "--review-dir", self.d)
+        self.assertEqual(read(proof)["native"]["review_anchor"], str(anchor))
+        self.checkpoint("collect", proof)
+
+    def test_replan_keeps_started_feature_ids_and_repair_count(self):
+        plan = self.root / "plan.json"
+        a = dict(id="A", owner="bugfix:bugfix-workflow", outcome="Repair output", items=["R1"], requires=[])
+        b = dict(id="B", owner="feature:feature-workflow", outcome="List IDs", items=["R2", "R3"], requires=[])
+        assignments = dict(requirements=["R1", "R2", "R3"], tasks=[a, b], joint=[])
+        write(plan, assignments)
+        write(self.source, "R1 print 1. R2 preserve order. R3 list IDs.")
+        write(self.product, "R2 preserve order. R3 list IDs.")
+        write(self.tech, "R2, R3 list IDs in order and check the CLI.")
+        self.checkpoint("init", "--plan", plan, "--coordinator", "coordinator", "--repo", self.repo,
+                        "--baseline", self.starting, "--source", self.source)
+        job = self.checkpoint("handoff", "B", "--resume", "B.md")["assignment"]
+        self.init("--used", "1", "--max-reworks", "2")
+        self.flow("product", self.product, "--items", *job["items"])
+        self.checkpoint("pause", "B", "--attempt", job["attempt"], "--reason", "Revisit ordering")
+
+        a["items"].append("R2")
+        b["items"] = ["R3"]
+        revised = self.root / "revised.json"
+        write(revised, assignments)
+        self.checkpoint("replan", "--plan", revised, "--reason", "Transfer ordering", reject=True)
+        b["items"] = ["R2", "R3"]
+        write(revised, assignments)
+        self.checkpoint("replan", "--plan", revised, "--reason", "Share ordering")
+        self.assertEqual(self.checkpoint("next")["assignment"]["items"], ["R1", "R2"])
+        resumed = self.checkpoint("handoff", "B", "--resume", "B.md", "--reason", "Shared R2")
+        self.flow("reopen", "product", "--reason", "Revisit ordering")
+        self.assertIn("retain original IDs", self.flow("product", self.product, "--items", "R3", reject=True))
+        state = self.specifications(items=resumed["assignment"]["items"])
+        self.assertEqual(state["requirements"], ["R2", "R3"])
+        self.assertEqual((state["used"], state["max_reworks"]), (1, 2))
+        self.assertFalse(state["deferred"])
 
     def test_only_an_in_flight_check_can_create_native_proof(self):
         self.repair()

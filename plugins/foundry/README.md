@@ -2,21 +2,36 @@
 
 ## Overview
 
-Foundry turns a request with several outcomes into a plan, runs one task at a time and checks how the results work together. You can stop at the plan or resume an interrupted run. For a single fix, feature or review, use the [corresponding plugin](../../README.md#try-a-plugin) directly.
+Use **Foundry Plan** to decide what to do with the evidence you have. Use **Foundry Workflow** to investigate an open question, carry out authorized work or resume an interrupted run. If you already know you need one fix, feature or review, you can use the [corresponding plugin](../../README.md#try-a-plugin) directly.
 
 ## Requirement
 
-- **Plan only.** Describe the outcomes, constraints and any checks that span tasks. Foundry can work from your message alone.
-- **Run or resume local work.** Use Python 3.9 or later and enable the plugins needed for the work. Foundry keeps a private checkpoint outside the project. Keep its path when switching sessions.
-- **Verified delivery.** Provide the tools and independent participants needed to verify each task and the combined behavior. For the local example below, enable [Bugfix](../bugfix/README.md), [Feature](../feature/README.md), [Investigate](../investigate/README.md) for diagnosis and [Review](../review/README.md) for independent checks.
+- **Plan only.** Describe the goal, existing behavior and constraints. Include any evidence and say whether a proposed method is required. Foundry can plan from your message alone.
+- **Investigate or draft.** Enable [Investigate](../investigate/README.md) to gather missing evidence and specify the permitted sources. Enable [Issue](../issue/README.md) if you want ticket drafts.
+- **Run or resume.** Enable the owners and provide the tools and independent participants needed for verification. The two-task example below uses [Bugfix](../bugfix/README.md), [Feature](../feature/README.md), Investigate for diagnosis and [Review](../review/README.md). Use Python 3.9 or later for checkpoints and Git for repository reviews. Keep the private checkpoint path when switching sessions.
 
 ## Feature
 
 | Skill | Example request | Result |
 | --- | --- | --- |
-| [`$foundry:foundry-workflow`](skills/foundry-workflow/SKILL.md) | Plan only. Fix duplicate posts on retry and let authors recover failed drafts. Check that retrying a recovered draft creates one post. | A plan in chat with two tasks, their owners and a joint check. No tasks start and no checkpoint is created. |
+| [`$foundry:foundry-plan`](skills/foundry-plan/SKILL.md) | Our app currently needs a connection to open a conversation. Plan offline reading of saved messages. Keep sending online only. | One feature with checks for offline reading and online sending. The plan ends in chat without starting work or creating a checkpoint. |
+| [`$foundry:foundry-workflow`](skills/foundry-workflow/SKILL.md) | Use the local traces to investigate slow conversation opening. Assess whether a cache would help. Stop at the plan. | The relevant findings, evidence gaps and a recommended next step. No implementation starts. |
 
 ## Workflow
+
+### Start from a symptom
+
+```text
+$foundry:foundry-workflow Conversations open slowly. Use the traces in
+traces/ and the local code to check why. The goal is first usable content
+within 500 ms on the supplied device and fixture. Only caching changes are
+authorized. If the evidence supports that approach, implement and verify it
+locally. Otherwise report the conflict and stop before editing.
+```
+
+Foundry compares the evidence with the goal. A broken cache lookup can lead to a repair. A missing capability can lead to a feature. If layout alone already takes 600 ms, Foundry explains why the required method falls short. For a successful change, expect comparable before and after measurements and the conditions they cover.
+
+To get tickets instead, ask for a plan and drafts only. Issue uses the agreed task boundaries and leaves live tickets unchanged.
 
 ### Run several tasks
 
@@ -41,6 +56,8 @@ The test device is available again. Continue the remaining checks.
 ```
 
 Foundry checks the saved progress against the project and each task's records. The coordinator gets the current assignment, blockers and links to the original evidence. If B changed the version reviewed for A, Bugfix refreshes its evidence before combined delivery. Valid work carries forward.
+
+If new findings change the plan, give the same run path, the evidence and the decision that changed. Foundry keeps unrelated results, revisits affected tasks and checks the final version again. For example, if a repair needs further investigation, the repair owner still answers for the code already written. See [how to revise a plan](references/records.md#revise-a-plan).
 
 ### Verify the result together
 

@@ -96,7 +96,8 @@ class ReadmeConsistency(unittest.TestCase):
                     self.assertIn(skill, skills, page)
 
     def test_local_links(self):
-        for page in [*READMES, ROOT / "docs/workflow.md", ROOT / "AGENTS.md", ROOT / "SECURITY.md"]:
+        for page in [*READMES, ROOT / "docs/workflow.md", ROOT / "docs/foundry-planning.md",
+                     ROOT / "AGENTS.md", ROOT / "SECURITY.md"]:
             for label, href, dest, fragment in local_links(page):
                 with self.subTest(page=page, href=href):
                     self.assertTrue(dest.is_relative_to(ROOT) and dest.exists())

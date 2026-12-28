@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foundry Plan"
+  short_description: "Turn findings into tasks, owners and acceptance checks"
+  default_prompt: "Use $foundry:foundry-plan to assess my goal, evidence and proposed approach. Give me a plan with owners, dependencies, checks and open decisions. Stop before execution."

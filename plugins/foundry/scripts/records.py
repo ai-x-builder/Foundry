@@ -96,6 +96,12 @@ def absolute(value):
     return path.resolve(strict=True)
 
 
+def same_directory(left, right):
+    """Legacy finish records may spell the same absolute directory differently."""
+    return bool(left and right and Path(left).is_absolute() and Path(right).is_absolute()
+                and Path(left).resolve() == Path(right).resolve())
+
+
 def bind_history(path, anchor, verdict, repo, records):
     """Review verified the full history. Pin those same sealed bytes through collection."""
     expected = verdict["receipt_hash"]
@@ -120,6 +126,27 @@ def bind_history(path, anchor, verdict, repo, records):
         outside(path, repo)
         expected = previous["receipt_hash"]
     require(anchor in seen, "use the saved Review or a --prior continuation")
+
+
+def native_links(native):
+    links = {"review_dir": native.get("review_anchor", native.get("review_dir"))}
+    if "feature_run" in native:
+        links["feature_run"] = native["feature_run"]
+    return links
+
+
+def check_review_links(repo, prior, current, *, optional=False):
+    """Accept an equivalent path or a sealed continuation, never an unrelated Review."""
+    old = prior.get("review_dir")
+    new = current.get("review_dir")
+    if old and (new or not optional) and not same_directory(old, new):
+        require(new, "retain original review_dir")
+        review = absolute(new)
+        outside(review, repo)
+        bind_history(review, absolute(old), decode(read(review / "verdict.json")), repo, {})
+    if "feature_run" in prior and ("feature_run" in current or not optional):
+        require(same_directory(prior["feature_run"], current.get("feature_run")),
+                "retain original feature_run")
 
 
 def verify_review(path, anchor, data, parent, task, child, records):
@@ -153,16 +180,26 @@ def verify_review(path, anchor, data, parent, task, child, records):
     return verdict
 
 
+def review_result(state, key):
+    """Recover native bindings first supplied at replay without altering a child's result."""
+    child = state["tasks"][key]["result"]
+    for event in reversed(state["history"]):
+        check = event.get("previous_round", {}).get("checks", {}).get(key)
+        if check and check["status"] == "passed" and check.get("native"):
+            return {**native_links(check["native"]), **child}
+    return child
+
+
 def check_native(state, task, observation):
     """Check the binding again at collection, without executing anything from a report."""
-    child = state["tasks"][task["id"]]["result"]
+    child = review_result(state, task["id"])
     native = observation.get("native")
     if not native and "review_dir" not in child and "feature_run" not in child:
         return
     require(native and observation.get("artifact_hashes"), "need native evidence and artifact hashes")
     review = absolute(native["review_dir"])
     anchor = absolute(child.get("review_dir", native["review_dir"]))
-    require(native.get("review_anchor", str(review)) == str(anchor), "wrong original review")
+    require(same_directory(native.get("review_anchor", review), anchor), "wrong original review")
     outside(review, Path(state["repo"]))
     required = {}
     verdict = verify_review(review, anchor, read(review / "verdict.json"), state, task, child, required)
@@ -171,7 +208,7 @@ def check_native(state, task, observation):
             and native["review_acceptance_id"] == verdict["acceptance_id"], "wrong Review receipt")
     if task["owner"] == "feature:feature-workflow":
         path = absolute(native["feature_run"])
-        require(native["delivery_current"] is True and str(path) == child.get("feature_run", str(path)),
+        require(native["delivery_current"] is True and same_directory(path, child.get("feature_run", path)),
                 "need matching live Feature evidence")
         feature = decode(capture(path / "state.json", required))
         require(feature["phase"] == "passed" and feature["repo"] == state["repo"]
