@@ -88,6 +88,12 @@ Foundry reconciles the current evidence with the original goal. For a performanc
 
 The [PRD guide](../plugins/prd/README.md#feature) lists the available reviews. `prd:prd-reviewer` sends the same document version and scope to `prd:prd-completeness-review` and `prd:prd-clarity-review`. When a fact about prior behavior could change a finding, the reviewer can request `prd:prd-review-evidence`. Only the clarity review uses that evidence. The combined report counts each independent issue once.
 
+[`prd:prd-split`](../plugins/prd/skills/prd-split/SKILL.md) groups the original requirements by complete business capability. It keeps a single capability together. When several capabilities warrant separate PRDs, the skill proposes their boundaries in `decomposition.md` and waits for the user to confirm or revise them. It reuses confirmed boundaries while the scope stays the same.
+
+Each agreed capability gets a standalone PRD with its full flow, exceptions, exclusions and acceptance examples. [Available designs and Figma nodes](../plugins/prd/skills/prd-split/references/designs.md#match-figma-nodes) follow the features and states they illustrate across those PRDs. A requested development handoff stays inside that PRD even when implementation requires several tasks. Confirming the boundaries does not authorize implementation. Checks spanning capabilities stay with the parent.
+
+The coordinator checks coverage against the original. A split-only request ends with the drafts and this check. By default, `prd:prd-reviewer` reviews each draft against the same source version. The [overall review](../plugins/prd/README.md#split-and-review-a-complex-prd) checks the combined flows and reconciles findings across drafts.
+
 A standalone clarity review can use supplied evidence without starting an investigation. `prd:prd-ceo-review` separately assesses whether to invest and how much to commit. Its recommendation stays outside the combined issue count and leaves approval with the decision-maker.
 
 ## How Review works today

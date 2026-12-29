@@ -1,0 +1,4 @@
+interface:
+  display_name: "PRD Split"
+  short_description: "Split PRDs by capability and match designs to features"
+  default_prompt: "Use $prd:prd-split to propose complete business capabilities. Wait for my confirmation, then write the PRDs, match available designs and Figma nodes to each feature and state, review each PRD and review the whole."

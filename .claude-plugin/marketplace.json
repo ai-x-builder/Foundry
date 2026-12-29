@@ -15,7 +15,7 @@
     {
       "name": "prd",
       "source": "./plugins/prd",
-      "description": "Review PRDs for completeness and clarity, verify existing behavior, or assess whether a proposal merits investment from a business leader's perspective."
+      "description": "Group requirements by complete business capability. Confirm the scope, draft standalone PRDs and review each part and the whole. Verify existing behavior or assess investment."
     },
     {
       "name": "review",

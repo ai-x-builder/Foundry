@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "plugins/prd/skills"
 DISPLAY_NAMES = {
     "prd-reviewer": "PRD Reviewer",
+    "prd-split": "PRD Split",
     "prd-clarity-review": "PRD Clarity Review",
     "prd-completeness-review": "PRD Completeness Review",
     "prd-review-evidence": "PRD: Review Evidence",
@@ -33,14 +34,20 @@ class PrdPackage(unittest.TestCase):
                 self.assertRegex(ui, rf"(?m)^  default_prompt: .*\$prd:{name}(?![\w-])")
 
     def test_local_links(self):
-        # Investment review is independent of the combined review workflow.
         investment = set((SKILLS / "prd-ceo-review").rglob("*.md"))
+        split = set((SKILLS / "prd-split").rglob("*.md"))
+        reviews = set(SKILLS.rglob("*.md")) - investment
         self.assertEqual(self.reachable_from("prd-ceo-review"), investment)
-        self.assertEqual(self.reachable_from("prd-reviewer"), set(SKILLS.rglob("*.md")) - investment)
-        reviewer = (SKILLS / "prd-reviewer/SKILL.md").read_text(encoding="utf-8")
-        routes = re.findall(r"\[`prd:([\w-]+)`\]\(([^)]+)\)", reviewer)
+        self.assertEqual(self.reachable_from("prd-reviewer"), reviews - split)
+        self.assertEqual(self.reachable_from("prd-split"), reviews)
+
+    def test_review_stages(self):
         stages = {"prd-completeness-review", "prd-clarity-review", "prd-review-evidence"}
-        self.assertEqual(set(routes), {(name, f"../{name}/SKILL.md") for name in stages})
+        for skill, targets in (("prd-reviewer", stages), ("prd-split", {"prd-reviewer"})):
+            with self.subTest(skill=skill):
+                source = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8")
+                routes = re.findall(r"\[`prd:([\w-]+)`\]\(([^)]+)\)", source)
+                self.assertEqual(set(routes), {(name, f"../{name}/SKILL.md") for name in targets})
 
     def reachable_from(self, skill):
         pending = [SKILLS / skill / "SKILL.md"]

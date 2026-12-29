@@ -1,7 +1,7 @@
 {
   "name": "prd",
-  "version": "0.3.1",
-  "description": "Review PRDs for completeness and clarity, verify existing behavior, or assess whether a proposal merits investment from a business leader's perspective.",
+  "version": "0.3.2",
+  "description": "Group requirements by complete business capability. Confirm the scope, draft standalone PRDs and review each part and the whole. Verify existing behavior or assess investment.",
   "author": {
     "name": "ai.x.builder"
   },
