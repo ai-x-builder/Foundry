@@ -1,6 +1,6 @@
 ---
 name: review-code
-description: "Review code or a proposed fix for reachable regressions, incorrect state transitions or return values, stale comments, violations of project rules and avoidable complexity. Use alone or for the code assignment in a broader review."
+description: "Review code or a proposed fix for reachable regressions, main-thread blocking and other responsiveness risks, incorrect state transitions or return values, stale comments, violations of project rules and avoidable complexity. Use alone or for the code assignment in a broader review."
 ---
 
 # Code review
@@ -14,6 +14,8 @@ Before inspecting content, read [scope](../../references/scope.md), [specialist 
 Use lens `code`. For a standalone review use the specialist procedure for this lens alone. For an assignment, preserve the supplied directory, frozen changeset, versions, original requirements, exclusions, risks and criteria. Match the full `candidate` and `acceptance_id` to the inputs at both ends of the review. Return conflicts, drift or missed assignments to the coordinator. Keep your assessment independent.
 
 ## Explain one call at a time
+
+Check [responsiveness](references/investigation.md#trace-latency-sensitive-calls) even when the request names no performance concern. Before freezing a standalone review, screen new waits, changed arguments and new callers of existing helpers. Use `--risk responsiveness code` for exposed or unresolved paths. On assignment trace the actual waits independently and report any routing gap.
 
 Start with a real caller and a reason to expect a particular outcome. Read the complete affected implementation, including deletions, and relevant tests. Follow the value through validation, dispatch, effects and return to the caller's next action. For a protocol, check what the other side actually accepts or verifies. Challenge each failure with upstream rejection, normalization, fallback and authorized exceptions. Apply the investigation guide's search limits and UI checks. For each applicable risk record its ID, invariant, attempted disproof and located result. Separate static traces from observed executions.
 

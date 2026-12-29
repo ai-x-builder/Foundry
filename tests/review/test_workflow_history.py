@@ -23,6 +23,20 @@ class WorkflowHistory(ReviewCase):
         self.assertEqual(self.settle("--verify"), archived)
         return self.next_dir()
 
+    def test_add_responsiveness_on_followup_without_rewriting_the_legacy_risk(self):
+        self.old_assignment(risks={"integration": "code"})
+        row = {"status": "checked", "invariant": "Adapter returns a value",
+               "probe": "Read saved output", "evidence": "Output restored"}
+        self.findings(risk_coverage={"integration": row})
+        archived = self.settle("--finalize")
+        self.assertEqual(archived["risk_coverage"], {"integration": dict(row, lens="code")})
+        prior = self.replay(archived)
+        current = self.contract("--files", "app.py", "--prior", prior, "--risk", "responsiveness", "code")
+        self.assertEqual(current["risks"], {"responsiveness": "code"})
+        self.findings()
+        self.assertEqual(self.settle("--preview")["verdict"], "needs_evidence")
+        self.assertEqual(read(prior / "verdict.json"), archived)
+
     def test_protected_finding_survives_replay_without_protecting_new_claims(self):
         self.old_assignment()
         protected = dict(self.issue(), sources=["code", "contract"])

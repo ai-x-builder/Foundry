@@ -1,5 +1,5 @@
 """Run the review workflow against small, isolated file selections."""
-from cases import ReviewCase, write
+from cases import ReviewCase, read, write
 
 
 class ReviewPolicy(ReviewCase):
@@ -71,10 +71,81 @@ class ReviewPolicy(ReviewCase):
 
     def test_risk_routes_need_one_known_owner_each(self):
         for args in (("unknown", "code"), ("schema", "unknown"),
+                     ("responsiveness", "ux"),
                      ("schema", "code", "--risk", "schema", "seams")):
             with self.subTest(route=args):
                 self.scope("--files", "app.py", "--risk", *args, reject=True)
                 self.assertFalse(self.d.exists())
+
+    def test_responsiveness_keeps_missing_execution_context_open_until_rechecked(self):
+        write(self.repo / "app.py", "def refresh(path):\n    return path.read_bytes()")
+        scope = self.scope("--files", "app.py", "--risk", "responsiveness", "code", lenses=("ux",))
+        self.assertEqual(scope["risks"], {"responsiveness": "code"})
+        self.assertCountEqual(scope["lenses"], ["ux", "code"])
+        self.findings()
+        self.assertEqual(self.settle("--preview")["verdict"], "needs_evidence")
+        gap = {"status": "unverified", "evidence": "Missing executor for the refresh callback"}
+        self.findings(risk_coverage={"responsiveness": gap})
+        first = self.settle("--finalize")
+        self.assertEqual(first["risk_coverage"]["responsiveness"], dict(gap, lens="code"))
+        self.assertEqual(first["verdict"], "needs_evidence")
+        self.assertFalse(first["open"])
+        self.assertIn(gap["evidence"], (self.d / "review.md").read_text())
+        write(self.repo / "app.py", "def refresh(pool, path):\n    pool.submit(path.read_bytes)")
+        again = self.scope("--files", "app.py", "--prior", self.next_dir())
+        self.assertEqual(again["risks"], scope["risks"])
+        self.findings()
+        self.assertEqual(self.settle("--preview")["verdict"], "needs_evidence")
+        trace = {"call_chain": "refresh -> submit at app.py:2", "executor": "Worker reads, caller returns",
+                 "parameters": "Pass read_bytes as a callable", "slow_path": "Cold disk read on worker",
+                 "frequency": "Each refresh", "fallback": "No inline retry",
+                 "counterexample": "No result() call or join after submit"}
+        proof = {"status": "checked", "invariant": "Refresh returns without waiting for disk",
+                 "probe": "Check for a join", "evidence": "Static trace excludes a disk wait", "traces": [trace]}
+        self.findings(risk_coverage={"responsiveness": proof})
+        self.assertEqual(self.settle("--finalize")["verdict"], "passed")
+
+    def test_responsiveness_checks_every_trace_and_needs_a_completed_code_review(self):
+        write(self.repo / "app.py", "def refresh(pool, path):\n    return pool.submit(path.read_bytes).result()\n\n"
+                                   "def preview(pool, path):\n    pool.submit(path.read_bytes)")
+        self.scope("--files", "app.py", "--risk", "responsiveness", "code")
+        check = {"status": "checked", "invariant": "UI callbacks return without waiting for disk",
+                 "probe": "Compare the two worker handoffs",
+                 "evidence": "Only refresh waits for the disk read at app.py:2"}
+        trace = {"call_chain": "refresh -> submit -> result at app.py:2",
+                 "executor": "UI thread waits for worker", "parameters": "No timeout",
+                 "slow_path": "Cold disk read", "frequency": "Every refresh",
+                 "fallback": "No placeholder", "counterexample": "Worker dispatch still joins before return"}
+        control = {"call_chain": "preview -> submit at app.py:5",
+                   "executor": "UI thread returns while worker reads", "parameters": "Pass read_bytes as a callable",
+                   "slow_path": "Worker reads an uncached file", "frequency": "Every preview",
+                   "fallback": "No inline retry", "counterexample": "No join after submission"}
+        incomplete = [[trace, {**control, key: " "}] for key in control]
+        for invalid in (None, [], trace, [None], *incomplete):
+            with self.subTest(traces=invalid):
+                self.findings(risk_coverage={"responsiveness": dict(check, traces=invalid)})
+                self.assertIn("responsiveness.traces", self.settle("--ballot", reject=True))
+        check["traces"] = [trace, control]
+        self.findings(risk_coverage={"responsiveness": dict(check, lens="ux")})
+        self.assertIn("wrong risk owner", self.settle("--preview", reject=True))
+        self.findings(risk_coverage={"responsiveness": check}, missing=["code"])
+        partial = self.settle("--preview")
+        self.assertEqual(partial["risk_coverage"]["responsiveness"]["status"], "unverified")
+        self.assertEqual(partial["verdict"], "needs_evidence")
+
+        issue = dict(self.issue(), claim="Refresh waits for disk", locations=["app.py:2"],
+                     impact="Delayed input handling", evidence=check["evidence"])
+        self.findings(risk_coverage={"responsiveness": check}, blockers=[issue])
+        self.assertEqual(self.settle("--ballot")["eligible"], ["F1"])
+        sealed = self.settle("--finalize")
+        self.assertEqual(sealed["verdict"], "needs_fix")
+        self.assertEqual(sealed["risk_coverage"]["responsiveness"], dict(check, lens="code"))
+        self.assertEqual(sealed, read(self.d / "verdict.json"))
+        self.assertEqual(sealed, self.settle("--verify"))
+        report = (self.d / "review.md").read_text()
+        for path in check["traces"]:
+            for value in path.values():
+                self.assertIn(value, report)
 
     def test_an_omitted_risk_assessment_is_not_an_explicit_empty_assessment(self):
         self.scope("--files", "app.py")

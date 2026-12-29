@@ -54,6 +54,32 @@ Read `scope.json`. The following example assumes the selected lenses are code, s
 - `lens_outcomes` records the [observed status](../../../references/specialist.md) of every selected lens. Use `{"status":"completed"}` only for completed work. For `failed`, `not_run` or `insufficient_evidence`, add a concrete `reason`. A missing status, report or valid receipt leaves the lens incomplete. A report cannot override a failed outcome. The script checks the recorded handoff. It has no access to independent runtime telemetry.
 - `risk_coverage` covers every risk in the frozen `risks` map. For `checked`, record the invariant, actual probe and evidence, including any failure. If blocked, use `{"status":"unverified","evidence":"Legacy reader unavailable"}`. Missing rows and incomplete owners leave a gap. Use `{}` when no listed risk applies. If a risk was overlooked, record the omission in `gaps` and correct the next scope.
 
+### Responsiveness evidence
+
+For an assigned `responsiveness` risk, the owner is `code`. A checked row also needs a nonempty `traces` array. Give all seven fields as concrete text for each distinct path, including paths cleared by a control. Cite the inspected version and locations. This example shows a static [PhotoKit trace](../../../references/responsiveness.md#photokit-example) in `risk_coverage`.
+
+```json
+{
+  "responsiveness": {
+    "status": "checked",
+    "invariant": "Cell configuration returns without waiting for image delivery.",
+    "probe": "Compare the final options with the asynchronous baseline on a cache miss.",
+    "evidence": "Static trace on the candidate confirms a new main-thread wait. See F1.",
+    "traces": [{
+      "call_chain": "Grid.m:14-18 cellForItemAtIndexPath -> preparePreviewForAsset at Grid.m:22-23 -> cachePreviewForAsset at Grid.m:26 -> PHImageManager at Grid.m:30-33",
+      "executor": "UIKit data source runs on main. Both calls are inline and the request blocks until delivery or error.",
+      "parameters": "Grid.m:28-29 sets synchronous and networkAccessAllowed to YES on the options passed at Grid.m:33.",
+      "slow_path": "Cold local image preparation or download of an uncached cloud asset",
+      "frequency": "Once per configured cell during scrolling",
+      "fallback": "The error callback runs after the wait. No earlier return.",
+      "counterexample": "Turning off networking removes the download branch but still permits a synchronous local wait."
+    }]
+  }
+}
+```
+
+If a necessary trace lacks evidence, use `unverified` with the unresolved location, missing fact and next check in `evidence`. Keep partial traces in the specialist report. Record a substantiated defect separately under the usual finding or requirement rules. Coverage alone never creates a blocker.
+
 ### Workflow acceptance
 
 In schema 3 with requirements, apply the [acceptance guide](contract.md). Give `acceptance_outcome` the execution status of your own check. Use the same four statuses and reason rules as for domain reviewers. A completed check can prove a violation or establish that a supplied evidence package is inconclusive. Being unable to run a required check leaves the assessment incomplete. Missing execution evidence or a known implementer certifying their own work prevents acceptance. Omit this field in quality-only reviews and use empty `coverage`.

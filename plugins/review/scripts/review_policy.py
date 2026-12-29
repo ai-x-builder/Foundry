@@ -5,7 +5,8 @@ REVIEW_SCHEMA = 3
 BALLOT_VERSION = 4
 LENSES = ("code", "seams", "tests", "errors", "docs", "ux")
 RECEIPT_ROLES = (*LENSES, "contract")
-RISKS = ("schema", "concurrency", "isolation", "data_loss", "integration", "lifecycle", "parsing")
+RISKS = ("schema", "concurrency", "isolation", "data_loss", "integration", "lifecycle", "parsing",
+         "responsiveness")
 INCOMPLETE = ("failed", "not_run", "insufficient_evidence")
 
 
@@ -86,6 +87,8 @@ def risk_assignments(pairs, lenses):
     for risk, lens in pairs:
         if risk not in RISKS or lens not in lenses:
             raise ValueError(f"invalid risk assignment: {risk} -> {lens}")
+        if risk == "responsiveness" and lens != "code":
+            raise ValueError("assign responsiveness to code")
         if risk in assignments:
             raise ValueError(f"duplicate risk: {risk}")
         assignments[risk] = lens
@@ -129,6 +132,20 @@ def acceptance_outcome(report, coders):
     return execution_outcome(report["acceptance_outcome"], "acceptance_outcome", error)
 
 
+def _responsiveness_traces(traces):
+    """Require a reviewer's account of each path without inferring defects from syntax."""
+    field = "risk_coverage.responsiveness.traces"
+    if not isinstance(traces, list) or not traces:
+        raise ValueError(f"{field} must be a nonempty array")
+    fields = ("call_chain", "executor", "parameters", "slow_path", "frequency", "fallback", "counterexample")
+    result = []
+    for index, trace in enumerate(traces):
+        if not isinstance(trace, dict):
+            raise TypeError(f"{field}[{index}] must be an object")
+        result.append({key: text(trace.get(key), f"{field}[{index}].{key}") for key in fields})
+    return result
+
+
 def assess_risks(scope, report, missing, gaps):
     risks = scope["risks"]
     if not isinstance(risks, dict):
@@ -149,6 +166,8 @@ def assess_risks(scope, report, missing, gaps):
         if entry["status"] == "checked":
             for field in ("invariant", "probe"):
                 entry[field] = text(row.get(field), f"risk_coverage.{risk}.{field}")
+            if risk == "responsiveness":
+                entry["traces"] = _responsiveness_traces(row.get("traces"))
             if lens in missing:
                 entry.update(status="unverified", evidence=f"Incomplete {lens} review")
         if entry["status"] == "unverified":

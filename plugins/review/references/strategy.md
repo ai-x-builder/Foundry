@@ -8,6 +8,7 @@ Read the changed paths, their callers and the relevant project rules. Use the ta
 |---|---|
 | `schema` | Read an old record with the new reader. Check omitted fields, defaults and any supported rollback. |
 | `concurrency` | Interleave two updates to one resource. Let an older callback arrive last and check the final state. |
+| `responsiveness` | [Trace waits](responsiveness.md) when a change adds synchronous work, changes its effective inputs or exposes an existing helper to a new caller on a latency-sensitive path. Can the UI, main queue or event loop keep serving work on a cache miss? |
 | `isolation` | With synthetic identities, check that access and output stay within the intended account, resource and permission boundaries. |
 | `data_loss` | Interrupt a replacement before and after the durable write. Check what survives recovery and a retry. |
 | `integration` | Trace a value through the real adapter and its consumer. Compare success with an unsupported value or a dependency failure. |

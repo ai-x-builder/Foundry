@@ -16,6 +16,12 @@ Use equivalent starting conditions on both versions when available. Decide separ
 
 Compare new instances with their peers. For example, identify every registered exporter that uses the faulty path check. Give a reproducible way to find the set, state the rule they share and explain how it fails. Run the case against each member, including those that handle it correctly. Keep unexamined members visible as gaps. Combine sites only where the cause and remedy coincide.
 
+## Trace latency-sensitive calls
+
+Apply the [responsiveness checks](../../../references/responsiveness.md) even when the edit contains no wait primitive. Start from the changed caller as well as the operation. Follow dispatch, forwarding methods and the final argument object until you can establish who waits for what, even beyond two hops. Compare the same entry and slow input on the baseline and candidate. An unchanged blocking helper can become a regression at a new call site.
+
+For each path in `code.md`, cite the entry, forwarding sites and final call. Give the executor and wait relationship, effective parameters, slow branch, repetition, fallback and attempted disproof. State whether you confirmed or ruled out the wait, or which evidence is missing. If a required trace stops at an unknown caller, implementation, executor or contract, use `insufficient_evidence` and identify the smallest check to finish it.
+
 ## Check a proposed simplification
 
 Identify which requirement the extra path or state serves and the cost it imposes. Look for a facility the project already provides. Walk the alternative through interruption, retries and cleanup as well as normal completion. An export helper that writes directly to the destination may leave a truncated file on cancellation where the current design stages a replacement. Verify all promised effects before recommending removal.

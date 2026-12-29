@@ -31,7 +31,7 @@ For domain reviews, inspect the actual range and changed hunks before routing. K
 
 | Protocol ID | Specialist | Inspect when |
 |---|---|---|
-| `code` | [`review:review-code`](../review-code/SKILL.md) | Logic, control flow, defaults or observable behavior change. Required on domain continuations. |
+| `code` | [`review:review-code`](../review-code/SKILL.md) | Logic, control flow, defaults or observable behavior change. [Screen for waits](../../references/responsiveness.md) including changed options and new UI callers of old helpers. Assign `--risk responsiveness code` for exposed paths. Required on domain continuations. |
 | `seams` | [`review:review-seams`](../review-seams/SKILL.md) | Interfaces, persistence, configuration, versioning, concurrency or state ownership cross a boundary. |
 | `tests` | [`review:review-tests`](../review-tests/SKILL.md) | Behavior needs protection, tests change, or regression coverage was requested. |
 | `errors` | [`review:review-errors`](../review-errors/SKILL.md) | Failures, retries, cancellation, fallback, cleanup or recovery matter. |

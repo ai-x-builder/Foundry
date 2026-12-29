@@ -21,7 +21,7 @@ In Codex, use `@Review` or choose a skill directly. Each specialist reports only
 | Skill | Example request | Result |
 | --- | --- | --- |
 | [`$review:review-workflow`](skills/review-workflow/SKILL.md) | Review this branch against main and prioritize the fixes. | A decision, evidence and open issues in `review.md` and `verdict.json`. |
-| [`$review:review-code`](skills/review-code/SKILL.md) | Does a retry preserve the progress shown to the user? | Control flow and behavior in `code.md`. |
+| [`$review:review-code`](skills/review-code/SKILL.md) | Can the new thumbnail call block scrolling in these uncommitted changes? | The call chain, effective options and evidence for or against a wait in `code.md`. |
 | [`$review:review-seams`](skills/review-seams/SKILL.md) | Do new and resumed uploads validate the same fields? | Interface and compatibility findings in `seams.md`. |
 | [`$review:review-tests`](skills/review-tests/SKILL.md) | Which assertions catch duplicate writes after a retry? | Regression coverage and gaps in `tests.md`. |
 | [`$review:review-errors`](skills/review-errors/SKILL.md) | Can one failed upload interrupt unrelated uploads? | Failure and recovery paths in `errors.md`. |
@@ -47,6 +47,10 @@ For pasted excerpts, chat-only requests or unavailable scripts, Review reports f
 - **Acceptance only.** Ask for this mode to check the promised outcomes and constraints without specialist reviews.
 
 The acceptance reviewer must be independent of implementation. You can ask for a second independent assessment. Missing criteria or an incomplete assigned assessment prevent acceptance.
+
+### Check responsiveness
+
+The workflow and standalone code review [screen for waits](references/responsiveness.md) even when the request doesn't mention performance. A one-line change can move an old synchronous helper onto the main thread. The code reviewer checks who waits, how often and what happens on the slow path. The workflow records [confirmed and ruled-out paths](skills/review-workflow/references/verdict.md#responsiveness-evidence) and flags missing evidence. Static analysis alone cannot establish an observed freeze or crash.
 
 ### Read the results
 

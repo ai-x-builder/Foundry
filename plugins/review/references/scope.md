@@ -46,6 +46,8 @@ python3 -B "$R/scripts/scope_options.py" --repo "$REPO"
 | One commit | `--commit SHA` | Compare its first parent, or the empty tree for a root commit. |
 | Specific files, directories or a non-Git project | `--files src/module.py tests` | Use current files under the given relative paths. Directory selection covers members and ignores Git metadata. Review links as links. Name real targets separately. No history, ownership, index or deletion inference. |
 
+For a working-tree comparison, a deletion stays in the review even if a local file takes its place. For example, after `git rm --cached Generated.swift`, the local copy contributes a working version only if Git lists it among non-ignored untracked files. An ignored replacement is recorded as `absent` for that comparison. Use `--files Generated.swift` only when the user selects the local copy.
+
 The noninteractive `scope.py` CLI still uses uncommitted changes when target arguments are omitted. Use that form only for a selected working-tree review. Use full refs or full commit IDs for ambiguous names. Do not invent a branch, a remote PR, a substitute for missing objects or a different review when a selection fails. With only pasted material, identify the visible versions and limitations explicitly.
 
 ## Create the snapshot
@@ -62,7 +64,7 @@ print(snapshot(Path(sys.argv[2]).resolve(), {"mode": "working", "base_ref": None
 SURVEY
 ```
 
-Screen the target against the [seven risks](strategy.md). Repeat `--risk RISK LENS` once for each engaged risk. This adds its responsible lens to the selection. Give a standalone specialist only its own assignments. When no listed risk applies, omit the flag and briefly explain why in `--reason`. A frozen round cannot acquire a new assignment. Report overlooked risks to the owner as gaps and obtain a fresh scope to check them.
+Screen the target against the [risk table](strategy.md). For a domain workflow or standalone code review, [check for waits](responsiveness.md#screen-the-selected-change) before freezing. Repeat `--risk RISK LENS` once for each engaged risk. This adds its responsible lens to the selection. Give a standalone specialist only its own assignments. When no listed risk applies, omit the flag and briefly explain why in `--reason`. A frozen round cannot acquire a new assignment. Report overlooked risks to the owner as gaps and obtain a fresh scope to check them.
 
 For example, a coordinated review of a reader with two known authors can cover compatibility and parsing. Set `ORDER` to the authorized brief, or a private, redacted extract outside the round preserving the source, exact requirements and approvals.
 
@@ -88,7 +90,7 @@ For change quality alone omit both source and item options. Use the recorded fil
 
 Use the packaged `scope.git` helper for Git reads. It isolates inherited repository and index locations, disables optional writes, tracing, file monitoring and remote object retrieval, and stops working-tree comparisons that need external clean or process filters. Keep external diff drivers and text conversion off. Never retry with an unguarded command in the original checkout. For conversions use an authorized isolated copy. Explicit raw files have narrower coverage than a working-tree snapshot.
 
-The scan checks `assume-unchanged`, `skip-worktree` and checked-out submodules. It checks absent sparse paths against `git sparse-checkout check-rules -z`. If the rules or required Git support are unavailable, record the gap and use an isolated environment that can check them. Leave the original index untouched.
+The scan checks `assume-unchanged`, `skip-worktree` and checked-out submodules. It checks absent sparse paths against `git sparse-checkout check-rules -z`. If the rules or required Git support are unavailable, record the gap and use an isolated environment that can check them. If Git changes the index during selection, wait for the update to finish and repeat the comparison. Leave the original index untouched.
 
 For standalone rounds with two commits, the following runs `git diff --no-ext-diff --no-textconv --ignore-submodules=none <base-sha> <head-sha> --` in the isolated Git environment. A default diff can suppress changes and write a conversion cache. This command covers the committed part only.
 

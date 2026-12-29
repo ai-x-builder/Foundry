@@ -115,6 +115,13 @@ def render(scope, changes, report, result):
             lines.append(f"- {risk} · {check['lens']} · {check['status']}")
             if check["status"] == "checked":
                 lines.append(f"  - 约束 · {check['invariant']} · 验证方法 · {check['probe']}")
+                for trace in check.get("traces", []):
+                    lines.extend([
+                        f"  - 调用链 · {trace['call_chain']}",
+                        f"    - 执行与等待 · {trace['executor']} · 最终参数 · {trace['parameters']}",
+                        f"    - 慢路径 · {trace['slow_path']} · 频率 · {trace['frequency']}",
+                        f"    - 回退 · {trace['fallback']} · 反例 · {trace['counterexample']}",
+                    ])
             lines.append(f"  - 证据 · {check['evidence']}")
     lines += ["", "## 原始要求", ""]
     if not scope["requirements"]:

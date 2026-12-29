@@ -62,8 +62,8 @@ def options(repo):
         return result
     result["head"] = head
     try:
-        names, _ = working_paths(repo, head)
-        result["working_files"] = len(names)
+        staged, working = working_paths(repo, head)
+        result["working_files"] = len(staged.keys() | working.keys())
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         # Hidden edits or a required conversion filter need not block a committed range.
         result["working_error"] = str(error)

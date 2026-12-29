@@ -102,6 +102,8 @@ The workflow or a standalone specialist uses the requested target. When a new ta
 
 [`review:review-workflow`](../plugins/review/skills/review-workflow/SKILL.md) supports quality, acceptance or both. Quality checks [select specialists by risk](../plugins/review/skills/review-workflow/references/routing.md). Acceptance traces each obligation to its original source, approved amendments and evidence. Acceptance-only requests skip domain routing. A quality-only result leaves requirements acceptance unassessed.
 
+For [responsiveness](../plugins/review/README.md#check-responsiveness), the code reviewer traces whether a latency-sensitive caller waits. The lead checks the evidence for each path and keeps unresolved execution context visible as a gap.
+
 The lead consolidates findings by cause. Three independent reviewers challenge eligible blockers. The [verdict](../plugins/review/README.md#read-the-results) separates findings from outstanding requirements. An approved deferral can remain in `contract_left` on a pass. Follow-ups validate the prior record, revisit the original obligations and check the corrections.
 
 ### Review ownership

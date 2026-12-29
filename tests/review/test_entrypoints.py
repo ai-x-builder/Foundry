@@ -11,6 +11,7 @@ from pathlib import Path
 from string import Template
 
 from cases import ROOT, ReviewCase, read, write
+from photo_fixture import pair
 
 
 class ReviewEntrypoints(ReviewCase):
@@ -91,6 +92,38 @@ class ReviewEntrypoints(ReviewCase):
                 self.submit(lens, scope)
                 self.assertCountEqual([p.name for p in self.d.iterdir()],
                                       ["scope.json", "changeset.json", f"{lens}.md", f"{lens}.json"])
+
+    def test_responsiveness_screen_and_documented_trace_through_settlement(self):
+        before, after = pair("online")
+        grid = self.repo / "Grid.m"
+        grid.write_text(before, encoding="utf-8")
+        self.git("add", "Grid.m")
+        self.git("commit", "-qm", "grid")
+        grid.write_text(after, encoding="utf-8")
+        guide = (self.package / "references/responsiveness.md").read_text(encoding="utf-8")
+        command = guide.split("```sh\n", 1)[1].split("\n```", 1)[0]
+        argv = shlex.split(Template(command).substitute(R=self.package, REPO=self.repo))
+        self.assertEqual(argv[:3], ["python3", "-B", str(self.scripts / "responsiveness.py")])
+        survey = json.loads(subprocess.check_output([sys.executable, *argv[1:]], cwd=self.root, env=self.env))
+        self.assertEqual(survey["candidates"], [
+            {"file": "Grid.m", "line": 28, "version": "working", "check": "sync-option"}])
+        self.assertFalse(self.d.exists())
+        scope = self.scope("--risk", "responsiveness", "code")
+        self.assertEqual(scope["candidate"], survey["candidate"])
+        guide = (self.skills / "review-workflow/references/verdict.md").read_text(encoding="utf-8")
+        example = guide.split("### Responsiveness evidence", 1)[1].split("```json\n", 1)[1]
+        coverage = json.loads(example.split("\n```", 1)[0])
+        finding = dict(self.issue(), claim="Cell configuration waits for the image",
+                       locations=["Grid.m:18", "Grid.m:28-33"], impact="Scrolling can stall on a cold request",
+                       evidence="Grid.m:28 enables synchronous delivery. Restore NO and test a delayed response.")
+        self.findings(risk_coverage=coverage, blockers=[finding])
+        ballot = self.settle("--ballot")
+        for slot in (1, 2, 3):
+            self.vote(slot, ballot["ballot"], f"challenger-{slot}", real=True, belongs=True)
+        result = self.settle("--finalize")
+        self.assertEqual(result["verdict"], "needs_fix")
+        self.assertEqual(result["risk_coverage"]["responsiveness"], dict(coverage["responsiveness"], lens="code"))
+        self.assertEqual(self.settle("--verify"), result)
 
     def test_scope_menu_to_committed_or_combined_review(self):
         self.git("commit", "-qam", "patch")

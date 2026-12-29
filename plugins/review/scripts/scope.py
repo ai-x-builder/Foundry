@@ -41,7 +41,11 @@ def git(repo, *args, stdin=None):
                GIT_TRACE2="0", GIT_TRACE2_EVENT="0", GIT_TRACE2_PERF="0")
     cmd = ["git", "--no-optional-locks", "--no-replace-objects", "-C", str(repo),
            "-c", "core.fsmonitor=false", "-c", "core.warnAmbiguousRefs=true"]
-    if args[0] in ("status", "diff") and "--cached" not in args:
+    if args[:2] == ("diff", "--no-index"):
+        # A comparison of two temporary files has no worktree or index.
+        # GIT_DIFF_OPTS can override even an explicit --unified=0.
+        env.pop("GIT_DIFF_OPTS", None)
+    elif args[0] in ("status", "diff") and "--cached" not in args:
         # A worktree comparison may run a clean/process driver even with --no-ext-diff.
         # Disable those programs and require the conversion, so Git stops instead
         # of silently comparing unconverted content. This also applies in submodules.
@@ -251,25 +255,54 @@ def check_checkout_root(repo):
         raise ValueError(f"select the Git checkout root: {top}")
 
 
+def index_stamp(path):
+    # Git replaces the index on update. Restoring the same entries can still
+    # leave two consecutive Git reads describing different versions.
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
 def working_paths(repo, head):
-    """Count or snapshot the same paths even when a working edit cancels a staged edit."""
+    """Keep index-to-worktree headers and mark untracked additions with None."""
+    index = repo / os.fsdecode(git(repo, "rev-parse", "--git-path", "index").removesuffix(b"\n"))
+    initial = index_stamp(index)
     check_worktree_index(repo)
     staged = raw_paths(repo, "diff", "--cached", head)
-    names = set(raw_paths(repo, "diff")) | set(staged)
-    names.update(os.fsdecode(x) for x in git(
-        repo, "ls-files", "-z", "--others", "--exclude-standard").split(b"\0") if x)
-    return names, staged
+    working = raw_paths(repo, "diff")
+    for name in git(repo, "ls-files", "-z", "--others", "--exclude-standard").split(b"\0"):
+        if name:
+            working[os.fsdecode(name)] = None
+    if index_stamp(index) != initial:
+        raise ValueError("Git index changed during selection; retry with a stable index")
+    return staged, working
 
 
 def snapshot(repo, selector):
+    """Return the serializable changeset used for candidate fingerprints."""
+    changes, _ = capture(repo, selector)
+    return changes
+
+
+def capture(repo, selector, prior_target=None):
+    """Keep the working comparisons for screening without changing the saved format."""
     mode = selector["mode"]
     if mode == "files":
-        return {"target": selector, "files": selected_files(repo, selector["roots"])}
+        return {"target": selector, "files": selected_files(repo, selector["roots"])}, {}
     check_checkout_root(repo)
     references = selector.get("references", {})
     head = commit(repo, selector.get("ref", "HEAD"), references.get("ref"))
     target = dict(selector, head=head)
     target.pop("anchor", None)
+    if mode == "working":
+        target["branch"] = git(repo, "branch", "--show-current").decode().rstrip("\n")
+    if prior_target is not None:
+        if prior_target.get("branch") != target.get("branch"):
+            raise ValueError("working branch changed; start a full review")
+        git(repo, "merge-base", "--is-ancestor", prior_target["head"], head)
+    working = {}
     if mode == "commit":
         base = selector["anchor"] if "anchor" in selector else first_parent(repo, head)
         target["base"] = base
@@ -292,14 +325,17 @@ def snapshot(repo, selector):
                     raise ValueError("HEAD switched branches; start a full review")
             files = raw_paths(repo, "diff", base, head)
         else:
-            target["branch"] = git(repo, "branch", "--show-current").decode().rstrip("\n")
-            names, staged = working_paths(repo, head)
+            staged, working = working_paths(repo, head)
             committed = raw_paths(repo, "diff", base, head) if base != head else {}
-            names.update(committed)
-            files = {name: [identity(repo, name), staged.get(name)] for name in sorted(names)}
-            for name, change in committed.items():
-                files[name].append(change)
-    return {"target": target, "files": files}
+            files = {}
+            for name in sorted(working.keys() | staged.keys() | committed.keys()):
+                # A deletion remains in scope. Its local replacement must qualify independently.
+                last = staged.get(name) or committed.get(name)
+                deleted = name not in working and last.split()[1] == "000000"
+                files[name] = ["absent" if deleted else identity(repo, name), staged.get(name)]
+                if name in committed:
+                    files[name].append(committed[name])
+    return {"target": target, "files": files}, working
 
 
 def source_hashes(paths):
@@ -324,12 +360,16 @@ def _inside(directory, root):
     return False
 
 
-def check_location(repo, directory):
+def check_location(repo, directory=None):
     project = next((p for p in (repo, *repo.parents) if (p / ".git").exists()), repo)
-    if not repo.is_dir() or _inside(directory, project):
-        raise ValueError("use a project root and a separate external review directory")
+    if not repo.is_dir():
+        raise ValueError("use a project root directory")
     if _contains_git(project, repo.relative_to(project).parts):
         raise ValueError("select a review root outside Git metadata")
+    if directory is None:
+        return
+    if _inside(directory, project):
+        raise ValueError("use a project root and a separate external review directory")
     # Linked worktrees and --separate-git-dir may keep metadata outside the checkout.
     if (project / ".git").is_file() or (project / ".git").is_symlink():
         for flag in ("--absolute-git-dir", "--git-common-dir"):
@@ -458,15 +498,12 @@ def selector_for(args, repo):
     return {"mode": "working", "base_ref": args.base}
 
 
-def prepare(args):
-    repo = args.repo.resolve(strict=True)
-    directory = args.directory.resolve()
+def select_target(args, repo, directory=None):
+    """Use the same comparison for preflight inspection and round creation."""
     check_location(repo, directory)
-    if directory.exists() and any(directory.iterdir()):
-        raise ValueError("use a new empty directory for each review")
-    if directory.exists() and os.name == "posix" and directory.stat().st_mode & 0o077:
-        raise ValueError("provide a private review directory (0700) or let scope.py create it")
     selector = selector_for(args, repo)
+    history = None
+    initial = None
     refs = {key: qualified_ref(repo, selector[key]) for key in ("ref", "base_ref") if selector.get(key)}
     if refs:
         selector["references"] = refs
@@ -493,7 +530,24 @@ def prepare(args):
         # Keep the original baseline when corrections were committed between rounds.
         if selector["mode"] in ("commit", "working") and not selector.get("base_ref"):
             selector["anchor"] = initial["base"]
-    changes = snapshot(repo, selector)
+        history = (previous, verdict, prior_sources, prior_hashes, old, before)
+    changes, working = capture(repo, selector, initial)
+    if not args.prior and (not changes["files"] or "absent" in changes["files"].values()):
+        raise ValueError("no changes or files in the requested scope")
+    return selector, changes, history, working
+
+
+def prepare(args):
+    repo = args.repo.resolve(strict=True)
+    directory = args.directory.resolve()
+    if directory.exists() and any(directory.iterdir()):
+        raise ValueError("use a new empty directory for each review")
+    if directory.exists() and os.name == "posix" and directory.stat().st_mode & 0o077:
+        raise ValueError("provide a private review directory (0700) or let scope.py create it")
+    selector, changes, history, _ = select_target(args, repo, directory)
+    if history:
+        previous, verdict, prior_sources, prior_hashes, old, before = history
+        initial = before["target"]
     items = string_list(args.items, "items")
     sources = source_hashes(os.path.abspath(p) for p in args.source)
     if bool(items) != bool(sources):
@@ -522,10 +576,6 @@ def prepare(args):
              "implementers": owners, "prior": [], "round": 1}
     if args.prior:
         target = changes["target"]
-        if initial.get("branch") != target.get("branch"):
-            raise ValueError("working branch changed; start a full review")
-        if "head" in target:
-            git(repo, "merge-base", "--is-ancestor", initial["head"], target["head"])
         if not set(old["requirements"]).issubset(items):
             raise ValueError("a continuation must account for all earlier requirements")
         required = [name for name in verdict["required_lenses"] if name in LENSES]
@@ -548,8 +598,6 @@ def prepare(args):
         changes["delta"] = sorted(p for p in before["files"].keys() | changes["files"].keys()
                                   if before["files"].get(p) != changes["files"].get(p))
         changes["cursor"] = initial.get("head")
-    elif not changes["files"] or "absent" in changes["files"].values():
-        raise ValueError("no changes or files in the requested scope")
     for risk, lens in risks.items():
         if lens not in LENSES:
             raise ValueError(f"reassign the legacy risk with --risk {risk} LENS to a domain specialist")
@@ -566,15 +614,20 @@ def prepare(args):
     return scope
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("directory", type=Path, help="new round directory outside the project")
+def add_target_arguments(parser):
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--base", help="merge-base reference for a branch or working review")
     target = parser.add_mutually_exclusive_group()
     target.add_argument("--head", help="committed branch or revision, excluding local edits")
     target.add_argument("--commit", help="one commit against its first parent")
     target.add_argument("--files", nargs="+", help="explicit files or directories, including non-Git projects")
+    parser.add_argument("--prior", type=Path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, help="new round directory outside the project")
+    add_target_arguments(parser)
     route = parser.add_mutually_exclusive_group(required=True)
     route.add_argument("--lenses", nargs="+", default=[], metavar="LENS",
                        help=f"choose domain reviews from {', '.join(LENSES)}")
@@ -589,7 +642,6 @@ def main():
     parser.add_argument("--source", type=Path, action="append", default=[])
     parser.add_argument("--by", action="append", default=[], help="actual implementer; repeat for coauthors")
     parser.add_argument("--defer", nargs="+", default=[])
-    parser.add_argument("--prior", type=Path)
     try:
         print(json.dumps(prepare(parser.parse_args()), ensure_ascii=False, indent=2))
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.CalledProcessError) as error:
